@@ -10,9 +10,6 @@ import javafx.stage.Stage;
 
 import java.util.Objects;
 
-/**
- * JavaFX Application Entry Point for aegisAI Studio.
- */
 public class App extends Application {
     private ChatController controller;
 

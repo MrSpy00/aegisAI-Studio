@@ -20,14 +20,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Primary application service orchestrating:
- * 1. Retrieving relevant Persona memories via MemoryRetriever
- * 2. Building the model-agnostic system context via PersonaPromptBuilder ("Beyin Nakli")
- * 3. Dispatching the streaming request polymorphically through LLMProvider
- * 4. Automatic fallback routing if a local server is offline and a fallback profile is configured
- * 5. Saving conversation history and triggering post-session cognitive reflection
- */
 public class ChatService {
     private final ProviderRegistry providerRegistry;
     private final Repository<Conversation, String> conversationRepository;
@@ -59,11 +51,6 @@ public class ChatService {
         String compiledSystemContext
     ) {}
 
-    /**
-     * Prepares the Persona's cognitive context and selects relevant memories before streaming.
-     * Exposed so both the UI (InnerVoicePane preview) and automated tests can inspect the exact
-     * Brain Transplant payload.
-     */
     public PreparedContext prepareContext(Conversation conversation, String userPrompt) {
         Persona persona = personaRepository.findById(conversation.getPersonaId())
             .orElseGet(() -> personaRepository.findAll().get(0));
@@ -78,10 +65,6 @@ public class ChatService {
         return new PreparedContext(persona, provider, memories, systemContext);
     }
 
-    /**
-     * Sends a user message (with optional attached code content), streams the response from the active Brain,
-     * and persists the updated Conversation.
-     */
     public StreamSession sendMessage(
         Conversation conversation,
         String displayUserMessage,
@@ -106,7 +89,6 @@ public class ChatService {
         }
         final String modelToUse = activeModel;
 
-        // Build message list where the last user message contains any attached code file contents
         List<ChatMessage> requestMessages = buildRequestMessagesWithAttachmentContext(
             conversation.getMessages(),
             fullPromptWithAttachments

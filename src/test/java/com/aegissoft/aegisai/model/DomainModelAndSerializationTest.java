@@ -14,9 +14,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Verifies domain model encapsulation, invariants, snapshot time-travel, and JSON repository persistence.
- */
 class DomainModelAndSerializationTest {
 
     @Test
@@ -35,7 +32,6 @@ class DomainModelAndSerializationTest {
         assertEquals(1.0, clamped.getTrust(), 1e-6);
         assertEquals(0.0, clamped.getCuriosity(), 1e-6);
 
-        // applyDelta clamps individual deltas to [-0.25, +0.25]
         clamped.applyDelta(-0.50, 0.50, -0.10, 0.20, "Güncellenmiş Durum");
         assertEquals(0.75, clamped.getValence(), 1e-6);
         assertEquals(0.25, clamped.getEnergy(), 1e-6);
@@ -65,14 +61,13 @@ class DomainModelAndSerializationTest {
     @Test
     @DisplayName("Persona snapshot capture and time-travel restore preserve mood and opinions")
     void personaSnapshotAndRollbackWorkDeterministically() {
-        Persona persona = Persona.createDefaultSeedPersonas().get(0); // Aegis Prime
+        Persona persona = Persona.createDefaultSeedPersonas().get(0);
         persona.setMood(new Mood(0.80, 0.85, 0.90, 0.90, "Başlangıç Dengesi"));
         persona.upsertOpinion("JavaFX", "Masaüstü için temiz mimari sunar", 0.82, "İlk değerlendirme");
 
         persona.captureSnapshot("Tartışma Öncesi");
         PersonaSnapshot snap = persona.getSnapshots().get(0);
 
-        // Mutate persona state significantly
         persona.setMood(new Mood(0.35, 0.50, 0.60, 0.70, "Yoğun Tartışma"));
         persona.upsertOpinion("JavaFX", "CSS değişkenleri dikkatli yönetilmeli", 0.55, "Güncellenen görüş");
         persona.setGoals(List.of(new Goal("CSS Refactoring", 1, 0.5)));
@@ -82,7 +77,6 @@ class DomainModelAndSerializationTest {
                 .filter(o -> o.getTopic().equals("JavaFX"))
                 .findFirst().orElseThrow().getConfidence(), 1e-6);
 
-        // Time-travel restore
         persona.restoreSnapshot(snap);
         assertEquals("Başlangıç Dengesi", persona.getMood().getStatusSummary());
         assertEquals(0.82, persona.getOpinions().stream()
@@ -98,7 +92,6 @@ class DomainModelAndSerializationTest {
         JsonProfileRepository profileRepo = new JsonProfileRepository(appPaths);
         JsonPersonaRepository personaRepo = new JsonPersonaRepository(appPaths);
 
-        // 1. Profile persistence
         ProviderProfile profile = ProviderProfile.fromPreset("profile-ollama-qwen", ProviderPreset.OLLAMA);
         profile.setDefaultModel("qwen2.5-coder:32b");
         profileRepo.save(profile);
@@ -107,7 +100,6 @@ class DomainModelAndSerializationTest {
         assertTrue(loadedProfile.isPresent());
         assertEquals("qwen2.5-coder:32b", loadedProfile.get().getDefaultModel());
 
-        // 2. Persona persistence
         Persona persona = new Persona(
                 "persona-nyra",
                 "Nyra — Offensive Red-Team Strategist",
@@ -120,7 +112,6 @@ class DomainModelAndSerializationTest {
         assertTrue(loadedPersona.isPresent());
         assertEquals("Nyra — Offensive Red-Team Strategist", loadedPersona.get().getName());
 
-        // 3. Conversation persistence
         Conversation conv = new Conversation("Threat Modeling Session", persona.getId(), profile.getId(), "qwen2.5-coder:32b");
         conv.addMessage(new ChatMessage(Role.USER, "Analyze our JWT verification boundary."));
         ChatMessage reply = ChatMessage.assistantMessage(

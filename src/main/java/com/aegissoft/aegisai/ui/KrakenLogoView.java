@@ -13,11 +13,6 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 
-/**
- * Renders the signature aegisAI Studio Brand Emblem:
- * A rich Crimson Red Material You squircle shield with a pure crisp White (#FFFFFF)
- * mythological Kraken silhouette. Also generates the high-DPI Stage window icon.
- */
 public final class KrakenLogoView extends StackPane {
     private static final String KRAKEN_MANTLE_AND_TENTACLES_PATH =
         "M256 68 C292 68, 332 104, 340 156 C346 194, 328 228, 314 252 C306 266, 286 282, 256 282 "

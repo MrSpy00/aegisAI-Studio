@@ -19,9 +19,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Verifies AES-256-GCM KeyVaultService encryption/decryption and ExportService Markdown generation.
- */
 class KeyVaultSecurityTest {
 
     @Test
@@ -33,12 +30,10 @@ class KeyVaultSecurityTest {
         vault.setMasterPassphrase("AegisKraken#2026!");
         vault.putVaultKey("profile-nous", "sk-nous-secret-api-token-9999");
 
-        // Verify disk file does not contain plaintext token
         String rawOnDisk = Files.readString(appPaths.getVaultFile(), StandardCharsets.UTF_8);
         assertFalse(rawOnDisk.contains("sk-nous-secret-api-token-9999"),
                 "Vault file on disk must never contain plaintext API keys");
 
-        // Reload in a fresh KeyVaultService instance with correct passphrase
         KeyVaultService reloaded = new KeyVaultService(appPaths);
         reloaded.setMasterPassphrase("AegisKraken#2026!");
 
@@ -48,7 +43,6 @@ class KeyVaultSecurityTest {
         assertTrue(recovered.isPresent());
         assertEquals("sk-nous-secret-api-token-9999", recovered.get());
 
-        // Attempt unlock with wrong passphrase -> must throw StorageException (GCM tag mismatch)
         KeyVaultService wrongVault = new KeyVaultService(appPaths);
         assertThrows(StorageException.class, () -> wrongVault.setMasterPassphrase("WrongPassphrase"));
     }

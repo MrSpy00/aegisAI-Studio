@@ -1,9 +1,5 @@
 package com.aegissoft.aegisai.model;
 
-/**
- * Built-in presets for local and cloud AI brains.
- * No API keys are hardcoded; cloud presets reference standard environment variable names.
- */
 public enum ProviderPreset {
     OFFLINE_MOCK(
         "Offline Mock Brain (Demo)",

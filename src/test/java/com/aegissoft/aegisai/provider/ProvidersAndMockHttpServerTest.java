@@ -30,10 +30,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Verifies real HTTP/SSE/NDJSON streaming and error taxonomy across OpenAiCompatibleProvider,
- * OllamaProvider, and AnthropicProvider using an embedded JDK HttpServer.
- */
 class ProvidersAndMockHttpServerTest {
 
     private HttpServer server;
@@ -43,7 +39,6 @@ class ProvidersAndMockHttpServerTest {
     void setUpServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
 
-        // 1. OpenAI SSE endpoint
         server.createContext("/v1/chat/completions", exchange -> {
             String auth = exchange.getRequestHeaders().getFirst("Authorization");
             if ("Bearer invalid-key".equals(auth)) {
@@ -79,7 +74,6 @@ class ProvidersAndMockHttpServerTest {
             }
         });
 
-        // 2. Ollama NDJSON endpoint
         server.createContext("/api/chat", exchange -> {
             String ndjson = """
                     {"message":{"role":"assistant","content":"Local "},"done":false}
@@ -94,7 +88,6 @@ class ProvidersAndMockHttpServerTest {
             }
         });
 
-        // 3. Anthropic Messages SSE endpoint
         server.createContext("/v1/messages", exchange -> {
             String sse = """
                     event: content_block_delta
@@ -271,7 +264,6 @@ class ProvidersAndMockHttpServerTest {
                 .messages(List.of(new ChatMessage(Role.USER, "Test")))
                 .build();
 
-        // Test 401 -> AuthException
         vault.putSessionKey("test-errors", "invalid-key");
         LLMProvider authFailProvider = ProviderFactory.create(profile, vault);
         AtomicReference<ProviderException> authError = new AtomicReference<>();
@@ -295,7 +287,6 @@ class ProvidersAndMockHttpServerTest {
         assertTrue(authLatch.await(5, TimeUnit.SECONDS));
         assertInstanceOf(AuthException.class, authError.get());
 
-        // Test 429 -> RateLimitException
         vault.putSessionKey("test-errors", "rate-limited");
         LLMProvider rateLimitProvider = ProviderFactory.create(profile, vault);
         AtomicReference<ProviderException> rateError = new AtomicReference<>();

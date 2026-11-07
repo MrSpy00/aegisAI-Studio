@@ -17,12 +17,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * Handles reading source code attachments with security guardrails (extension whitelist & max size)
- * and exporting Conversations to Markdown (.md) or JSON (.json).
- */
 public class ExportService {
-    private static final long MAX_ATTACHMENT_BYTES = 512 * 1024L; // 512 KB limit per source file
+    private static final long MAX_ATTACHMENT_BYTES = 512 * 1024L;
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
         ".java", ".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".go", ".c", ".cpp", ".h",
         ".cs", ".kt", ".swift", ".sql", ".xml", ".json", ".yaml", ".yml", ".toml",

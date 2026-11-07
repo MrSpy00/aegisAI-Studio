@@ -7,11 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Represents a persistent chat session.
- * Demonstrates Composition (owns List<ChatMessage>) and Association (references Persona by personaId
- * so that the Persona lives independently across conversations and brain swaps).
- */
 public class Conversation {
     private String id;
     private String title;

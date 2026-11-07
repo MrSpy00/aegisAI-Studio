@@ -15,11 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Multi-Persona Council / Debate Arena Service (PersonaRoomService).
- * Enables multiple Personas—each powered by its own independent LLMProvider ("Brain")—
- * to debate a topic or audit code turn-by-turn while preserving each Persona's distinct memory and worldview.
- */
 public class PersonaRoomService {
     private final MemoryRetriever memoryRetriever;
     private final PersonaPromptBuilder promptBuilder;
@@ -60,9 +55,6 @@ public class PersonaRoomService {
         return List.copyOf(roomTranscript);
     }
 
-    /**
-     * Executes a single turn for the given CouncilParticipant using its assigned Brain.
-     */
     public StreamSession executeParticipantTurn(
         CouncilParticipant participant,
         StreamListener uiListener

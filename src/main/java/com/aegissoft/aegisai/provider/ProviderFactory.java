@@ -6,10 +6,6 @@ import com.aegissoft.aegisai.service.KeyVaultService;
 
 import java.util.Objects;
 
-/**
- * Factory Design Pattern implementation instantiating the concrete LLMProvider
- * matching a ProviderProfile's wire protocol.
- */
 public final class ProviderFactory {
     private ProviderFactory() {
     }

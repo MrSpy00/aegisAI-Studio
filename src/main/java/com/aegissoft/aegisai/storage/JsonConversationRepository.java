@@ -17,10 +17,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/**
- * Persists Conversation entities as individual JSON files under ~/.aegisai/conversations/.
- * Uses atomic temp-file replacement and gracefully tolerates corrupted JSON files.
- */
 public class JsonConversationRepository implements Repository<Conversation, String> {
     private final AppPaths appPaths;
     private final Gson gson;

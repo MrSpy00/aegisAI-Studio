@@ -14,9 +14,6 @@ import javafx.stage.Stage;
 
 import java.util.List;
 
-/**
- * Ctrl+K Quick Command Palette inspired by OpenCode / CommandCode / Antigravity workflows.
- */
 public class CommandPaletteDialog {
     public record CommandEntry(String command, String description, Runnable action) {
         @Override

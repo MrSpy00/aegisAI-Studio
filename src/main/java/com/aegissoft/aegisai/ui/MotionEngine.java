@@ -13,11 +13,6 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.Region;
 import javafx.util.Duration;
 
-/**
- * Material You (M3) Fluid Motion Engine.
- * Uses Material Design 3 emphasized and standard cubic-bezier spline interpolators
- * for buttery-smooth 60 FPS entrance transitions, tactile button physics, and live gauge animations.
- */
 public final class MotionEngine {
     public static final Interpolator M3_EMPHASIZED_DECELERATE = Interpolator.SPLINE(0.05, 0.7, 0.1, 1.0);
     public static final Interpolator M3_STANDARD = Interpolator.SPLINE(0.2, 0.0, 0.0, 1.0);
@@ -25,9 +20,6 @@ public final class MotionEngine {
     private MotionEngine() {
     }
 
-    /**
-     * Smoothly slides and fades a component into view using M3 emphasized deceleration.
-     */
     public static void playSoftEntrance(Node node, int delayMs) {
         if (node == null) {
             return;
@@ -52,9 +44,6 @@ public final class MotionEngine {
         pt.play();
     }
 
-    /**
-     * Attaches tactile spring-like hover and press scaling to interactive buttons and pills.
-     */
     public static void attachTactilePhysics(Node node) {
         if (node == null) {
             return;
@@ -65,9 +54,6 @@ public final class MotionEngine {
         node.setOnMouseReleased(e -> scaleTo(node, 1.02, 140));
     }
 
-    /**
-     * Smoothly tweens a ProgressBar (e.g., Mood / Confidence gauge) to a new target value.
-     */
     public static void animateProgress(ProgressBar bar, double targetValue) {
         if (bar == null) {
             return;
@@ -82,9 +68,6 @@ public final class MotionEngine {
         timeline.play();
     }
 
-    /**
-     * Smoothly opens or collapses a side drawer panel.
-     */
     public static void animateDrawerWidth(Region drawer, boolean open, double expandedWidth) {
         if (drawer == null) {
             return;
@@ -114,9 +97,6 @@ public final class MotionEngine {
         }
     }
 
-    /**
-     * Creates a gentle breathing animation for active streaming indicators.
-     */
     public static Timeline createBreathingPulse(Node indicator) {
         Timeline pulse = new Timeline(
             new KeyFrame(Duration.ZERO,

@@ -1,8 +1,5 @@
 package com.aegissoft.aegisai.model;
 
-/**
- * Categorizes persistent memories belonging to a Persona entity.
- */
 public enum MemoryType {
     USER_FACT("Kullanıcı Gerçeği", "Kullanıcı, donanımı, tercihleri veya projeleri hakkında öğrenilen kalıcı bilgi"),
     EPISODIC("Olay / Oturum Anısı", "Birlikte çözülen problemler ve geçmiş oturumlardaki önemli etkileşimler"),

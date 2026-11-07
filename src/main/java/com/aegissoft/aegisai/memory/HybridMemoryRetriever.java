@@ -13,14 +13,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * Concrete Strategy for MemoryRetriever combining:
- * 1. Token & stem overlap (BM25-inspired lexical match)
- * 2. Semantic tag match
- * 3. Importance weight [0.0 - 1.0]
- * 4. Exponential recency decay
- * 5. Pinned memory priority boost
- */
 public class HybridMemoryRetriever implements MemoryRetriever {
     private static final Locale TR_LOCALE = Locale.forLanguageTag("tr-TR");
 

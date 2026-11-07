@@ -12,10 +12,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * Maintains active LLMProvider ("Brain") instances keyed by profile ID.
- * Collaborates with ProviderFactory and Repository<ProviderProfile, String>.
- */
 public class ProviderRegistry {
     private final Repository<ProviderProfile, String> profileRepository;
     private final KeyVaultService keyVaultService;

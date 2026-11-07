@@ -16,10 +16,6 @@ import javafx.scene.layout.VBox;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Custom Material You (M3) ListCell rendering streaming user and persona messages,
- * reasoning traces, attached code pills, and interactive fenced code blocks with 1-click Copy.
- */
 public class MessageCell extends ListCell<MessageViewModel> {
     private static final Pattern CODE_BLOCK_PATTERN = Pattern.compile("```([a-zA-Z0-9_-]*)\\n([\\s\\S]*?)```");
 
@@ -41,7 +37,6 @@ public class MessageCell extends ListCell<MessageViewModel> {
         bubble.setMaxWidth(760);
         bubble.getStyleClass().add(isUser ? "m3-bubble-user" : "m3-bubble-assistant");
 
-        // Header row: Author, Brain Pill, Latency & Copy All button
         HBox header = new HBox(10);
         header.setAlignment(Pos.CENTER_LEFT);
 
@@ -75,7 +70,6 @@ public class MessageCell extends ListCell<MessageViewModel> {
         header.getChildren().addAll(authorLbl, brainBadgeLbl, spacer, latencyLbl, copyMsgBtn);
         bubble.getChildren().add(header);
 
-        // Attached file chips
         if (!item.getAttachedFiles().isEmpty()) {
             HBox filesRow = new HBox(6);
             filesRow.setAlignment(Pos.CENTER_LEFT);
@@ -88,7 +82,6 @@ public class MessageCell extends ListCell<MessageViewModel> {
             bubble.getChildren().add(filesRow);
         }
 
-        // Collapsible / Live Reasoning Trace (<think> / cognitive matrix)
         VBox reasoningBox = new VBox(4);
         reasoningBox.getStyleClass().add("m3-reasoning-box");
         Label reasoningTitle = new Label("Bilişsel Düşünme & Hafıza İzi");
@@ -102,7 +95,6 @@ public class MessageCell extends ListCell<MessageViewModel> {
         reasoningBox.managedProperty().bind(item.reasoningProperty().isNotEmpty());
         bubble.getChildren().add(reasoningBox);
 
-        // Dynamic Body Container supporting mixed prose & interactive code blocks
         VBox contentContainer = new VBox(8);
         renderMarkdownAndCodeBlocks(contentContainer, item.getContent());
         item.contentProperty().addListener((obs, oldText, newText) -> renderMarkdownAndCodeBlocks(contentContainer, newText));

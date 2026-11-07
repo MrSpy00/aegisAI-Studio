@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
   <defs>
-    <!-- Rich Crimson Material You Tonal Medallion Gradient -->
+
     <linearGradient id="crimsonBg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#EF4444"/>
       <stop offset="48%" stop-color="#D32F2F"/>
@@ -20,34 +20,27 @@
     </filter>
   </defs>
 
-  <!-- Outer Material You Squircle Emblem Base -->
   <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#crimsonBg)"/>
   <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#crimsonGlow)"/>
   <rect x="28" y="28" width="456" height="456" rx="112" stroke="url(#shieldRim)" stroke-width="4"/>
 
-  <!-- Subtle Inner Tactical Halo Ring -->
   <circle cx="256" cy="252" r="188" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="8 8"/>
   <circle cx="256" cy="252" r="164" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5"/>
 
-  <!-- Mythological Kraken in Pure Crisp White (#FFFFFF) -->
   <g filter="url(#softDrop)">
-    <!-- Outer Upper Sweeping Tentacles (Left & Right) -->
+
     <path d="M188 246 C140 230, 88 188, 92 132 C94 102, 122 86, 144 104 C160 118, 152 146, 132 146 C122 146, 120 134, 128 128 C114 126, 114 152, 134 166 C156 182, 184 196, 204 222 Z" fill="#FFFFFF"/>
     <path d="M324 246 C372 230, 424 188, 420 132 C418 102, 390 86, 368 104 C352 118, 360 146, 380 146 C390 146, 392 134, 384 128 C398 126, 398 152, 378 166 C356 182, 328 196, 308 222 Z" fill="#FFFFFF"/>
 
-    <!-- Mid Lateral Curling Tentacles (Left & Right) -->
     <path d="M192 268 C132 266, 68 248, 60 302 C54 342, 92 374, 126 356 C148 344, 148 314, 126 306 C114 302, 106 314, 114 322 C96 316, 98 292, 124 290 C152 288, 178 294, 206 286 Z" fill="#FFFFFF"/>
     <path d="M320 268 C380 266, 444 248, 452 302 C458 342, 420 374, 386 356 C364 344, 364 314, 386 306 C398 302, 406 314, 398 322 C416 316, 414 292, 388 290 C360 288, 334 294, 306 286 Z" fill="#FFFFFF"/>
 
-    <!-- Lower Sweeping Anchor Tentacles (Left & Right) -->
     <path d="M214 290 C176 322, 122 368, 132 416 C140 450, 182 462, 206 436 C222 418, 212 390, 192 390 C180 390, 176 402, 184 408 C168 410, 164 386, 182 368 C200 350, 218 326, 232 298 Z" fill="#FFFFFF"/>
     <path d="M298 290 C336 322, 390 368, 380 416 C372 450, 330 462, 306 436 C290 418, 300 390, 320 390 C332 390, 336 402, 328 408 C344 410, 348 386, 330 368 C312 350, 294 326, 280 298 Z" fill="#FFFFFF"/>
 
-    <!-- Inner Guard Tentacles Forming the Aegis Crest -->
     <path d="M238 296 C228 346, 214 396, 234 438 C242 454, 252 450, 250 432 C248 402, 248 352, 252 298 Z" fill="#FFFFFF"/>
     <path d="M274 296 C284 346, 298 396, 278 438 C270 454, 260 450, 262 432 C264 402, 264 352, 260 298 Z" fill="#FFFFFF"/>
 
-    <!-- Kraken Sovereign Mantle / Crown Head -->
     <path d="M256 68
              C292 68, 332 104, 340 156
              C346 194, 328 228, 314 252
@@ -56,22 +49,18 @@
              C184 228, 166 194, 172 156
              C180 104, 220 68, 256 68 Z" fill="#FFFFFF"/>
 
-    <!-- Kraken Lateral Mantle Fins / Horns -->
     <path d="M176 144 C150 132, 138 106, 156 88 C170 102, 182 118, 188 136 Z" fill="#FFFFFF"/>
     <path d="M336 144 C362 132, 374 106, 356 88 C342 102, 330 118, 324 136 Z" fill="#FFFFFF"/>
 
-    <!-- Crown Spine Crest Cutouts (Negative Space in Crimson) -->
     <path d="M256 88 L268 126 L256 142 L244 126 Z" fill="#C62828"/>
     <path d="M218 118 C226 138, 232 156, 228 176 C216 164, 210 144, 218 118 Z" fill="#C62828"/>
     <path d="M294 118 C286 138, 280 156, 284 176 C296 164, 302 144, 294 118 Z" fill="#C62828"/>
 
-    <!-- Fierce Angular Mythological Eyes (Crimson Cutouts with White Core Glint) -->
     <path d="M202 214 L242 226 L234 246 L198 234 Z" fill="#B71C1C"/>
     <path d="M310 214 L270 226 L278 246 L314 234 Z" fill="#B71C1C"/>
     <circle cx="222" cy="230" r="4.5" fill="#FFFFFF"/>
     <circle cx="290" cy="230" r="4.5" fill="#FFFFFF"/>
 
-    <!-- Suction Nodes / Tactical Pearls Along Tentacles -->
     <circle cx="152" cy="212" r="5" fill="#FFFFFF"/>
     <circle cx="134" cy="198" r="4" fill="#FFFFFF"/>
     <circle cx="360" cy="212" r="5" fill="#FFFFFF"/>

@@ -19,12 +19,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Exports and imports a Persona entity along with all of its persistent memories
- * as a portable, keyless ".aegis" capsule file with SHA-256 integrity verification.
- *
- * Security guarantee: Provider profiles, endpoints, and API keys are NEVER included in a .aegis capsule.
- */
 public class PersonaPackService {
     private final Repository<Persona, String> personaRepository;
     private final MemoryStore memoryStore;

@@ -1,8 +1,5 @@
 package com.aegissoft.aegisai.model;
 
-/**
- * Defines how an API key is resolved at runtime without ever writing plaintext keys into chat or persona files.
- */
 public enum KeySourceType {
     NONE("Anahtar Gerekmez (Yerel)"),
     ENV_VAR("Ortam Değişkeni (ENV)"),

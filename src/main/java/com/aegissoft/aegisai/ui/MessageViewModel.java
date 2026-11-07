@@ -11,11 +11,6 @@ import javafx.beans.property.StringProperty;
 
 import java.util.List;
 
-/**
- * Reactive ViewModel wrapping a ChatMessage for the JavaFX UI layer (MVC / MVVM separation).
- * Keeps domain model classes 100% pure of JavaFX dependencies while enabling live token-by-token
- * binding in MessageCell.
- */
 public class MessageViewModel {
     private final Role role;
     private final StringProperty content = new SimpleStringProperty("");

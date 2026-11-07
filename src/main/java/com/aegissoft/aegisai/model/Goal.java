@@ -2,14 +2,11 @@ package com.aegissoft.aegisai.model;
 
 import java.util.UUID;
 
-/**
- * Represents an active cognitive or pedagogical goal pursued by a Persona across sessions.
- */
 public class Goal {
     private String id;
     private String description;
-    private int priority;    // 1 (Highest) to 5
-    private double progress; // [0.0 - 1.0]
+    private int priority;
+    private double progress;
     private boolean completed;
 
     public Goal() {

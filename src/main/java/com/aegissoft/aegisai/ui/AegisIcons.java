@@ -3,10 +3,6 @@ package com.aegissoft.aegisai.ui;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
 
-/**
- * Crisp 24x24 Iconsax-inspired vector SVGPath icon factory.
- * Enforces the strict Anti-Slop rule: ZERO raw emojis anywhere in the UI.
- */
 public final class AegisIcons {
     public static final String PLUS = "M12 5v14M5 12h14";
     public static final String SEND = "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z";

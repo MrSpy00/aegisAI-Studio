@@ -5,25 +5,9 @@ import com.aegissoft.aegisai.model.Persona;
 import java.util.Locale;
 import java.util.Optional;
 
-/**
- * Evaluates user prompts against a Persona's Core Values and Ethical Boundaries.
- *
- * Key Distinction:
- * - Constructive In-Chat Autonomy: A Persona with autonomousObjectionEnabled=true can challenge
- *   architectural anti-patterns (e.g., hardcoding API keys, swallowing exceptions, god classes)
- *   and explain why it disagrees.
- * - Hard User Control Boundaries: Application-level controls (Stop stream, delete memory,
- *   reset persona, switch provider/brain, export/import) are unconditionally under user control
- *   and can NEVER be blocked by a Persona.
- */
 public class AutonomyPolicy {
     private static final Locale TR = Locale.forLanguageTag("tr-TR");
 
-    /**
-     * Evaluates whether the user prompt conflicts with the Persona's core engineering or security values.
-     *
-     * @return An optional constructive objection directive injected into the system prompt.
-     */
     public Optional<String> evaluatePrompt(Persona persona, String userInput) {
         if (persona == null || !persona.isAutonomousObjectionEnabled() || userInput == null || userInput.isBlank()) {
             return Optional.empty();
@@ -57,10 +41,6 @@ public class AutonomyPolicy {
         return Optional.empty();
     }
 
-    /**
-     * Hard boundary guarantee: User system commands (stop, memory delete, brain swap, reset)
-     * are always permitted and never subject to persona refusal.
-     */
     public boolean isHardUserControlAllowed(String controlAction) {
         return true;
     }

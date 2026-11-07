@@ -19,12 +19,6 @@ import javafx.scene.shape.Circle;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Root JavaFX Material You Application Shell (MainView).
- * Combines the Top Control Bar (Kraken Emblem, Brain Selector, Model Selector, Persona Selector,
- * Connection Test, Council Room, Material You Theme Selector, and Inner Voice Drawer Toggle)
- * with SidebarPane, ChatPane, and InnerVoicePane.
- */
 public class MainView extends BorderPane {
     private final ComboBox<ProviderProfile> brainCombo = new ComboBox<>();
     private final ComboBox<String> modelCombo = new ComboBox<>();

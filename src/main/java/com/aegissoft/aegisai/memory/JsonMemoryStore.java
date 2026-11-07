@@ -17,10 +17,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * JSON-backed implementation of MemoryStore storing memories under ~/.aegisai/memories/{personaId}.json.
- * Resilient against malformed or corrupted files (never crashes; backs up corrupted file and starts clean).
- */
 public class JsonMemoryStore implements MemoryStore {
     private static final Type MEMORY_LIST_TYPE = new TypeToken<List<MemoryEntry>>() {}.getType();
 
@@ -123,7 +119,6 @@ public class JsonMemoryStore implements MemoryStore {
                 .thenComparing(Comparator.comparingLong(MemoryEntry::getUpdatedAtEpochMs).reversed()));
             return valid;
         } catch (Exception corruptedException) {
-            // Resilient recovery: never crash on corrupted memory file
             return List.of();
         }
     }

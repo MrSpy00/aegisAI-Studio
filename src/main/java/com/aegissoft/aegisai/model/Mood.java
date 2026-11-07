@@ -1,16 +1,10 @@
 package com.aegissoft.aegisai.model;
 
-/**
- * Encapsulates a Persona's dynamic psychological and relational state.
- * All dimensions are strictly validated and clamped to [0.0, 1.0].
- * Implements neutral decay over time so that the persona never exhibits toxic dependency
- * or punishes the user for being away.
- */
 public class Mood {
-    private double valence;   // Olumluluk / Duygusal ton [0.0 - 1.0]
-    private double energy;    // Zihinsel enerji ve odak [0.0 - 1.0]
-    private double trust;     // Kullanıcıyla kurulan entelektüel güven [0.0 - 1.0]
-    private double curiosity; // Araştırma ve derinleşme merakı [0.0 - 1.0]
+    private double valence;
+    private double energy;
+    private double trust;
+    private double curiosity;
     private String statusSummary;
 
     public Mood() {
@@ -29,9 +23,6 @@ public class Mood {
         return new Mood(valence, energy, trust, curiosity, statusSummary);
     }
 
-    /**
-     * Applies bounded deltas from post-session cognitive reflection.
-     */
     public void applyDelta(double dValence, double dEnergy, double dTrust, double dCuriosity, String newSummary) {
         setValence(this.valence + clampDelta(dValence));
         setEnergy(this.energy + clampDelta(dEnergy));
@@ -44,10 +35,6 @@ public class Mood {
         }
     }
 
-    /**
-     * Smoothly relaxes extreme mood states toward a calm, balanced baseline.
-     * Ethical safeguard: never punishes the user for inactivity.
-     */
     public void relaxTowardNeutral() {
         setValence(this.valence + (0.72 - this.valence) * 0.25);
         setEnergy(this.energy + (0.78 - this.energy) * 0.25);

@@ -17,10 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Concrete LLMProvider speaking Anthropic's native Messages API (/v1/messages).
- * Uses x-api-key, anthropic-version headers, top-level "system" field, and content_block_delta SSE events.
- */
 public class AnthropicProvider extends AbstractHttpProvider {
     private final Gson gson = new Gson();
 

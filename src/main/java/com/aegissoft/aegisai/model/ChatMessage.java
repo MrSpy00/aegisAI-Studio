@@ -7,10 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Represents a single immutable-style or streaming-updated message in a Conversation.
- * Captures reasoning traces (<think>), persona identity, and brain (provider/model) metadata.
- */
 public class ChatMessage {
     private String id;
     private Role role;

@@ -1,8 +1,5 @@
 package com.aegissoft.aegisai.exception;
 
-/**
- * Thrown when a local or remote LLM server is unreachable, times out, or drops the connection.
- */
 public class ConnectionException extends ProviderException {
     public ConnectionException(String providerId, String message, Throwable cause) {
         super(

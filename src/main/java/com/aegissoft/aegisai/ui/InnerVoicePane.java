@@ -38,15 +38,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Inner Voice Inspector Dock (İç Ses Paneli).
- * Makes the Persona's internal cognitive state 100% transparent, inspectable, and editable:
- * - Animated Mood gauges (Valence, Energy, Trust, Curiosity)
- * - Evolving Opinions (add, edit, delete)
- * - Multi-layered Persistent MemoryStore (filter, add, edit, pin, delete, clear)
- * - Reflection Journal & Snapshot Time-Travel Rollback
- * - Provider Telemetry & compiled <aegis_persona_matrix> inspection
- */
 public class InnerVoicePane extends BorderPane {
     private final JsonPersonaRepository personaRepository;
     private final MemoryStore memoryStore;
@@ -56,7 +47,6 @@ public class InnerVoicePane extends BorderPane {
 
     private Persona activePersona;
 
-    // Header & Mood UI controls
     private final Label personaHeaderLabel = new Label("İç Ses: Aegis Prime");
     private final Label personaSubLabel = new Label("Evrim Nesli #1 · Odaklı");
     private final ProgressBar valenceBar = new ProgressBar(0.75);
@@ -68,12 +58,10 @@ public class InnerVoicePane extends BorderPane {
     private final Label trustValLbl = new Label("%80");
     private final Label curiosityValLbl = new Label("%88");
 
-    // Opinions & Memories
     private final ListView<Opinion> opinionListView = new ListView<>();
     private final ComboBox<String> memoryFilterCombo = new ComboBox<>();
     private final ListView<MemoryEntry> memoryListView = new ListView<>();
 
-    // Journal, Snapshots & Telemetry
     private final ListView<String> journalListView = new ListView<>();
     private final ComboBox<PersonaSnapshot> snapshotCombo = new ComboBox<>();
     private final TextArea matrixPreviewArea = new TextArea();
@@ -122,7 +110,6 @@ public class InnerVoicePane extends BorderPane {
         VBox content = new VBox(12);
         content.setPadding(new Insets(10, 4, 10, 4));
 
-        // 1. Mood Card
         VBox moodCard = new VBox(8);
         moodCard.getStyleClass().add("m3-card");
         Label moodTitle = new Label("CANLI RUH HALİ VE İLİŞKİSEL GÜVEN (MOOD)");
@@ -175,7 +162,6 @@ public class InnerVoicePane extends BorderPane {
         HBox.setHgrow(moodBtnRow.getChildren().get(1), Priority.ALWAYS);
         moodCard.getChildren().addAll(moodTitle, moodGrid, moodBtnRow);
 
-        // 2. Evolving Opinions Card
         VBox opinionCard = new VBox(8);
         opinionCard.getStyleClass().add("m3-card");
         Label opTitle = new Label("EVRİLEN GÖRÜŞLER (OPINIONS)");
@@ -204,7 +190,6 @@ public class InnerVoicePane extends BorderPane {
         HBox opActions = new HBox(8, addOpinionBtn, removeOpinionBtn);
         opinionCard.getChildren().addAll(opTitle, opinionListView, opActions);
 
-        // 3. Persistent Memory Vault Card
         VBox memCard = new VBox(8);
         memCard.getStyleClass().add("m3-card");
         Label memTitle = new Label("KALICI ÇOK KATMANLI HAFIZA (MEMORY STORE)");

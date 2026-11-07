@@ -6,10 +6,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Objects;
 
-/**
- * Centralizes all local filesystem paths under ~/.aegisai (or an overridden test directory).
- * Ensures directories exist with proper permissions.
- */
 public final class AppPaths {
     private final Path baseDir;
     private final Path conversationsDir;

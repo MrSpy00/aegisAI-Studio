@@ -29,11 +29,6 @@ import javafx.stage.Stage;
 
 import java.util.List;
 
-/**
- * Multi-Persona Council / Debate Arena Dialog (PersonaRoomPane).
- * Demonstrates two distinct Personas—each bound to its own independent LLMProvider ("Brain")—
- * debating a topic turn-by-turn while retaining their individual identities and memories.
- */
 public class PersonaRoomPane {
     private final PersonaRoomService roomService;
     private final JsonPersonaRepository personaRepository;

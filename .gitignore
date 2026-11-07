@@ -1,5 +1,5 @@
-# Maven build output
 target/
+dist/
 pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup
@@ -9,8 +9,6 @@ dependency-reduced-pom.xml
 buildNumber.properties
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
-
-# IDE & OS files
 .idea/
 *.iml
 *.ipr
@@ -22,13 +20,12 @@ buildNumber.properties
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# Local runtime & user secrets (NEVER commit keys or personal memory stores)
 .aegisai/
 .aegisai-test/
 *.env
 .env
 .env.*
+!.env.example
 *.key
 *.pem
 *.enc

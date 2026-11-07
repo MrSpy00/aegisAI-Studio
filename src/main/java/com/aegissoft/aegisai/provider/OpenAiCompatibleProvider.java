@@ -23,14 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Concrete LLMProvider speaking the OpenAI-Compatible SSE protocol (/chat/completions and /models).
- * Works seamlessly with:
- * - Local LM Studio (http://localhost:1234/v1)
- * - Local vLLM / llama.cpp Server
- * - DeepSeek API (including reasoning_content streaming!)
- * - OpenRouter, Nous Portal (Hermes), Groq, and OpenAI
- */
 public class OpenAiCompatibleProvider extends AbstractHttpProvider {
     private final Gson gson = new Gson();
 
@@ -134,7 +126,6 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
                 }
             }
         } catch (Exception ignored) {
-            // Resilient SSE parsing: skip malformed partial frames without crashing stream
         }
         return false;
     }

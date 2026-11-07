@@ -11,9 +11,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-/**
- * Computes real-time telemetry and provider statistics using Java Collections, Generics, and Streams.
- */
 public class StatsService {
     private final Repository<Conversation, String> conversationRepository;
 

@@ -6,9 +6,6 @@ import javafx.util.Duration;
 
 import java.util.List;
 
-/**
- * Manages live Material You (Material Design 3) dynamic tonal themes with smooth crossfade transitions.
- */
 public final class ThemeManager {
     public enum MaterialTheme {
         CRIMSON_KRAKEN("Crimson Kraken (Koyu Tonal)", "theme-crimson-kraken"),

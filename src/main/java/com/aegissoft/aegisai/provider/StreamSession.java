@@ -5,11 +5,6 @@ import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Handle for an active streaming request.
- * Why this exists: CompletableFuture.cancel(true) alone does NOT interrupt a blocking HTTP InputStream read.
- * StreamSession holds a volatile reference to the underlying InputStream and closes it immediately on cancel().
- */
 public class StreamSession {
     private final CompletableFuture<Void> future;
     private final AtomicBoolean cancelled = new AtomicBoolean(false);

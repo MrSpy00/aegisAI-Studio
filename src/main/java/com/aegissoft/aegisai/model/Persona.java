@@ -7,14 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Core Differentiator of aegisAI Studio:
- * A Persona is NOT a disposable systemPrompt string; it is a Persistent Living Entity on disk.
- * Through Composition, it owns an Identity Frame, Core Values, a dynamic Mood vector,
- * evolving Opinions, autonomous Goals, a Reflection Journal, and State Snapshots.
- *
- * The LLMProvider ("Brain") is completely decoupled from Persona ("Kişi Kalır, Model Değişir").
- */
 public class Persona {
     private String id;
     private String name;
@@ -65,9 +57,6 @@ public class Persona {
         setIdentityFrame(identityFrame);
     }
 
-    /**
-     * Captures a version snapshot before applying cognitive evolution updates.
-     */
     public void captureSnapshot(String reasonLabel) {
         if (this.snapshots == null) {
             this.snapshots = new ArrayList<>();
@@ -78,9 +67,6 @@ public class Persona {
         }
     }
 
-    /**
-     * Restores the Persona's Mood and Opinions from a selected historical snapshot.
-     */
     public void restoreSnapshot(PersonaSnapshot snapshot) {
         Objects.requireNonNull(snapshot, "Snapshot null olamaz.");
         if (snapshot.getMoodSnapshot() != null) {
@@ -93,9 +79,6 @@ public class Persona {
         this.updatedAtEpochMs = Instant.now().toEpochMilli();
     }
 
-    /**
-     * Adds or updates an Opinion on a given topic during reflection or manual editing.
-     */
     public void upsertOpinion(String topic, String stance, double confidence, String rationale) {
         if (topic == null || topic.isBlank() || stance == null || stance.isBlank()) {
             return;
@@ -133,7 +116,6 @@ public class Persona {
     public static List<Persona> createDefaultSeedPersonas() {
         List<Persona> seeds = new ArrayList<>();
 
-        // 1. Aegis Prime — Principal Systems & Offensive Security Architect
         Persona aegisPrime = new Persona(
             "persona-aegis-prime",
             "Aegis Prime",
@@ -168,7 +150,6 @@ public class Persona {
         aegisPrime.captureSnapshot("Tohum (Seed) Başlangıç Durumu");
         seeds.add(aegisPrime);
 
-        // 2. Prof. Ada — Nesne Tabanlı Programlama (OOP) Mentoru
         Persona oopMentor = new Persona(
             "persona-oop-mentor",
             "Prof. Ada",
@@ -196,7 +177,6 @@ public class Persona {
         oopMentor.captureSnapshot("Tohum (Seed) Başlangıç Durumu");
         seeds.add(oopMentor);
 
-        // 3. Sentinel — Katı Kod ve Güvenlik Denetçisi
         Persona codeAuditor = new Persona(
             "persona-sentinel-auditor",
             "Sentinel",
@@ -223,7 +203,6 @@ public class Persona {
         codeAuditor.captureSnapshot("Tohum (Seed) Başlangıç Durumu");
         seeds.add(codeAuditor);
 
-        // 4. Hermes Polymath — Çoklu Perspektif Sentez Uzmanı
         Persona hermes = new Persona(
             "persona-hermes-polymath",
             "Hermes Polymath",

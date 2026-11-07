@@ -1,8 +1,5 @@
 package com.aegissoft.aegisai.model;
 
-/**
- * Represents the speaker role in a conversation or multi-persona council session.
- */
 public enum Role {
     SYSTEM("system", "Sistem"),
     USER("user", "Kullanıcı"),

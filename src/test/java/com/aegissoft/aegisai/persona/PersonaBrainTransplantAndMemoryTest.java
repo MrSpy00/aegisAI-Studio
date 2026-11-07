@@ -33,10 +33,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * End-to-end verification of the "Kişi Kalır, Model Değişir" (Persona Persists, Brain Changes)
- * architecture, HybridMemoryRetriever scoring, ReflectionService resilience, and .aegis capsule portability.
- */
 class PersonaBrainTransplantAndMemoryTest {
 
     @Test
@@ -102,7 +98,6 @@ class PersonaBrainTransplantAndMemoryTest {
                 registry, convRepo, personaRepo, retriever, promptBuilder, reflectionService
         );
 
-        // Create two distinct brains (both using OFFLINE_MOCK protocol with distinct models to test runtime Brain Transplant)
         ProviderProfile brainA = ProviderProfile.fromPreset("brain-a-claude", ProviderPreset.OFFLINE_MOCK);
         brainA.setDisplayName("Brain A - Claude 3.7 Sonnet Sim");
         brainA.setDefaultModel("claude-3-7-sonnet-sim");
@@ -115,7 +110,6 @@ class PersonaBrainTransplantAndMemoryTest {
 
         Persona aegis = personaRepo.findById("persona-aegis-prime").orElseThrow();
 
-        // Store a durable memory while attached to Brain A
         memoryStore.add(aegis.getId(), new MemoryEntry(
                 aegis.getId(),
                 MemoryType.USER_FACT,
@@ -127,13 +121,11 @@ class PersonaBrainTransplantAndMemoryTest {
         Conversation conv = new Conversation("Mimari İnceleme", aegis.getId(), brainA.getId(), brainA.getDefaultModel());
         convRepo.save(conv);
 
-        // 1. Verify PreparedContext on Brain A includes Persona identity + stored memory
         ChatService.PreparedContext ctxA = chatService.prepareContext(conv, "Kraken logolu Java projemiz hakkında ne hatırlıyorsun?");
         assertEquals("brain-a-claude", ctxA.provider().getId());
         assertTrue(ctxA.compiledSystemContext().contains("Aegis Prime"));
         assertTrue(ctxA.compiledSystemContext().contains("Kraken logolu"));
 
-        // Send message on Brain A
         CountDownLatch latchA = new CountDownLatch(1);
         AtomicReference<String> responseA = new AtomicReference<>();
         chatService.sendMessage(
@@ -161,7 +153,6 @@ class PersonaBrainTransplantAndMemoryTest {
         assertTrue(latchA.await(5, TimeUnit.SECONDS));
         assertNotNull(responseA.get());
 
-        // 2. Perform Live Brain Transplant: Brain A -> Brain B on the same Conversation & Persona
         conv.setActiveProfileId(brainB.getId());
         conv.setActiveModel(brainB.getDefaultModel());
         convRepo.save(conv);
@@ -172,7 +163,6 @@ class PersonaBrainTransplantAndMemoryTest {
         assertTrue(ctxB.compiledSystemContext().contains("Kraken logolu"),
                 "Persona running on Brain B must retain memories formed under Brain A");
 
-        // 3. Stream response on Brain B
         CountDownLatch latchB = new CountDownLatch(1);
         AtomicReference<String> responseB = new AtomicReference<>();
         chatService.sendMessage(
@@ -200,7 +190,6 @@ class PersonaBrainTransplantAndMemoryTest {
         assertTrue(latchB.await(5, TimeUnit.SECONDS));
         assertNotNull(responseB.get());
 
-        // Verify conversation transcript records both brains on respective assistant messages
         List<ChatMessage> assistantMsgs = conv.getMessages().stream()
                 .filter(m -> m.getRole() == Role.ASSISTANT)
                 .toList();
@@ -260,7 +249,6 @@ class PersonaBrainTransplantAndMemoryTest {
         assertEquals(initialMemories + 1, memoryStore.all(persona.getId()).size());
         assertTrue(persona.getOpinions().stream().anyMatch(o -> o.getTopic().equals("JavaFX Material You")));
 
-        // Verify malformed output does not throw or corrupt state
         Optional<ReflectionRecord> malformedOpt = reflectionService.parseAndApplyReflectionSafely(
                 persona, "Bozuk Oturum", "TestBrain", "This is not valid JSON at all {{{"
         );
@@ -295,7 +283,6 @@ class PersonaBrainTransplantAndMemoryTest {
         packService.exportPersonaPack(original, capsuleFile);
         assertTrue(capsuleFile.toFile().exists());
 
-        // Clear memory and delete persona to prove full restoration from capsule
         memoryStore.clearAll(original.getId());
         personaRepo.deleteById(original.getId());
 

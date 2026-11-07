@@ -11,14 +11,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * Compiles a living Persona entity (Identity, Values, Mood, Opinions, Goals, and Retrieved Memories)
- * into a structured, model-agnostic SYSTEM context (<aegis_persona_matrix>).
- *
- * This class is the heart of "Kişi Kalır, Model Değişir" (Brain Transplant):
- * Any LLMProvider receiving this compiled context immediately embodies the exact same Persona
- * with full continuity of memory and worldview.
- */
 public class PersonaPromptBuilder {
     private final AutonomyPolicy autonomyPolicy;
     private boolean maskPersonalFactsForCloud = false;

@@ -15,10 +15,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/**
- * Persists living Persona entities as individual JSON files under ~/.aegisai/personas/.
- * Automatically seeds built-in personas on first launch and gracefully handles corrupted files.
- */
 public class JsonPersonaRepository implements Repository<Persona, String> {
     private final AppPaths appPaths;
     private final Gson gson;
@@ -87,9 +83,6 @@ public class JsonPersonaRepository implements Repository<Persona, String> {
         }
     }
 
-    /**
-     * Resets a seed persona back to its clean factory state.
-     */
     public synchronized Persona resetToFactoryIfSeed(String personaId) {
         for (Persona seed : Persona.createDefaultSeedPersonas()) {
             if (seed.getId().equals(personaId)) {

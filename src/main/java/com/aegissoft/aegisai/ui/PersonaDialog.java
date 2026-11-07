@@ -27,9 +27,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Material You Dialog for creating, editing, and managing Living Persona Entities.
- */
 public class PersonaDialog {
     private final JsonPersonaRepository personaRepository;
     private final MemoryStore memoryStore;

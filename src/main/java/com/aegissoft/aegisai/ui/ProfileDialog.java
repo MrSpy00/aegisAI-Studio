@@ -27,9 +27,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
-/**
- * Material You Dialog for managing Provider Profiles ("Brains") and the Zero-Leakage Key Vault.
- */
 public class ProfileDialog {
     private final ProviderRegistry providerRegistry;
     private final KeyVaultService keyVaultService;
@@ -74,7 +71,6 @@ public class ProfileDialog {
         leftPane.getStyleClass().add("m3-card");
         leftPane.setPadding(new Insets(12));
 
-        // Form fields
         ComboBox<ProviderPreset> presetCombo = new ComboBox<>(FXCollections.observableArrayList(ProviderPreset.values()));
         TextField nameField = new TextField();
         TextField urlField = new TextField();

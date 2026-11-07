@@ -7,10 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Represents a single persistent memory unit inside a Persona's MemoryStore.
- * Encapsulates content, category, importance weight [0.0 - 1.0], tags, and pin status.
- */
 public class MemoryEntry {
     private String id;
     private String personaId;

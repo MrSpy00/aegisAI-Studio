@@ -1,8 +1,5 @@
 package com.aegissoft.aegisai.exception;
 
-/**
- * Thrown when reading or writing local persistence files fails.
- */
 public class StorageException extends AegisException {
     public StorageException(String message, Throwable cause) {
         super(

@@ -5,12 +5,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Immutable request payload passed to any LLMProvider.
- * Built via the Builder Design Pattern (ChatRequest.builder()).
- * Notice that ChatRequest contains no Persona dependency—the Persona state has already
- * been compiled into a model-agnostic SYSTEM context by PersonaPromptBuilder.
- */
 public final class ChatRequest {
     private final String model;
     private final double temperature;

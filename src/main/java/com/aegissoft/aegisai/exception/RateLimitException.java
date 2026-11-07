@@ -1,8 +1,5 @@
 package com.aegissoft.aegisai.exception;
 
-/**
- * Thrown when HTTP 429 (Rate Limit / Quota Exceeded) is returned by a provider.
- */
 public class RateLimitException extends ProviderException {
     public RateLimitException(String providerId, String message) {
         super(

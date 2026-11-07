@@ -13,27 +13,23 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
+import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.security.spec.KeySpec;
 import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Zero-Leakage API Key Manager.
- * Guarantees that API keys are NEVER written to conversation logs, persona files, or .aegis capsules.
- * Supports:
- * 1. Environment Variables (ENV_VAR)
- * 2. Volatile Session RAM (SESSION_MEMORY)
- * 3. AES-256-GCM + PBKDF2WithHmacSHA256 Encrypted Local Vault (ENCRYPTED_VAULT)
- */
 public class KeyVaultService {
     private static final int SALT_LENGTH = 16;
     private static final int IV_LENGTH = 12;
@@ -46,10 +42,50 @@ public class KeyVaultService {
     private final Gson gson = new Gson();
     private final Map<String, String> sessionKeys = new ConcurrentHashMap<>();
     private final Map<String, String> unlockedVaultKeys = new ConcurrentHashMap<>();
+    private final Map<String, String> dotEnvCache = new ConcurrentHashMap<>();
     private char[] masterPassphrase = "aegis-local-default-vault-key".toCharArray();
 
     public KeyVaultService(AppPaths appPaths) {
         this.appPaths = Objects.requireNonNull(appPaths, "AppPaths null olamaz.");
+        reloadDotEnvFiles();
+    }
+
+    public final void reloadDotEnvFiles() {
+        dotEnvCache.clear();
+        loadDotEnvFromPath(Paths.get(".env"));
+        loadDotEnvFromPath(appPaths.getBaseDir().resolve(".env"));
+    }
+
+    public void loadDotEnvFromPath(Path dotEnvFile) {
+        if (dotEnvFile == null || !Files.exists(dotEnvFile) || !Files.isRegularFile(dotEnvFile)) {
+            return;
+        }
+        try {
+            List<String> lines = Files.readAllLines(dotEnvFile, StandardCharsets.UTF_8);
+            for (String rawLine : lines) {
+                String line = rawLine.trim();
+                if (line.isEmpty() || line.startsWith("#")) {
+                    continue;
+                }
+                if (line.startsWith("export ")) {
+                    line = line.substring(7).trim();
+                }
+                int eqIndex = line.indexOf('=');
+                if (eqIndex <= 0) {
+                    continue;
+                }
+                String key = line.substring(0, eqIndex).trim();
+                String value = line.substring(eqIndex + 1).trim();
+                if ((value.startsWith("\"") && value.endsWith("\"") && value.length() >= 2)
+                    || (value.startsWith("'") && value.endsWith("'") && value.length() >= 2)) {
+                    value = value.substring(1, value.length() - 1).trim();
+                }
+                if (!key.isEmpty() && !value.isEmpty()) {
+                    dotEnvCache.put(key, value);
+                }
+            }
+        } catch (IOException ignored) {
+        }
     }
 
     public void setMasterPassphrase(String passphrase) throws StorageException {
@@ -69,6 +105,10 @@ public class KeyVaultService {
         } else {
             sessionKeys.put(profileId, apiKey.trim());
         }
+    }
+
+    public void wipeSessionMemory() {
+        sessionKeys.clear();
     }
 
     public void putVaultKey(String profileId, String apiKey) throws StorageException {
@@ -93,12 +133,16 @@ public class KeyVaultService {
                 if (envName == null || envName.isBlank()) {
                     yield Optional.empty();
                 }
-                String val = System.getenv(envName);
-                if (val != null && !val.isBlank()) {
-                    yield Optional.of(val.trim());
+                String sysEnv = System.getenv(envName);
+                if (sysEnv != null && !sysEnv.isBlank()) {
+                    yield Optional.of(sysEnv.trim());
                 }
                 String propVal = System.getProperty(envName);
-                yield (propVal != null && !propVal.isBlank()) ? Optional.of(propVal.trim()) : Optional.empty();
+                if (propVal != null && !propVal.isBlank()) {
+                    yield Optional.of(propVal.trim());
+                }
+                String dotEnvVal = dotEnvCache.get(envName);
+                yield (dotEnvVal != null && !dotEnvVal.isBlank()) ? Optional.of(dotEnvVal.trim()) : Optional.empty();
             }
             case SESSION_MEMORY -> Optional.ofNullable(sessionKeys.get(profile.getId()))
                 .filter(s -> !s.isBlank());
@@ -115,9 +159,20 @@ public class KeyVaultService {
         };
     }
 
+    public static String maskSecret(String secret) {
+        if (secret == null || secret.isBlank()) {
+            return "<empty>";
+        }
+        String trimmed = secret.trim();
+        if (trimmed.length() <= 8) {
+            return "****";
+        }
+        return trimmed.substring(0, 4) + "..." + trimmed.substring(trimmed.length() - 4);
+    }
+
     public synchronized void flushEncryptedVault() throws StorageException {
         try {
-            String plaintextJson = gson.toJson(unlockedVaultKeys);
+            String plaintextJson = gson.toJson(new LinkedHashMap<>(unlockedVaultKeys));
             byte[] encrypted = encryptBytes(plaintextJson.getBytes(StandardCharsets.UTF_8), masterPassphrase);
             String encoded = Base64.getEncoder().encodeToString(encrypted);
             Files.writeString(appPaths.getVaultFile(), encoded, StandardCharsets.UTF_8);

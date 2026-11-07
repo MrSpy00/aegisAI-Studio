@@ -24,22 +24,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Post-Session Cognitive Evolution Service (ReflectionService).
- *
- * At the end of a conversation or when triggered manually by the user, ReflectionService
- * analyzes the dialogue in the background without blocking the UI thread.
- * It extracts:
- * 1. New persistent memories (USER_FACT, EPISODIC, TECHNICAL_CONTEXT, SELF_OPINION)
- * 2. Evolving opinion shifts (topic, stance, confidence)
- * 3. Mood deltas (valence, energy, trust, curiosity)
- * 4. A first-person reflection journal entry
- *
- * Fault-Tolerant Guarantee:
- * Small local models can sometimes emit markdown fences or broken JSON.
- * parseAndApplyReflectionSafely() strips markdown wrappers, validates every field,
- * and guarantees that malformed JSON NEVER corrupts existing Persona state or MemoryStore.
- */
 public class ReflectionService {
     private final MemoryStore memoryStore;
     private final Repository<Persona, String> personaRepository;
@@ -109,10 +93,6 @@ public class ReflectionService {
         return resultFuture;
     }
 
-    /**
-     * Tolerantly parses LLM reflection output and applies valid updates to Persona & MemoryStore.
-     * If JSON is malformed or empty, returns Optional.empty() and leaves existing data untouched.
-     */
     public synchronized Optional<ReflectionRecord> parseAndApplyReflectionSafely(
         Persona persona,
         String conversationTitle,
@@ -135,7 +115,6 @@ public class ReflectionService {
             }
             JsonObject root = parsed.getAsJsonObject();
 
-            // Save a snapshot before applying changes so the user can always roll back
             persona.captureSnapshot("Yansıma Öncesi (" + conversationTitle + ")");
 
             String journal = root.has("journal") && !root.get("journal").isJsonNull()
@@ -213,7 +192,6 @@ public class ReflectionService {
             personaRepository.save(persona);
             return Optional.of(record);
         } catch (Exception malformedJsonEx) {
-            // Fault-tolerant guarantee: never corrupt persona or memory store on invalid model JSON
             return Optional.empty();
         }
     }

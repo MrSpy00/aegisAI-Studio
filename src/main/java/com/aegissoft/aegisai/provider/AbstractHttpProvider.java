@@ -24,14 +24,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Abstract superclass implementing the Template Method design pattern for HTTP-based LLM providers.
- * Subclasses only define wire-protocol specifics:
- * - buildChatEndpointUri()
- * - buildHeaders(Optional<String> apiKey)
- * - buildRequestBody(ChatRequest request)
- * - parseStreamLine(String line, StreamListener listener, StringBuilder fullTextAccumulator)
- */
 public abstract class AbstractHttpProvider implements LLMProvider {
     protected static final ExecutorService VIRTUAL_EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -58,10 +50,6 @@ public abstract class AbstractHttpProvider implements LLMProvider {
         return profile;
     }
 
-    /**
-     * TEMPLATE METHOD: Final skeleton orchestrating request creation, HTTP status validation,
-     * real-time stream reading, cancellation handling, and elapsed time measurement.
-     */
     @Override
     public final StreamSession chat(ChatRequest request, StreamListener listener) {
         Objects.requireNonNull(request, "ChatRequest null olamaz.");
@@ -178,10 +166,5 @@ public abstract class AbstractHttpProvider implements LLMProvider {
 
     protected abstract String buildRequestBody(ChatRequest request);
 
-    /**
-     * Parses a single line from the streaming HTTP response.
-     *
-     * @return true if the stream has reached its terminal marker (e.g., [DONE] or "done":true)
-     */
     protected abstract boolean parseStreamLine(String line, StreamListener listener, StringBuilder accumulated);
 }

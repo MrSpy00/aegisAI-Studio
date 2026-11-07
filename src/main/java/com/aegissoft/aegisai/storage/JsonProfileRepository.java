@@ -18,10 +18,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-/**
- * Persists ProviderProfile ("Brain") configurations in ~/.aegisai/profiles.json.
- * Never persists raw API keys in plaintext. Seeds local and cloud brain presets on initial boot.
- */
 public class JsonProfileRepository implements Repository<ProviderProfile, String> {
     private static final Type PROFILE_LIST_TYPE = new TypeToken<List<ProviderProfile>>() {}.getType();
 
@@ -53,7 +49,6 @@ public class JsonProfileRepository implements Repository<ProviderProfile, String
                     }
                 }
             } catch (Exception ignored) {
-                // Fall through and restore default seed profiles if file is corrupted
             }
         }
 

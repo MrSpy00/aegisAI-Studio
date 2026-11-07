@@ -16,11 +16,6 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Left Navigation Rail (SidebarPane) built with Material You tonal surfaces.
- * Provides Conversation management (New, Search, Rename, Delete) and direct access to
- * Brain Profiles, Living Personas, and .aegis Capsule Import/Export.
- */
 public class SidebarPane extends VBox {
     private final ObservableList<Conversation> displayedConversations = FXCollections.observableArrayList();
     private final ListView<Conversation> conversationListView = new ListView<>(displayedConversations);

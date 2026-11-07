@@ -3,15 +3,11 @@ package com.aegissoft.aegisai.model;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Represents a structured opinion or architectural stance held by a Persona.
- * Opinions can evolve over time via ReflectionService as the persona encounters new arguments or evidence.
- */
 public class Opinion {
     private String id;
     private String topic;
     private String stance;
-    private double confidence; // [0.0 - 1.0]
+    private double confidence;
     private String rationale;
     private long updatedAtEpochMs;
 

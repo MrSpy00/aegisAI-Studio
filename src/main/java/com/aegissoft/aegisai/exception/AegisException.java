@@ -1,9 +1,5 @@
 package com.aegissoft.aegisai.exception;
 
-/**
- * Root checked/unchecked domain exception for aegisAI Studio.
- * Demonstrates OOP exception hierarchy design.
- */
 public class AegisException extends Exception {
     private final String errorCode;
     private final String userHint;

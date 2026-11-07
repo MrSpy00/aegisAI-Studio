@@ -1,8 +1,5 @@
 package com.aegissoft.aegisai.exception;
 
-/**
- * Base exception for all LLM provider and network operations.
- */
 public class ProviderException extends AegisException {
     private final String providerId;
     private final int httpStatus;

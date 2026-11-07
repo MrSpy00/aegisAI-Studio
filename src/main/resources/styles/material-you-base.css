@@ -1,13 +1,7 @@
-/*
- * aegisAI Studio — Material You (Material Design 3) Tonal Surface & Fluid UI Stylesheet
- * Strictly zero AI-slop, zero neon clutter, soft tonal hierarchy, pill/squircle geometry.
- */
-
 .root {
     -fx-font-family: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, sans-serif;
     -fx-font-size: 13.5px;
 
-    /* Default Theme: Crimson Kraken (Material You Dark Warm Tonal) */
     -m3-bg-canvas: #141112;
     -m3-surface-lowest: #0F0C0D;
     -m3-surface-low: #1D181A;
@@ -38,7 +32,6 @@
     -fx-background-color: -m3-bg-canvas;
 }
 
-/* Theme 2: Alabaster Monet (Material You Soft Warm Light Tonal) */
 .root.theme-alabaster-monet {
     -m3-bg-canvas: #FFF8F7;
     -m3-surface-lowest: #FFFFFF;
@@ -68,7 +61,6 @@
     -m3-outline-subtle: rgba(179, 38, 30, 0.12);
 }
 
-/* Theme 3: Midnight Lavender (Material You Deep Iris Tonal) */
 .root.theme-midnight-lavender {
     -m3-bg-canvas: #121318;
     -m3-surface-lowest: #0D0E13;
@@ -98,7 +90,6 @@
     -m3-outline-subtle: rgba(195, 192, 255, 0.10);
 }
 
-/* Theme 4: Sage Forest (Material You Organic Emerald Tonal) */
 .root.theme-sage-forest {
     -m3-bg-canvas: #101412;
     -m3-surface-lowest: #0B0F0D;
@@ -128,7 +119,6 @@
     -m3-outline-subtle: rgba(139, 214, 178, 0.10);
 }
 
-/* Surface Containers */
 .m3-top-bar {
     -fx-background-color: -m3-surface-low;
     -fx-border-color: transparent transparent -m3-outline-subtle transparent;
@@ -187,7 +177,6 @@
     -fx-padding: 8 14 8 14;
 }
 
-/* Message Bubbles */
 .m3-bubble-user {
     -fx-background-color: -m3-primary-container;
     -fx-background-radius: 22 22 6 22;
@@ -223,7 +212,6 @@
     -fx-padding: 8 12 8 12;
 }
 
-/* Typography */
 .label {
     -fx-text-fill: -m3-text-primary;
 }
@@ -261,7 +249,6 @@
     -fx-font-size: 12.5px;
 }
 
-/* Buttons (M3 Pill Geometry) */
 .button {
     -fx-background-color: -m3-surface-highest;
     -fx-text-fill: -m3-text-primary;
@@ -315,7 +302,6 @@
     -fx-text-fill: #2B0908;
 }
 
-/* Inputs, ComboBoxes, TextAreas */
 .text-field, .password-field {
     -fx-background-color: -m3-surface-high;
     -fx-text-fill: -m3-text-primary;
@@ -386,7 +372,6 @@
     -fx-text-fill: -m3-on-primary-container;
 }
 
-/* ListView */
 .list-view {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
@@ -410,7 +395,6 @@
     -fx-font-weight: 700;
 }
 
-/* ProgressBar (Soft M3 Tonal Track) */
 .progress-bar {
     -fx-pref-height: 9px;
 }
@@ -426,7 +410,6 @@
     -fx-background-insets: 0;
 }
 
-/* TabPane */
 .tab-pane > .tab-header-area > .headers-region > .tab {
     -fx-background-color: -m3-surface;
     -fx-background-radius: 999;
@@ -453,7 +436,6 @@
     -fx-background-color: transparent;
 }
 
-/* ScrollBars (Minimal Smooth Pill) */
 .scroll-bar:vertical, .scroll-bar:horizontal {
     -fx-background-color: transparent;
 }

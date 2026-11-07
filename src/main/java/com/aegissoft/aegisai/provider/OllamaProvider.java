@@ -23,10 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Concrete LLMProvider speaking Ollama's native NDJSON protocol (/api/chat and /api/tags).
- * Demonstrates genuine protocol-driven polymorphism alongside OpenAiCompatibleProvider and AnthropicProvider.
- */
 public class OllamaProvider extends AbstractHttpProvider {
     private final Gson gson = new Gson();
 

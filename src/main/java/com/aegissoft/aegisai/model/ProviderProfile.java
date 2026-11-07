@@ -3,10 +3,6 @@ package com.aegissoft.aegisai.model;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Encapsulates an LLM provider ("Brain") configuration profile.
- * Never stores raw API keys in JSON; instead references KeySourceType and envVarName/vault alias.
- */
 public class ProviderProfile {
     private String id;
     private String displayName;

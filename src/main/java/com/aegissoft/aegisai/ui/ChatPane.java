@@ -22,10 +22,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Center Chat Workspace built with Material You (M3) floating composer geometry,
- * Brain Transplant banner, drag-and-drop source code attachment support, and smooth streaming list.
- */
 public class ChatPane extends BorderPane {
     private final ObservableList<MessageViewModel> messageItems = FXCollections.observableArrayList();
     private final ListView<MessageViewModel> messageListView = new ListView<>(messageItems);
@@ -49,7 +45,6 @@ public class ChatPane extends BorderPane {
     ) {
         setPadding(new Insets(12, 16, 14, 16));
 
-        // Top Brain Transplant Continuity Banner
         HBox bannerBox = new HBox(10);
         bannerBox.getStyleClass().add("m3-banner-pill");
         bannerBox.setAlignment(Pos.CENTER_LEFT);
@@ -71,12 +66,10 @@ public class ChatPane extends BorderPane {
         bannerBox.getChildren().addAll(brainTransplantBanner, bannerSpacer, exportMdBtn, exportJsonBtn, cmdPaletteBtn);
         setTop(bannerBox);
 
-        // Center Message ListView
         messageListView.setCellFactory(lv -> new MessageCell());
         BorderPane.setMargin(messageListView, new Insets(10, 0, 10, 0));
         setCenter(messageListView);
 
-        // Bottom Floating M3 Composer Pill
         VBox composerWrapper = new VBox(8);
         composerWrapper.getStyleClass().add("m3-composer-pill");
 
@@ -98,7 +91,6 @@ public class ChatPane extends BorderPane {
             }
         });
 
-        // Drag and Drop file support
         setOnDragOver(event -> {
             if (event.getGestureSource() != this && event.getDragboard().hasFiles()) {
                 event.acceptTransferModes(TransferMode.COPY);

@@ -5,10 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Captures a point-in-time state snapshot of a Persona's Mood and Opinions
- * so the user can inspect cognitive evolution or roll back to a prior state.
- */
 public class PersonaSnapshot {
     private String snapshotId;
     private int generation;

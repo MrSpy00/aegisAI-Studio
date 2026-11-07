@@ -3,9 +3,6 @@ package com.aegissoft.aegisai.model;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Stores a chronological entry in the Persona's inner reflection journal.
- */
 public class ReflectionRecord {
     private String id;
     private String conversationTitle;

@@ -39,10 +39,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Primary UI Controller bridging the JavaFX Material You views with the domain services.
- * Ensures all asynchronous streaming callbacks update the UI exclusively via Platform.runLater().
- */
 public class ChatController {
     private final Stage primaryStage;
     private final AppPaths appPaths;
@@ -372,7 +368,6 @@ public class ChatController {
         conversationRepository.save(activeConversation);
         selectConversation(activeConversation);
 
-        // Remove the last user message too before re-sending so it doesn't duplicate
         List<ChatMessage> updated = new ArrayList<>(activeConversation.getMessages());
         if (!updated.isEmpty() && updated.get(updated.size() - 1).getRole() == Role.USER) {
             updated.remove(updated.size() - 1);
@@ -386,7 +381,6 @@ public class ChatController {
         if (activeConversation == null || newBrainProfile == null) {
             return;
         }
-        // BRAIN TRANSPLANT: The active Persona stays untouched; only the Brain (Provider + Model) changes!
         activeConversation.setActiveProfileId(newBrainProfile.getId());
         activeConversation.setActiveModel(newBrainProfile.getDefaultModel());
         conversationRepository.save(activeConversation);

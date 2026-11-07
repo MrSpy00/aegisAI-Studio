@@ -13,15 +13,6 @@ import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Context-Aware Offline Simulation Brain (MockProvider).
- * Ensures the application is 100% functional and demonstrable even without internet or LM Studio running.
- *
- * Key capability for proving "Kişi Kalır, Model Değişir":
- * Parses the compiled <aegis_persona_matrix> in ChatRequest.systemContext to extract the active Persona's
- * name, mood, opinions, and retrieved memories—and explicitly references them in its streamed response!
- * Also detects ReflectionService prompts and returns valid cognitive evolution JSON.
- */
 public class MockProvider implements LLMProvider {
     private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
     private static final Pattern PERSONA_NAME_PATTERN = Pattern.compile("PERSONA_NAME:\\s*(.+)");
@@ -81,7 +72,6 @@ public class MockProvider implements LLMProvider {
                 String lastUserText = extractLastUserMessage(request);
                 String sysContext = request.getSystemContext() != null ? request.getSystemContext() : "";
 
-                // Check if ReflectionService is requesting cognitive reflection JSON
                 if (sysContext.contains("AEGIS_REFLECTION_EXTRACTOR") || lastUserText.contains("AEGIS_REFLECTION_PAYLOAD")) {
                     String reflectionJson = buildSimulatedReflectionJson(lastUserText);
                     streamText(reflectionJson, session, listener, accumulated, 2L);
@@ -91,7 +81,6 @@ public class MockProvider implements LLMProvider {
                     return;
                 }
 
-                // Emit simulated reasoning trace first
                 String personaName = extractSingle(PERSONA_NAME_PATTERN, sysContext, "Aegis Prime");
                 String personaRole = extractSingle(PERSONA_ROLE_PATTERN, sysContext, "Sistem Mimarı");
                 String moodSummary = extractSingle(MOOD_SUMMARY_PATTERN, sysContext, "Odaklı ve Analitik");
