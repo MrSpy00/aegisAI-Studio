@@ -27,6 +27,7 @@ public class ChatService {
     private final MemoryRetriever memoryRetriever;
     private final PersonaPromptBuilder promptBuilder;
     private final ReflectionService reflectionService;
+    private ContextCompressionService compressionService;
 
     public ChatService(
         ProviderRegistry providerRegistry,
@@ -42,6 +43,14 @@ public class ChatService {
         this.memoryRetriever = Objects.requireNonNull(memoryRetriever);
         this.promptBuilder = Objects.requireNonNull(promptBuilder);
         this.reflectionService = Objects.requireNonNull(reflectionService);
+    }
+
+    public void setCompressionService(ContextCompressionService compressionService) {
+        this.compressionService = compressionService;
+    }
+
+    public ContextCompressionService getCompressionService() {
+        return compressionService;
     }
 
     public record PreparedContext(

@@ -31,6 +31,14 @@ public class JsonPersonaRepository implements Repository<Persona, String> {
             for (Persona seed : Persona.createDefaultSeedPersonas()) {
                 save(seed);
             }
+        } else {
+            for (Persona p : existing) {
+                if ("persona-aegis-prime".equals(p.getId()) || "Aegis Prime".equals(p.getName())) {
+                    p.setName("aegisAI");
+                    p.setRoleTitle("Baş Sistem & Yapay Zeka Mimarı");
+                    save(p);
+                }
+            }
         }
     }
 
@@ -52,6 +60,9 @@ public class JsonPersonaRepository implements Repository<Persona, String> {
         }
         Path file = appPaths.getPersonasDir().resolve(sanitize(id) + ".json");
         if (!Files.exists(file)) {
+            if ("persona-aegis-prime".equals(id)) {
+                return findById("persona-aegis-ai");
+            }
             return Optional.empty();
         }
         return readSafely(file);

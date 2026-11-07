@@ -21,7 +21,10 @@ public final class AppSettings {
     private boolean autoDiscoverModelsOnSelect = true;
     private String globalSystemInstructionPrefix = "";
 
-    private String defaultPersonaId = "persona-aegis-prime";
+    private String defaultPersonaId = "persona-aegis-ai";
+    private boolean autoCompressEnabled = true;
+    private int autoCompressMessageThreshold = 16;
+    private int autoCompressTokenThreshold = 12000;
     private boolean autonomousReflectionEnabled = true;
     private boolean autoMemoryExtractionEnabled = true;
     private int maxInjectedMemories = 8;
@@ -225,11 +228,38 @@ public final class AppSettings {
     }
 
     public String getDefaultPersonaId() {
-        return (defaultPersonaId != null && !defaultPersonaId.isBlank()) ? defaultPersonaId : "persona-aegis-prime";
+        if (defaultPersonaId == null || defaultPersonaId.isBlank() || "persona-aegis-prime".equals(defaultPersonaId)) {
+            return "persona-aegis-ai";
+        }
+        return defaultPersonaId;
     }
 
     public void setDefaultPersonaId(String defaultPersonaId) {
         this.defaultPersonaId = defaultPersonaId;
+    }
+
+    public boolean isAutoCompressEnabled() {
+        return autoCompressEnabled;
+    }
+
+    public void setAutoCompressEnabled(boolean autoCompressEnabled) {
+        this.autoCompressEnabled = autoCompressEnabled;
+    }
+
+    public int getAutoCompressMessageThreshold() {
+        return Math.max(4, Math.min(100, autoCompressMessageThreshold));
+    }
+
+    public void setAutoCompressMessageThreshold(int autoCompressMessageThreshold) {
+        this.autoCompressMessageThreshold = Math.max(4, Math.min(100, autoCompressMessageThreshold));
+    }
+
+    public int getAutoCompressTokenThreshold() {
+        return Math.max(1000, Math.min(128000, autoCompressTokenThreshold));
+    }
+
+    public void setAutoCompressTokenThreshold(int autoCompressTokenThreshold) {
+        this.autoCompressTokenThreshold = Math.max(1000, Math.min(128000, autoCompressTokenThreshold));
     }
 
     public boolean isAutonomousReflectionEnabled() {

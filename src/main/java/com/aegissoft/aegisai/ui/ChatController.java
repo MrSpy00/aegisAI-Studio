@@ -21,6 +21,7 @@ import com.aegissoft.aegisai.provider.LLMProvider;
 import com.aegissoft.aegisai.provider.StreamListener;
 import com.aegissoft.aegisai.provider.StreamSession;
 import com.aegissoft.aegisai.service.ChatService;
+import com.aegissoft.aegisai.service.ContextCompressionService;
 import com.aegissoft.aegisai.service.ExportService;
 import com.aegissoft.aegisai.service.KeyVaultService;
 import com.aegissoft.aegisai.service.ProviderRegistry;
@@ -63,6 +64,7 @@ public class ChatController {
     private final ChatService chatService;
     private final ExportService exportService;
     private final StatsService statsService;
+    private final ContextCompressionService compressionService;
 
     private final SidebarPane sidebarPane;
     private final ChatPane chatPane;
@@ -99,6 +101,8 @@ public class ChatController {
             promptBuilder,
             reflectionService
         );
+        this.compressionService = new ContextCompressionService(memoryStore, conversationRepository);
+        this.chatService.setCompressionService(compressionService);
         this.exportService = new ExportService();
         this.statsService = new StatsService(conversationRepository);
 
@@ -158,6 +162,7 @@ public class ChatController {
 
         initializeInitialState();
         applyAppSettings();
+        registerAllSlashCommands();
     }
 
     public MainView getMainView() {
@@ -351,6 +356,9 @@ public class ChatController {
                         mainView.setConnectionStatus(true, false, "Tamamlandı · " + elapsedMs + " ms");
                         sidebarPane.setConversations(conversationRepository.findAll(), activeConversation);
                         innerVoicePane.refreshTelemetry();
+                        if (compressionService.shouldAutoCompress(activeConversation, appSettings)) {
+                            handleExecuteContextCompression();
+                        }
                     });
                 }
 
@@ -367,37 +375,339 @@ public class ChatController {
         );
     }
 
-    private boolean handleSlashCommand(String cmd) {
-        String normalized = cmd.trim().toLowerCase();
-        if (normalized.equals("/settings") || normalized.equals("/ayarlar")) {
-            openSettingsDialog();
-            return true;
+    private void registerAllSlashCommands() {
+        List<SlashCommand> list = List.of(
+            new SlashCommand("/help", "/help", "Tüm slash komutlarını ve sistem kısayollarını listeler", "GENEL", args -> showHelpMessage()),
+            new SlashCommand("/new", "/new", "Yeni temiz bir sohbet oturumu başlatır (Ctrl+N)", "SOHBET", args -> createNewConversation()),
+            new SlashCommand("/clear", "/clear", "Mevcut sohbet mesajlarını temizler", "SOHBET", args -> clearConversationMessages()),
+            new SlashCommand("/compress", "/compress", "Sohbet bağlamını semantik matris ile sıkıştırır ve anıları kaydeder", "HAFIZA", args -> handleExecuteContextCompression()),
+            new SlashCommand("/compact", "/compact", "Sohbet mesajlarını sıkıştırıp token tasarrufu sağlar", "HAFIZA", args -> handleExecuteContextCompression()),
+            new SlashCommand("/brain", "/brain [profil_id]", "Sağlayıcı beynini seçer veya Beyin Profilleri diyaloğunu açar", "BEYİN", this::handleSlashBrain),
+            new SlashCommand("/model", "/model <model_id>", "Aktif dil modelini değiştirir veya canlı modelleri sorgular", "BEYİN", this::handleSlashModel),
+            new SlashCommand("/probe", "/probe", "Aktif sağlayıcı bağlantısını test eder ve canlı modelleri çeker", "BEYİN", args -> handleProbeModelsAndHealth()),
+            new SlashCommand("/test", "/test", "Sağlayıcıya ping atarak gecikme süresini (latency) ölçer", "BEYİN", args -> handleProbeModelsAndHealth()),
+            new SlashCommand("/persona", "/persona [ad]", "Aktif personayı değiştirir veya Persona Yöneticisini açar", "PERSONA", this::handleSlashPersona),
+            new SlashCommand("/reflect", "/reflect", "Aktif persona için içsel yansıma ve evrim döngüsünü tetikler", "PERSONA", args -> triggerReflectionNow()),
+            new SlashCommand("/council", "/council", "Çoklu Persona Konsey Odasını (Tartışma Arenası) açar", "PERSONA", args -> openCouncilRoom()),
+            new SlashCommand("/settings", "/settings", "Kategorili Ayarlar & 44 Sağlayıcı Merkezini açar (Ctrl+,)", "SİSTEM", args -> openSettingsDialog()),
+            new SlashCommand("/profiles", "/profiles", "Beyin Profilleri ve AES-256-GCM Anahtar Kasasını yönetir", "SİSTEM", args -> openProfilesDialog()),
+            new SlashCommand("/attach", "/attach", "Mesaja kaynak kod dosyası (.java, .py, .ts vb.) ekler", "ARAÇLAR", args -> handleChooseAttachmentDialog()),
+            new SlashCommand("/export-md", "/export-md", "Aktif sohbeti Markdown (.md) olarak dışa aktarır", "DIŞA AKTAR", args -> exportConversationMarkdown()),
+            new SlashCommand("/export-json", "/export-json", "Aktif sohbeti JSON formatında dışa aktarır", "DIŞA AKTAR", args -> exportConversationJson()),
+            new SlashCommand("/export-aegis", "/export-aegis", "Aktif personayı taşınabilir .aegis kapsülü olarak dışa aktarır", "DIŞA AKTAR", args -> exportActivePersonaCapsule()),
+            new SlashCommand("/import-aegis", "/import-aegis", "Taşınabilir .aegis persona kapsülünü içe aktarır", "İÇE AKTAR", args -> importPersonaCapsule()),
+            new SlashCommand("/theme", "/theme [ad]", "Arayüz temasını değiştirir (Crimson Kraken, Obsidian Slate vb.)", "GÖRÜNÜM", this::handleSlashTheme),
+            new SlashCommand("/stats", "/stats", "Token kullanımı, hafıza sayısı ve oturum istatistiklerini gösterir", "BİLGİ", args -> showStatsMessage()),
+            new SlashCommand("/memory", "/memory", "Kalıcı hafıza ve iç ses panelini öne çıkarır", "HAFIZA", args -> focusMemoryTab()),
+            new SlashCommand("/mcp", "/mcp", "Model Context Protocol (MCP) durumunu gösterir", "ARAÇLAR", args -> showMcpStatusMessage()),
+            new SlashCommand("/skill", "/skill", "Yüklü becerileri ve prompt kütüphanesini listeler", "ARAÇLAR", args -> showSkillsMessage())
+        );
+        chatPane.registerSlashCommands(list);
+    }
+
+    private boolean handleSlashCommand(String rawInput) {
+        if (rawInput == null || rawInput.isBlank()) {
+            return false;
         }
-        if (normalized.equals("/reflect") || normalized.equals("/yansit")) {
-            triggerReflectionNow();
-            return true;
+        String trimmed = rawInput.trim();
+        String[] parts = trimmed.split("\\s+", 2);
+        String cmd = parts[0].toLowerCase();
+        String args = parts.length > 1 ? parts[1].trim() : "";
+
+        switch (cmd) {
+            case "/help", "/yardim", "/?" -> {
+                showHelpMessage();
+                return true;
+            }
+            case "/new" -> {
+                createNewConversation();
+                return true;
+            }
+            case "/clear", "/temizle" -> {
+                clearConversationMessages();
+                return true;
+            }
+            case "/compress", "/compact", "/sikistir" -> {
+                handleExecuteContextCompression();
+                return true;
+            }
+            case "/brain", "/beyin" -> {
+                handleSlashBrain(args);
+                return true;
+            }
+            case "/model" -> {
+                handleSlashModel(args);
+                return true;
+            }
+            case "/probe", "/models" -> {
+                handleProbeModelsAndHealth();
+                return true;
+            }
+            case "/test", "/ping" -> {
+                handleProbeModelsAndHealth();
+                return true;
+            }
+            case "/persona", "/kisi" -> {
+                handleSlashPersona(args);
+                return true;
+            }
+            case "/reflect", "/yansit" -> {
+                triggerReflectionNow();
+                return true;
+            }
+            case "/council", "/konsey" -> {
+                openCouncilRoom();
+                return true;
+            }
+            case "/settings", "/ayarlar" -> {
+                openSettingsDialog();
+                return true;
+            }
+            case "/profiles", "/profiller", "/kasa" -> {
+                openProfilesDialog();
+                return true;
+            }
+            case "/attach", "/ekle" -> {
+                handleChooseAttachmentDialog();
+                return true;
+            }
+            case "/export-md" -> {
+                exportConversationMarkdown();
+                return true;
+            }
+            case "/export-json" -> {
+                exportConversationJson();
+                return true;
+            }
+            case "/export-aegis" -> {
+                exportActivePersonaCapsule();
+                return true;
+            }
+            case "/import-aegis" -> {
+                importPersonaCapsule();
+                return true;
+            }
+            case "/theme", "/tema" -> {
+                handleSlashTheme(args);
+                return true;
+            }
+            case "/stats", "/istatistik" -> {
+                showStatsMessage();
+                return true;
+            }
+            case "/memory", "/hafiza" -> {
+                focusMemoryTab();
+                return true;
+            }
+            case "/mcp" -> {
+                showMcpStatusMessage();
+                return true;
+            }
+            case "/skill", "/skills", "/beceri" -> {
+                showSkillsMessage();
+                return true;
+            }
+            default -> {
+                return false;
+            }
         }
-        if (normalized.equals("/council") || normalized.equals("/konsey")) {
-            openCouncilRoom();
-            return true;
+    }
+
+    public void handleExecuteContextCompression() {
+        if (activeConversation == null) {
+            return;
         }
-        if (normalized.equals("/clear") || normalized.equals("/yeni")) {
+        mainView.setConnectionStatus(true, true, "Bağlam sıkıştırma (Context Compaction) çalışıyor...");
+        LLMProvider provider = providerRegistry.getProvider(activeConversation.getActiveProfileId());
+        compressionService.compressAsync(activeConversation, activeConversation.getPersonaId(), provider)
+            .thenAccept(res -> Platform.runLater(() -> {
+                selectConversation(activeConversation);
+                if (res.success()) {
+                    mainView.setConnectionStatus(
+                        true,
+                        false,
+                        String.format("Bağlam Sıkıştırıldı: %d mesaj → %d mesaj (%%%s tasarruf, %d anı belleğe aktarıldı)",
+                            res.messagesBefore(), res.messagesAfter(), res.savingsPercentage(), res.memoriesExtracted())
+                    );
+                    innerVoicePane.refreshTelemetry();
+                    refreshActivePersonaInspector();
+                } else {
+                    mainView.setConnectionStatus(true, false, "Bağlam zaten kompakt durumda");
+                }
+            }));
+    }
+
+    private void clearConversationMessages() {
+        if (activeConversation == null) {
             createNewConversation();
-            return true;
+            return;
         }
-        if (normalized.equals("/profiles") || normalized.equals("/brain")) {
+        activeConversation.getMessages().clear();
+        conversationRepository.save(activeConversation);
+        chatPane.getMessageItems().clear();
+        mainView.setConnectionStatus(true, false, "Sohbet mesajları temizlendi");
+    }
+
+    private void handleSlashBrain(String args) {
+        if (args.isBlank()) {
             openProfilesDialog();
-            return true;
+            return;
         }
-        if (normalized.equals("/persona")) {
-            openPersonasDialog();
-            return true;
+        for (ProviderProfile prof : providerRegistry.getAllProfiles()) {
+            if (prof.getId().equalsIgnoreCase(args) || prof.getDisplayName().toLowerCase().contains(args.toLowerCase())) {
+                handleBrainChanged(prof);
+                mainView.populateBrainProfiles(providerRegistry.getAllProfiles(), prof.getId());
+                return;
+            }
         }
-        if (normalized.equals("/models") || normalized.equals("/probe")) {
+        mainView.setConnectionStatus(false, false, "Beyin bulunamadı: " + args);
+    }
+
+    private void handleSlashModel(String args) {
+        if (args.isBlank()) {
             handleProbeModelsAndHealth();
-            return true;
+            return;
         }
-        return false;
+        handleModelChanged(args);
+        mainView.setConnectionStatus(true, false, "Model seçildi: " + args);
+    }
+
+    private void handleSlashPersona(String args) {
+        if (args.isBlank()) {
+            openPersonasDialog();
+            return;
+        }
+        for (Persona p : personaRepository.findAll()) {
+            if (p.getId().equalsIgnoreCase(args) || p.getName().toLowerCase().contains(args.toLowerCase())) {
+                handlePersonaChanged(p);
+                mainView.populatePersonas(personaRepository.findAll(), p.getId());
+                return;
+            }
+        }
+        mainView.setConnectionStatus(false, false, "Persona bulunamadı: " + args);
+    }
+
+    private void handleSlashTheme(String args) {
+        for (ThemeManager.MaterialTheme t : ThemeManager.MaterialTheme.values()) {
+            if (t.name().equalsIgnoreCase(args) || t.getDisplayName().toLowerCase().contains(args.toLowerCase())) {
+                handleThemeChanged(t);
+                mainView.setSelectedTheme(t);
+                mainView.setConnectionStatus(true, false, "Tema uygulandı: " + t.getDisplayName());
+                return;
+            }
+        }
+        mainView.setConnectionStatus(false, false, "Tema bulunamadı: " + args);
+    }
+
+    private void showHelpMessage() {
+        MessageViewModel helpVm = new MessageViewModel(
+            Role.ASSISTANT,
+            "### ⚡ aegisAI Studio — Kullanılabilir Slash Komutları\n\n" +
+            "| Komut | Sözdizimi | Açıklama |\n" +
+            "|---|---|---|\n" +
+            "| `/help` | `/help` | Komut yardım listesini görüntüler |\n" +
+            "| `/new` | `/new` | Yeni sohbet başlatır (Ctrl+N) |\n" +
+            "| `/clear` | `/clear` | Mevcut sohbetin mesajlarını temizler |\n" +
+            "| `/compress` | `/compress` | Bağlamı sıkıştırır ve anıları belleğe aktarır |\n" +
+            "| `/brain` | `/brain [profil]` | Sağlayıcı beynini seçer veya kasa diyaloğunu açar |\n" +
+            "| `/model` | `/model <model_id>` | Aktif dil modelini değiştirir |\n" +
+            "| `/probe` | `/probe` | Sağlayıcı bağlantısını test eder ve canlı modelleri çeker |\n" +
+            "| `/persona` | `/persona [ad]` | Aktif personayı değiştirir veya yöneticiyi açar |\n" +
+            "| `/reflect` | `/reflect` | Persona içsel yansıma döngüsünü tetikler |\n" +
+            "| `/council` | `/council` | Çoklu Persona Konsey Odasını açar |\n" +
+            "| `/settings` | `/settings` | Ayarlar ve Sağlayıcı Merkezini açar (Ctrl+,) |\n" +
+            "| `/attach` | `/attach` | Kaynak kod veya metin dosyası ekler |\n" +
+            "| `/export-md` | `/export-md` | Sohbeti Markdown olarak dışa aktarır |\n" +
+            "| `/export-json` | `/export-json` | Sohbeti JSON formatında dışa aktarır |\n" +
+            "| `/export-aegis`| `/export-aegis` | Personayı .aegis kapsülü olarak dışa aktarır |\n" +
+            "| `/import-aegis`| `/import-aegis` | .aegis kapsülünü içe aktarır |\n" +
+            "| `/theme` | `/theme [tema]` | Arayüz temasını değiştirir |\n" +
+            "| `/stats` | `/stats` | Oturum ve token istatistiklerini görüntüler |\n" +
+            "| `/memory` | `/memory` | Hafıza ve iç ses panelini gösterir |\n" +
+            "| `/mcp` | `/mcp` | Model Context Protocol durumunu gösterir |\n" +
+            "| `/skill` | `/skill` | Yüklü becerileri listeler |\n",
+            "",
+            "aegisAI Sistemi",
+            "Yardım Kılavuzu",
+            0L,
+            List.of()
+        );
+        chatPane.getMessageItems().add(helpVm);
+        chatPane.scrollToBottom();
+    }
+
+    private void showStatsMessage() {
+        StatsService.GlobalStats stats = statsService.computeStats();
+        Persona p = getActivePersona();
+        int msgCount = activeConversation != null ? activeConversation.getMessages().size() : 0;
+        int estTokens = activeConversation != null ? ContextCompressionService.estimateConversationTokens(activeConversation.getMessages()) : 0;
+
+        MessageViewModel statsVm = new MessageViewModel(
+            Role.ASSISTANT,
+            "### 📊 aegisAI Studio — İstatistikler ve Telemetri\n\n" +
+            "- **Aktif Sohbet Mesaj Sayısı:** " + msgCount + "\n" +
+            "- **Tahmini Aktif Bağlam:** ~" + estTokens + " token\n" +
+            "- **Toplam Kayıtlı Sohbet:** " + stats.totalConversations() + "\n" +
+            "- **Toplam Mesaj Adedi:** " + stats.totalMessages() + "\n" +
+            "- **Toplam Oturum Token Hacmi:** " + stats.totalEstimatedTokens() + " token\n" +
+            "- **Aktif Persona Evrim Nesli:** #" + p.getEvolutionGeneration() + "\n" +
+            "- **Persona Görüş Sayısı:** " + p.getOpinions().size() + "\n" +
+            "- **Persona Kalıcı Hafıza Kayıtları:** " + memoryStore.all(p.getId()).size() + " adet\n",
+            "",
+            "aegisAI Telemetri",
+            "Sistem Özeti",
+            0L,
+            List.of()
+        );
+        chatPane.getMessageItems().add(statsVm);
+        chatPane.scrollToBottom();
+    }
+
+    private void showMcpStatusMessage() {
+        MessageViewModel mcpVm = new MessageViewModel(
+            Role.ASSISTANT,
+            "### 🔌 Model Context Protocol (MCP) Durumu\n\n" +
+            "aegisAI Studio, MCP araç ve sunucu protokollerini destekler.\n" +
+            "- **Protokol:** MCP JSON-RPC 2.0 / SSE Client\n" +
+            "- **Durum:** Hazır & Entegre\n" +
+            "- **Yapılandırma:** `~/.aegisai/mcp-servers.json`\n" +
+            "- **Yerel Araç Entegrasyonu:** Kod dosyası analizi, bellek dışa aktarımı ve semantik filtreleme devrede.\n",
+            "",
+            "aegisAI MCP",
+            "Protokol Durumu",
+            0L,
+            List.of()
+        );
+        chatPane.getMessageItems().add(mcpVm);
+        chatPane.scrollToBottom();
+    }
+
+    private void showSkillsMessage() {
+        MessageViewModel skillVm = new MessageViewModel(
+            Role.ASSISTANT,
+            "### 🧠 aegisAI Uzmanlık Becerileri & Rolleri\n\n" +
+            "Personanız ile birlikte çalışan modüler yetenekler:\n" +
+            "- **Context Compaction:** Semantik özetleme ve anı çıkarma algoritması\n" +
+            "- **Self-Evolution & Reflection:** Oturum sonrası içsel yansıma ve fikir evrimi\n" +
+            "- **Brain Transplant:** Kişi kimliğini kaybetmeden sağlayıcı ve model değiştirme\n" +
+            "- **Multi-Res Taskbar Icon:** Bağımsız Windows uygulama kimliği\n",
+            "",
+            "aegisAI Beceriler",
+            "Yetenek Matrisi",
+            0L,
+            List.of()
+        );
+        chatPane.getMessageItems().add(skillVm);
+        chatPane.scrollToBottom();
+    }
+
+    private void focusMemoryTab() {
+        mainView.setInnerVoiceVisible(true);
+        appSettings.setShowInnerVoicePanel(true);
+        settingsRepository.save(appSettings);
+        innerVoicePane.refreshPersona(getActivePersona());
+        innerVoicePane.refreshTelemetry();
+        mainView.setConnectionStatus(true, false, "Kalıcı Hafıza & İç Ses Paneli aktifleştirildi");
     }
 
     private void handleStopStreaming() {

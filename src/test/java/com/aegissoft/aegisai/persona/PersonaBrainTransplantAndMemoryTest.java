@@ -135,7 +135,7 @@ class PersonaBrainTransplantAndMemoryTest {
             brainB.setDefaultModel("qwen2.5-coder-32b-instruct");
             registry.saveProfile(brainB);
 
-            Persona aegis = personaRepo.findById("persona-aegis-prime").orElseThrow();
+            Persona aegis = personaRepo.findById("persona-aegis-ai").orElseGet(() -> personaRepo.findById("persona-aegis-prime").orElseThrow());
 
             memoryStore.add(aegis.getId(), new MemoryEntry(
                     aegis.getId(),
@@ -150,7 +150,7 @@ class PersonaBrainTransplantAndMemoryTest {
 
             ChatService.PreparedContext ctxA = chatService.prepareContext(conv, "Kraken logolu Java projemiz hakkında ne hatırlıyorsun?");
             assertEquals("brain-a-claude", ctxA.provider().getId());
-            assertTrue(ctxA.compiledSystemContext().contains("Aegis Prime"));
+            assertTrue(ctxA.compiledSystemContext().contains("aegisAI"));
             assertTrue(ctxA.compiledSystemContext().contains("Kraken logolu"));
 
             CountDownLatch latchA = new CountDownLatch(1);
@@ -236,7 +236,7 @@ class PersonaBrainTransplantAndMemoryTest {
         JsonMemoryStore memoryStore = new JsonMemoryStore(appPaths);
 
         ReflectionService reflectionService = new ReflectionService(memoryStore, personaRepo);
-        Persona persona = personaRepo.findById("persona-aegis-prime").orElseThrow();
+        Persona persona = personaRepo.findById("persona-aegis-ai").orElseGet(() -> personaRepo.findById("persona-aegis-prime").orElseThrow());
         int initialMemories = memoryStore.all(persona.getId()).size();
 
         String validJson = """

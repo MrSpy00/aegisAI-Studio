@@ -31,6 +31,8 @@ public class ChatPane extends BorderPane {
     private final Button sendBtn = new Button("Gönder");
     private final Button stopBtn = new Button("Durdur");
     private final Button regenerateBtn = new Button("Yeniden Üret");
+    private final Button compactBtn = new Button("Sıkıştır (/compress)");
+    private final SlashCommandPopup slashPopup;
     private boolean enterToSend = false;
 
     public ChatPane(
@@ -49,8 +51,9 @@ public class ChatPane extends BorderPane {
         HBox bannerBox = new HBox(10);
         bannerBox.getStyleClass().add("m3-banner-pill");
         bannerBox.setAlignment(Pos.CENTER_LEFT);
-        brainTransplantBanner.setText("Kişi Kalır, Model Değişir — Kalıcı Persona Varlığı Aktif");
-        brainTransplantBanner.setStyle("-fx-font-weight: 600;");
+
+        brainTransplantBanner.getStyleClass().add("m3-banner-text");
+        HBox.setHgrow(brainTransplantBanner, Priority.ALWAYS);
 
         Region bannerSpacer = new Region();
         HBox.setHgrow(bannerSpacer, Priority.ALWAYS);
@@ -77,6 +80,16 @@ public class ChatPane extends BorderPane {
         VBox composerWrapper = new VBox(8);
         composerWrapper.getStyleClass().add("m3-composer-pill");
 
+        this.slashPopup = new SlashCommandPopup(cmd -> {
+            if (cmd.syntax() != null && cmd.syntax().contains("<")) {
+                inputArea.setText(cmd.command() + " ");
+                inputArea.positionCaret(inputArea.getText().length());
+            } else {
+                inputArea.clear();
+                onSendText.accept(cmd.command());
+            }
+        });
+
         attachmentsBox.setAlignment(Pos.CENTER_LEFT);
         attachmentsBox.setVisible(false);
         attachmentsBox.setManaged(false);
@@ -85,7 +98,18 @@ public class ChatPane extends BorderPane {
         inputArea.setWrapText(true);
         inputArea.setPrefRowCount(3);
 
+        inputArea.textProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && newVal.startsWith("/")) {
+                slashPopup.filter(newVal);
+            } else {
+                slashPopup.hide();
+            }
+        });
+
         inputArea.setOnKeyPressed(e -> {
+            if (slashPopup.handleKeyNavigation(e)) {
+                return;
+            }
             if (e.getCode() == KeyCode.ENTER && (e.isControlDown() || (enterToSend && !e.isShiftDown()))) {
                 e.consume();
                 triggerSend(onSendText);
@@ -126,6 +150,11 @@ public class ChatPane extends BorderPane {
         regenerateBtn.setMinWidth(Region.USE_PREF_SIZE);
         regenerateBtn.setOnAction(e -> onRegenerateLast.run());
 
+        compactBtn.getStyleClass().add("m3-btn-tonal");
+        compactBtn.setMinWidth(Region.USE_PREF_SIZE);
+        MotionEngine.attachTactilePhysics(compactBtn);
+        compactBtn.setOnAction(e -> onSendText.accept("/compress"));
+
         Region actionSpacer = new Region();
         HBox.setHgrow(actionSpacer, Priority.ALWAYS);
 
@@ -140,11 +169,15 @@ public class ChatPane extends BorderPane {
         MotionEngine.attachTactilePhysics(sendBtn);
         sendBtn.setOnAction(e -> triggerSend(onSendText));
 
-        HBox actionRow = new HBox(8, attachBtn, clearAttachBtn, regenerateBtn, actionSpacer, stopBtn, sendBtn);
+        HBox actionRow = new HBox(8, attachBtn, clearAttachBtn, regenerateBtn, compactBtn, actionSpacer, stopBtn, sendBtn);
         actionRow.setAlignment(Pos.CENTER_LEFT);
 
-        composerWrapper.getChildren().addAll(attachmentsBox, inputArea, actionRow);
+        composerWrapper.getChildren().addAll(slashPopup, attachmentsBox, inputArea, actionRow);
         setBottom(composerWrapper);
+    }
+
+    public void registerSlashCommands(List<SlashCommand> commands) {
+        slashPopup.registerCommands(commands);
     }
 
     public void setEnterToSend(boolean enterToSend) {
@@ -160,6 +193,7 @@ public class ChatPane extends BorderPane {
         String text = inputArea.getText();
         if (text != null && !text.isBlank()) {
             inputArea.clear();
+            slashPopup.hide();
             onSendText.accept(text.trim());
         }
     }

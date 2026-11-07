@@ -654,6 +654,8 @@ public final class SettingsDialog {
         CompletableFuture.supplyAsync(provider::probeModelsAndHealth)
             .thenAccept(result -> Platform.runLater(() -> {
                 if (result.isReachable()) {
+                    selected.setCachedModels(result.getModels());
+                    selected.setLastLatencyMs(result.getLatencyMs());
                     providerRegistry.saveProfile(selected);
                     discoveredModelsList.setAll(result.getModels());
                     if (!result.getModels().isEmpty() &&

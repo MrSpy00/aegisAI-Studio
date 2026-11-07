@@ -156,7 +156,7 @@ class SystemSecurityAndMechanicsAuditTest {
             List<ChatMessage> transcript = roomService.getRoomTranscript();
             assertEquals(3, transcript.size());
             assertEquals(Role.COUNCIL_MEMBER, transcript.get(1).getRole());
-            assertEquals("Aegis Prime", transcript.get(1).getPersonaName());
+            assertEquals("aegisAI", transcript.get(1).getPersonaName());
             assertEquals("Prof. Ada", transcript.get(2).getPersonaName());
         } finally {
             server.stop(0);

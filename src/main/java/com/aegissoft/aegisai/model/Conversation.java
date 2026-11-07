@@ -21,7 +21,7 @@ public class Conversation {
     public Conversation() {
         this.id = UUID.randomUUID().toString();
         this.title = "Yeni Sohbet";
-        this.personaId = "persona-aegis-prime";
+        this.personaId = "persona-aegis-ai";
         this.activeProfileId = ProviderPreset.OPENROUTER.getProfileId();
         this.activeModel = ProviderPreset.OPENROUTER.getDefaultModel();
         this.pinned = false;

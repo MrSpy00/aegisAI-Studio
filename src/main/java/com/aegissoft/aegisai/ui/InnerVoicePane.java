@@ -45,7 +45,7 @@ public class InnerVoicePane extends BorderPane {
 
     private Persona activePersona;
 
-    private final Label personaHeaderLabel = new Label("İç Ses: Aegis Prime");
+    private final Label personaHeaderLabel = new Label("İç Ses: aegisAI");
     private final Label personaSubLabel = new Label("Evrim Nesli #1 · Odaklı");
     private final ProgressBar valenceBar = new ProgressBar(0.75);
     private final ProgressBar energyBar = new ProgressBar(0.82);
