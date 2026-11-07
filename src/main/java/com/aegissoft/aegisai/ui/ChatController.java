@@ -431,6 +431,11 @@ public class ChatController {
                         Optional<ToolExecutionService.ParsedToolCall> optPtc = toolExecutionService.parseFirstToolCall(fullText);
                         if (optPtc.isPresent()) {
                             ToolExecutionService.ParsedToolCall ptc = optPtc.get();
+                            List<ChatMessage> rawMsgs = activeConversation.getMessages();
+                            if (!rawMsgs.isEmpty() && rawMsgs.get(rawMsgs.size() - 1).getRole() == Role.ASSISTANT) {
+                                rawMsgs.remove(rawMsgs.size() - 1);
+                                conversationRepository.save(activeConversation);
+                            }
                             Platform.runLater(() -> {
                                 String statusBadge = "⚡ *[aegisAI Otonom Ajan Aracı Devrede: `" + ptc.toolName() + " — " + ptc.argument() + "`]*\n*Canlı araç sonuçları sorgulanıyor ve yanıt hazırlanıyor...*";
                                 assistantVm.contentProperty().set(statusBadge);

@@ -40,7 +40,7 @@ public class MainView extends BorderPane {
     private final Timeline breathingPulse;
     private WindowChromeHelper windowChromeHelper;
 
-    private final Button innerVoiceBtn = new Button("🧠 İç Ses");
+    private final Button innerVoiceBtn = new Button("İç Ses");
     private final List<String> cachedModelNames = new ArrayList<>();
 
     private boolean innerVoiceOpen = true;
@@ -272,7 +272,8 @@ public class MainView extends BorderPane {
             }
         });
 
-        Button probeBtn = new Button("⚡ Test");
+        Button probeBtn = new Button("Test");
+        probeBtn.setGraphic(AegisIcons.icon(AegisIcons.SPARKLES, 0.72, "#81C995"));
         probeBtn.getStyleClass().add("m3-btn-tonal");
         probeBtn.setMinWidth(Region.USE_PREF_SIZE);
         probeBtn.setTooltip(new Tooltip("Aktif sağlayıcı bağlantısını test et ve gerçek aktif modelleri çek"));
@@ -293,6 +294,7 @@ public class MainView extends BorderPane {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
+        innerVoiceBtn.setGraphic(AegisIcons.icon(AegisIcons.BRAIN, 0.78, "#81C995"));
         innerVoiceBtn.getStyleClass().add("m3-btn-tonal");
         innerVoiceBtn.setMinWidth(Region.USE_PREF_SIZE);
         innerVoiceBtn.setTooltip(new Tooltip("İç Ses, Ruh Hali ve Hafıza Panelini Aç/Kapat"));
@@ -302,7 +304,8 @@ public class MainView extends BorderPane {
             setInnerVoiceVisible(innerVoiceOpen);
         });
 
-        Button settingsBtn = new Button("⚙ Ayarlar");
+        Button settingsBtn = new Button("Ayarlar");
+        settingsBtn.setGraphic(AegisIcons.icon(AegisIcons.SETTINGS, 0.78, "#81C995"));
         settingsBtn.getStyleClass().add("m3-btn-tonal");
         settingsBtn.setMinWidth(Region.USE_PREF_SIZE);
         settingsBtn.setTooltip(new Tooltip("Sistem, Sağlayıcı ve Kriptografik Kasa Ayarları"));

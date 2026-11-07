@@ -8,6 +8,8 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -77,10 +79,16 @@ public final class MarkdownRenderer {
                 continue;
             }
 
-            if (trimmed.startsWith("|") && trimmed.endsWith("|") && trimmed.length() > 2) {
+            if (trimmed.startsWith("|") && (trimmed.endsWith("|") || trimmed.contains("|")) && trimmed.length() > 2) {
                 flushParagraph(container, paragraphBuffer);
                 if (!trimmed.replaceAll("[|\\-:\\s]", "").isEmpty()) {
-                    String inner = trimmed.substring(1, trimmed.length() - 1);
+                    String inner = trimmed;
+                    if (inner.startsWith("|")) {
+                        inner = inner.substring(1);
+                    }
+                    if (inner.endsWith("|")) {
+                        inner = inner.substring(0, inner.length() - 1);
+                    }
                     String[] cols = inner.split("\\|");
                     for (int i = 0; i < cols.length; i++) {
                         cols[i] = cols[i].trim();
@@ -179,20 +187,83 @@ public final class MarkdownRenderer {
         if (tableRows.isEmpty()) {
             return;
         }
+        int maxCols = 0;
+        for (String[] row : tableRows) {
+            if (row.length > maxCols) {
+                maxCols = row.length;
+            }
+        }
+        if (maxCols == 0) {
+            tableRows.clear();
+            return;
+        }
+
+        int[] colMaxChars = new int[maxCols];
+        for (String[] row : tableRows) {
+            for (int c = 0; c < Math.min(row.length, maxCols); c++) {
+                colMaxChars[c] = Math.max(colMaxChars[c], row[c].length());
+            }
+        }
+
         GridPane grid = new GridPane();
         grid.getStyleClass().add("md-table");
-        grid.setHgap(12);
-        grid.setVgap(6);
-        grid.setPadding(new Insets(10, 14, 10, 14));
+        grid.setHgap(8);
+        grid.setVgap(4);
+        grid.setPadding(new Insets(8, 10, 8, 10));
+
+        if (maxCols == 2) {
+            double c0Width = Math.max(140.0, Math.min(240.0, colMaxChars[0] * 8.5 + 24.0));
+            ColumnConstraints cc0 = new ColumnConstraints();
+            cc0.setMinWidth(c0Width);
+            cc0.setPrefWidth(c0Width);
+            cc0.setHgrow(Priority.NEVER);
+            grid.getColumnConstraints().add(cc0);
+
+            ColumnConstraints cc1 = new ColumnConstraints();
+            cc1.setMinWidth(260.0);
+            cc1.setHgrow(Priority.ALWAYS);
+            grid.getColumnConstraints().add(cc1);
+        } else {
+            for (int c = 0; c < maxCols; c++) {
+                ColumnConstraints cc = new ColumnConstraints();
+                double minW = Math.max(110.0, Math.min(260.0, colMaxChars[c] * 8.0 + 20.0));
+                cc.setMinWidth(minW);
+                if (c == maxCols - 1) {
+                    cc.setHgrow(Priority.ALWAYS);
+                } else {
+                    cc.setHgrow(Priority.SOMETIMES);
+                }
+                grid.getColumnConstraints().add(cc);
+            }
+        }
 
         for (int r = 0; r < tableRows.size(); r++) {
             String[] cols = tableRows.get(r);
             for (int c = 0; c < cols.length; c++) {
                 TextFlow cellFlow = buildInlineFlow(cols[c], r == 0 ? "md-bold" : "md-text");
-                grid.add(cellFlow, c, r);
+                cellFlow.setMinWidth(colMaxChars[c] > 0 ? 80.0 : 30.0);
+                VBox cellBox = new VBox(cellFlow);
+                cellBox.setAlignment(Pos.CENTER_LEFT);
+                cellBox.setPadding(new Insets(5, 8, 5, 8));
+                if (r == 0) {
+                    cellBox.getStyleClass().add("md-table-header");
+                    cellBox.setStyle("-fx-background-color: -m3-surface-highest; -fx-background-radius: 6px;");
+                } else {
+                    cellBox.getStyleClass().add("md-table-cell");
+                }
+                grid.add(cellBox, c, r);
             }
         }
-        container.getChildren().add(grid);
+
+        ScrollPane tableScroll = new ScrollPane(grid);
+        tableScroll.getStyleClass().add("md-table-scroll");
+        tableScroll.setFitToWidth(true);
+        tableScroll.setPannable(true);
+        tableScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        tableScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        tableScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent; -fx-padding: 0;");
+        VBox.setMargin(tableScroll, new Insets(4, 0, 4, 0));
+        container.getChildren().add(tableScroll);
         tableRows.clear();
     }
 

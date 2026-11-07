@@ -40,7 +40,8 @@ public class SidebarPane extends VBox {
         setPrefWidth(275);
         setMinWidth(250);
 
-        Button newChatBtn = new Button("+ Yeni Sohbet Başlat");
+        Button newChatBtn = new Button("Yeni Sohbet Başlat");
+        newChatBtn.setGraphic(AegisIcons.icon(AegisIcons.PLUS, 0.75, "#FFFFFF"));
         newChatBtn.getStyleClass().add("m3-btn-filled");
         newChatBtn.setMaxWidth(Double.MAX_VALUE);
         newChatBtn.setMinWidth(Region.USE_PREF_SIZE);
@@ -87,7 +88,8 @@ public class SidebarPane extends VBox {
         HBox convActions = new HBox(8, renameBtn, deleteBtn);
         convActions.setAlignment(Pos.CENTER_LEFT);
 
-        Button settingsBtn = new Button("⚙ Ayarlar & Sistem Merkezi");
+        Button settingsBtn = new Button("Ayarlar & Sistem Merkezi");
+        settingsBtn.setGraphic(AegisIcons.icon(AegisIcons.SETTINGS, 0.78, "#81C995"));
         settingsBtn.getStyleClass().add("m3-btn-tonal");
         settingsBtn.setMaxWidth(Double.MAX_VALUE);
         settingsBtn.setMinWidth(Region.USE_PREF_SIZE);

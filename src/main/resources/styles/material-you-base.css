@@ -663,8 +663,29 @@
     -fx-background-color: -m3-surface-lowest;
     -fx-background-radius: 10px;
     -fx-border-radius: 10px;
-    -fx-border-color: -m3-outline;
+    -fx-border-color: -m3-outline-subtle;
     -fx-border-width: 1px;
+}
+
+.md-table-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.md-table-scroll .viewport {
+    -fx-background-color: transparent;
+}
+
+.md-table-header {
+    -fx-background-color: -m3-surface-highest;
+    -fx-background-radius: 6px;
+    -fx-padding: 6 10 6 10;
+}
+
+.md-table-cell {
+    -fx-padding: 6 10 6 10;
 }
 
 .aegis-toggle-track-off {

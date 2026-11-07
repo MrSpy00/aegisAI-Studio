@@ -59,14 +59,17 @@ public class ChatPane extends BorderPane {
         HBox.setHgrow(bannerSpacer, Priority.ALWAYS);
 
         Button exportMdBtn = new Button("MD Dışa Aktar");
+        exportMdBtn.setGraphic(AegisIcons.icon(AegisIcons.EXPORT, 0.72, "#81C995"));
         exportMdBtn.setMinWidth(Region.USE_PREF_SIZE);
         exportMdBtn.setOnAction(e -> onExportMarkdown.run());
 
         Button exportJsonBtn = new Button("JSON Dışa Aktar");
+        exportJsonBtn.setGraphic(AegisIcons.icon(AegisIcons.EXPORT, 0.72, "#81C995"));
         exportJsonBtn.setMinWidth(Region.USE_PREF_SIZE);
         exportJsonBtn.setOnAction(e -> onExportJson.run());
 
         Button cmdPaletteBtn = new Button("Komutlar (Ctrl+K)");
+        cmdPaletteBtn.setGraphic(AegisIcons.icon(AegisIcons.SPARKLES, 0.72, "#81C995"));
         cmdPaletteBtn.setMinWidth(Region.USE_PREF_SIZE);
         cmdPaletteBtn.setOnAction(e -> onOpenCommandPalette.run());
 
@@ -76,6 +79,8 @@ public class ChatPane extends BorderPane {
         messageListView.setCellFactory(lv -> new MessageCell());
         BorderPane.setMargin(messageListView, new Insets(10, 0, 10, 0));
         setCenter(messageListView);
+
+        messageItems.addListener((javafx.collections.ListChangeListener<MessageViewModel>) change -> scrollToBottom());
 
         VBox composerWrapper = new VBox(8);
         composerWrapper.getStyleClass().add("m3-composer-pill");
@@ -144,28 +149,34 @@ public class ChatPane extends BorderPane {
             event.consume();
         });
 
-        Button attachBtn = new Button("+ Kod / Dosya Ekle");
+        Button attachBtn = new Button("Kod / Dosya Ekle");
+        attachBtn.setGraphic(AegisIcons.icon(AegisIcons.ATTACHMENT, 0.75, "#81C995"));
         attachBtn.getStyleClass().add("m3-btn-tonal");
         attachBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(attachBtn);
         attachBtn.setOnAction(e -> onChooseAttachment.run());
 
         Button clearAttachBtn = new Button("Ekleri Temizle");
+        clearAttachBtn.setGraphic(AegisIcons.icon(AegisIcons.TRASH, 0.72, "#FFB4AB"));
         clearAttachBtn.setMinWidth(Region.USE_PREF_SIZE);
         clearAttachBtn.setOnAction(e -> onClearAttachments.run());
 
+        regenerateBtn.setText("Yeniden Üret");
+        regenerateBtn.setGraphic(AegisIcons.icon(AegisIcons.REFRESH, 0.72, "#81C995"));
         regenerateBtn.setMinWidth(Region.USE_PREF_SIZE);
         regenerateBtn.setOnAction(e -> onRegenerateLast.run());
 
         Region actionSpacer = new Region();
         HBox.setHgrow(actionSpacer, Priority.ALWAYS);
 
+        stopBtn.setGraphic(AegisIcons.filledIcon(AegisIcons.STOP, 0.75, "#FFFFFF"));
         stopBtn.getStyleClass().add("m3-btn-danger");
         stopBtn.setMinWidth(Region.USE_PREF_SIZE);
         stopBtn.setDisable(true);
         MotionEngine.attachTactilePhysics(stopBtn);
         stopBtn.setOnAction(e -> onStopStream.run());
 
+        sendBtn.setGraphic(AegisIcons.filledIcon(AegisIcons.SEND, 0.75, "#FFFFFF"));
         sendBtn.getStyleClass().add("m3-btn-filled");
         sendBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(sendBtn);
@@ -205,9 +216,25 @@ public class ChatPane extends BorderPane {
     }
 
     public void scrollToBottom() {
-        if (!messageItems.isEmpty()) {
-            messageListView.scrollTo(messageItems.size() - 1);
+        if (messageItems.isEmpty()) {
+            return;
         }
+        int lastIndex = messageItems.size() - 1;
+        messageListView.scrollTo(lastIndex);
+        javafx.application.Platform.runLater(() -> {
+            var node = messageListView.lookup(".scroll-bar:vertical");
+            if (node instanceof javafx.scene.control.ScrollBar sb) {
+                sb.setValue(sb.getMax());
+            } else {
+                messageListView.scrollTo(lastIndex);
+            }
+            javafx.application.Platform.runLater(() -> {
+                var sb2 = messageListView.lookup(".scroll-bar:vertical");
+                if (sb2 instanceof javafx.scene.control.ScrollBar sb) {
+                    sb.setValue(sb.getMax());
+                }
+            });
+        });
     }
 
     public void setStreamingState(boolean streaming) {
