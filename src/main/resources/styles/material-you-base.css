@@ -1,6 +1,7 @@
 .root {
-    -fx-font-family: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, sans-serif;
+    -fx-font-family: "Segoe UI Variable Text", "Segoe UI", "Inter", -apple-system, sans-serif;
     -fx-font-size: 13.5px;
+    -fx-font-smoothing-type: lcd;
 
     -m3-bg-canvas: #141112;
     -m3-surface-lowest: #0F0C0D;
@@ -140,6 +141,12 @@
     -fx-padding: 5 10 5 10;
     -fx-alignment: center;
     -fx-cursor: hand;
+}
+
+.window-control-btn SVGPath {
+    -fx-stroke: -m3-text-secondary;
+    -fx-stroke-width: 1.4px;
+    -fx-fill: transparent;
 }
 
 .window-control-btn:hover {

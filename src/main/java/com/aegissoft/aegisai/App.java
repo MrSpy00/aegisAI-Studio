@@ -62,6 +62,13 @@ public class App extends Application {
         stage.setOnCloseRequest(e -> controller.onApplicationStopping());
         stage.show();
         applyNativeWindowIcon(stage.getTitle());
+        javafx.application.Platform.runLater(() -> applyNativeWindowIcon(stage.getTitle()));
+        new java.util.Timer(true).schedule(new java.util.TimerTask() {
+            @Override
+            public void run() {
+                javafx.application.Platform.runLater(() -> applyNativeWindowIcon(stage.getTitle()));
+            }
+        }, 300);
     }
 
     private static void initAppUserModelId() {
@@ -84,8 +91,8 @@ public class App extends Application {
                     Class<?> memoryLayoutClass = Class.forName("java.lang.foreign.MemoryLayout");
                     Object argLayouts = java.lang.reflect.Array.newInstance(memoryLayoutClass, 1);
                     java.lang.reflect.Array.set(argLayouts, 0, address);
-                    Object descriptor = functionDescriptorClass.getMethod("of", memoryLayoutClass, Class.forName("[Ljava.lang.foreign.MemoryLayout;"))
-                        .invoke(null, javaInt, argLayouts);
+                    java.lang.reflect.Method ofMethod = functionDescriptorClass.getMethod("of", memoryLayoutClass, Class.forName("[Ljava.lang.foreign.MemoryLayout;"));
+                    Object descriptor = ofMethod.invoke(null, new Object[]{ javaInt, argLayouts });
                     Class<?> memorySegmentClass = Class.forName("java.lang.foreign.MemorySegment");
                     java.lang.invoke.MethodHandle handle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
                         .invoke(linker, func, descriptor);
@@ -103,6 +110,20 @@ public class App extends Application {
             if (!System.getProperty("os.name", "").toLowerCase().contains("win")) {
                 return;
             }
+            java.nio.file.Path cacheDir = java.nio.file.Path.of(System.getProperty("user.home"), ".aegisai", "cache");
+            java.nio.file.Files.createDirectories(cacheDir);
+            java.nio.file.Path iconPath = cacheDir.resolve("aegis-kraken.ico");
+            if (!java.nio.file.Files.exists(iconPath) || java.nio.file.Files.size(iconPath) == 0) {
+                try (InputStream stream = App.class.getResourceAsStream("/icons/aegis-kraken.ico")) {
+                    if (stream != null) {
+                        java.nio.file.Files.copy(stream, iconPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+            }
+            if (!java.nio.file.Files.exists(iconPath)) {
+                return;
+            }
+
             Class<?> arenaClass = Class.forName("java.lang.foreign.Arena");
             Object arena = arenaClass.getMethod("ofAuto").invoke(null);
             Class<?> linkerClass = Class.forName("java.lang.foreign.Linker");
@@ -118,66 +139,85 @@ public class App extends Application {
             Class<?> functionDescriptorClass = Class.forName("java.lang.foreign.FunctionDescriptor");
             Class<?> memoryLayoutClass = Class.forName("java.lang.foreign.MemoryLayout");
             Class<?> memorySegmentClass = Class.forName("java.lang.foreign.MemorySegment");
+            java.lang.reflect.Method ofMethod = functionDescriptorClass.getMethod("of", memoryLayoutClass, Class.forName("[Ljava.lang.foreign.MemoryLayout;"));
 
-            java.util.Optional<?> findWindowOpt = (java.util.Optional<?>) symbolLookupClass.getMethod("find", String.class).invoke(user32, "FindWindowW");
-            java.util.Optional<?> sendMessageOpt = (java.util.Optional<?>) symbolLookupClass.getMethod("find", String.class).invoke(user32, "SendMessageW");
-            java.util.Optional<?> loadImageOpt = (java.util.Optional<?>) symbolLookupClass.getMethod("find", String.class).invoke(user32, "LoadImageW");
+            java.util.Optional<?> getFgOpt = (java.util.Optional<?>) symbolLookupClass.getMethod("find", String.class).invoke(user32, "GetForegroundWindow");
+            java.util.Optional<?> sendMsgOpt = (java.util.Optional<?>) symbolLookupClass.getMethod("find", String.class).invoke(user32, "SendMessageW");
+            java.util.Optional<?> loadImgOpt = (java.util.Optional<?>) symbolLookupClass.getMethod("find", String.class).invoke(user32, "LoadImageW");
+            java.util.Optional<?> setTxtOpt = (java.util.Optional<?>) symbolLookupClass.getMethod("find", String.class).invoke(user32, "SetWindowTextW");
+            java.util.Optional<?> getLongOpt = (java.util.Optional<?>) symbolLookupClass.getMethod("find", String.class).invoke(user32, "GetWindowLongW");
+            java.util.Optional<?> setLongOpt = (java.util.Optional<?>) symbolLookupClass.getMethod("find", String.class).invoke(user32, "SetWindowLongW");
 
-            if (findWindowOpt.isPresent() && sendMessageOpt.isPresent() && loadImageOpt.isPresent()) {
-                Object findWindowFunc = findWindowOpt.get();
-                Object sendMessageFunc = sendMessageOpt.get();
-                Object loadImageFunc = loadImageOpt.get();
-
-                Object findWindowArgLayouts = java.lang.reflect.Array.newInstance(memoryLayoutClass, 2);
-                java.lang.reflect.Array.set(findWindowArgLayouts, 0, address);
-                java.lang.reflect.Array.set(findWindowArgLayouts, 1, address);
-                Object findWindowDesc = functionDescriptorClass.getMethod("of", memoryLayoutClass, Class.forName("[Ljava.lang.foreign.MemoryLayout;"))
-                    .invoke(null, address, findWindowArgLayouts);
-                java.lang.invoke.MethodHandle findWindowHandle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
-                    .invoke(linker, findWindowFunc, findWindowDesc);
-
-                Object titleSegment = arenaClass.getMethod("allocateFrom", String.class, java.nio.charset.Charset.class)
-                    .invoke(arena, windowTitle + "\0", java.nio.charset.StandardCharsets.UTF_16LE);
-
+            if (getFgOpt.isPresent() && sendMsgOpt.isPresent() && loadImgOpt.isPresent()) {
                 Object nullAddress = memorySegmentClass.getField("NULL").get(null);
-                Object hwnd = findWindowHandle.invoke(nullAddress, titleSegment);
+                Object emptyArgs = java.lang.reflect.Array.newInstance(memoryLayoutClass, 0);
+                Object getFgDesc = ofMethod.invoke(null, new Object[]{ address, emptyArgs });
+                java.lang.invoke.MethodHandle getFgHandle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
+                    .invoke(linker, getFgOpt.get(), getFgDesc);
+
+                Object hwnd = getFgHandle.invoke();
                 long hwndVal = (long) memorySegmentClass.getMethod("address").invoke(hwnd);
                 if (hwndVal != 0) {
-                    java.nio.file.Path iconPath = java.nio.file.Path.of("src/main/resources/icons/aegis-kraken.ico").toAbsolutePath();
-                    if (!java.nio.file.Files.exists(iconPath)) {
-                        iconPath = java.nio.file.Path.of("target/classes/icons/aegis-kraken.ico").toAbsolutePath();
+                    if (setTxtOpt.isPresent()) {
+                        Object txtArgs = java.lang.reflect.Array.newInstance(memoryLayoutClass, 2);
+                        java.lang.reflect.Array.set(txtArgs, 0, address);
+                        java.lang.reflect.Array.set(txtArgs, 1, address);
+                        Object txtDesc = ofMethod.invoke(null, new Object[]{ javaInt, txtArgs });
+                        java.lang.invoke.MethodHandle setTxtHandle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
+                            .invoke(linker, setTxtOpt.get(), txtDesc);
+                        Object titleSegment = arenaClass.getMethod("allocateFrom", String.class, java.nio.charset.Charset.class)
+                            .invoke(arena, windowTitle + "\0", java.nio.charset.StandardCharsets.UTF_16LE);
+                        setTxtHandle.invoke(hwnd, titleSegment);
                     }
-                    if (java.nio.file.Files.exists(iconPath)) {
-                        Object pathSegment = arenaClass.getMethod("allocateFrom", String.class, java.nio.charset.Charset.class)
-                            .invoke(arena, iconPath.toString() + "\0", java.nio.charset.StandardCharsets.UTF_16LE);
 
-                        Object loadImageArgLayouts = java.lang.reflect.Array.newInstance(memoryLayoutClass, 6);
-                        java.lang.reflect.Array.set(loadImageArgLayouts, 0, address);
-                        java.lang.reflect.Array.set(loadImageArgLayouts, 1, address);
-                        java.lang.reflect.Array.set(loadImageArgLayouts, 2, javaInt);
-                        java.lang.reflect.Array.set(loadImageArgLayouts, 3, javaInt);
-                        java.lang.reflect.Array.set(loadImageArgLayouts, 4, javaInt);
-                        java.lang.reflect.Array.set(loadImageArgLayouts, 5, javaInt);
-                        Object loadImageDesc = functionDescriptorClass.getMethod("of", memoryLayoutClass, Class.forName("[Ljava.lang.foreign.MemoryLayout;"))
-                            .invoke(null, address, loadImageArgLayouts);
-                        java.lang.invoke.MethodHandle loadImageHandle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
-                            .invoke(linker, loadImageFunc, loadImageDesc);
+                    Object pathSegment = arenaClass.getMethod("allocateFrom", String.class, java.nio.charset.Charset.class)
+                        .invoke(arena, iconPath.toAbsolutePath().toString() + "\0", java.nio.charset.StandardCharsets.UTF_16LE);
 
-                        Object hIcon = loadImageHandle.invoke(nullAddress, pathSegment, 1, 0, 0, 0x00000010 | 0x00000040);
-                        long hIconVal = (long) memorySegmentClass.getMethod("address").invoke(hIcon);
-                        if (hIconVal != 0) {
-                            Object sendMsgArgLayouts = java.lang.reflect.Array.newInstance(memoryLayoutClass, 4);
-                            java.lang.reflect.Array.set(sendMsgArgLayouts, 0, address);
-                            java.lang.reflect.Array.set(sendMsgArgLayouts, 1, javaInt);
-                            java.lang.reflect.Array.set(sendMsgArgLayouts, 2, javaLong);
-                            java.lang.reflect.Array.set(sendMsgArgLayouts, 3, address);
-                            Object sendMsgDesc = functionDescriptorClass.getMethod("of", memoryLayoutClass, Class.forName("[Ljava.lang.foreign.MemoryLayout;"))
-                                .invoke(null, javaLong, sendMsgArgLayouts);
-                            java.lang.invoke.MethodHandle sendMsgHandle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
-                                .invoke(linker, sendMessageFunc, sendMsgDesc);
+                    Object loadImageArgLayouts = java.lang.reflect.Array.newInstance(memoryLayoutClass, 6);
+                    java.lang.reflect.Array.set(loadImageArgLayouts, 0, address);
+                    java.lang.reflect.Array.set(loadImageArgLayouts, 1, address);
+                    java.lang.reflect.Array.set(loadImageArgLayouts, 2, javaInt);
+                    java.lang.reflect.Array.set(loadImageArgLayouts, 3, javaInt);
+                    java.lang.reflect.Array.set(loadImageArgLayouts, 4, javaInt);
+                    java.lang.reflect.Array.set(loadImageArgLayouts, 5, javaInt);
+                    Object loadImageDesc = ofMethod.invoke(null, new Object[]{ address, loadImageArgLayouts });
+                    java.lang.invoke.MethodHandle loadImageHandle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
+                        .invoke(linker, loadImgOpt.get(), loadImageDesc);
 
-                            sendMsgHandle.invoke(hwnd, 0x0080, 1L, hIcon);
-                            sendMsgHandle.invoke(hwnd, 0x0080, 0L, hIcon);
+                    Object hIcon = loadImageHandle.invoke(nullAddress, pathSegment, 1, 0, 0, 0x00000010 | 0x00000040);
+                    long hIconVal = (long) memorySegmentClass.getMethod("address").invoke(hIcon);
+                    if (hIconVal != 0) {
+                        Object sendMsgArgLayouts = java.lang.reflect.Array.newInstance(memoryLayoutClass, 4);
+                        java.lang.reflect.Array.set(sendMsgArgLayouts, 0, address);
+                        java.lang.reflect.Array.set(sendMsgArgLayouts, 1, javaInt);
+                        java.lang.reflect.Array.set(sendMsgArgLayouts, 2, javaLong);
+                        java.lang.reflect.Array.set(sendMsgArgLayouts, 3, address);
+                        Object sendMsgDesc = ofMethod.invoke(null, new Object[]{ javaLong, sendMsgArgLayouts });
+                        java.lang.invoke.MethodHandle sendMsgHandle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
+                            .invoke(linker, sendMsgOpt.get(), sendMsgDesc);
+
+                        sendMsgHandle.invoke(hwnd, 0x0080, 1L, hIcon);
+                        sendMsgHandle.invoke(hwnd, 0x0080, 0L, hIcon);
+                    }
+
+                    if (getLongOpt.isPresent() && setLongOpt.isPresent()) {
+                        Object getLongArgs = java.lang.reflect.Array.newInstance(memoryLayoutClass, 2);
+                        java.lang.reflect.Array.set(getLongArgs, 0, address);
+                        java.lang.reflect.Array.set(getLongArgs, 1, javaInt);
+                        Object getLongDesc = ofMethod.invoke(null, new Object[]{ javaInt, getLongArgs });
+                        java.lang.invoke.MethodHandle getLongHandle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
+                            .invoke(linker, getLongOpt.get(), getLongDesc);
+
+                        int exStyle = (int) getLongHandle.invoke(hwnd, -20);
+                        if ((exStyle & 0x00040000) == 0) {
+                            Object setLongArgs = java.lang.reflect.Array.newInstance(memoryLayoutClass, 3);
+                            java.lang.reflect.Array.set(setLongArgs, 0, address);
+                            java.lang.reflect.Array.set(setLongArgs, 1, javaInt);
+                            java.lang.reflect.Array.set(setLongArgs, 2, javaInt);
+                            Object setLongDesc = ofMethod.invoke(null, new Object[]{ javaInt, setLongArgs });
+                            java.lang.invoke.MethodHandle setLongHandle = (java.lang.invoke.MethodHandle) linkerClass.getMethod("downcallHandle", memorySegmentClass, functionDescriptorClass)
+                                .invoke(linker, setLongOpt.get(), setLongDesc);
+                            setLongHandle.invoke(hwnd, -20, exStyle | 0x00040000);
                         }
                     }
                 }

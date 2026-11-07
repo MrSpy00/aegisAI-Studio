@@ -40,6 +40,9 @@ public class MainView extends BorderPane {
     private final Timeline breathingPulse;
     private WindowChromeHelper windowChromeHelper;
 
+    private final Button innerVoiceBtn = new Button("🧠 İç Ses");
+    private final List<String> cachedModelNames = new ArrayList<>();
+
     private boolean innerVoiceOpen = true;
     private boolean updatingSelectors = false;
 
@@ -61,6 +64,8 @@ public class MainView extends BorderPane {
         this.sidebarPane = sidebarPane;
         this.innerVoicePane = innerVoicePane;
         this.breathingPulse = MotionEngine.createBreathingPulse(statusDot);
+
+        innerVoicePane.setOnClose(() -> setInnerVoiceVisible(false));
 
         HBox windowTitleBar = buildWindowTitleBar(
             primaryStage,
@@ -115,7 +120,6 @@ public class MainView extends BorderPane {
         minBtn.getStyleClass().add("window-control-btn");
         SVGPath minIcon = new SVGPath();
         minIcon.setContent("M 0 5 H 10");
-        minIcon.setStyle("-fx-stroke: -m3-text-secondary; -fx-stroke-width: 1.2px; -fx-fill: transparent;");
         minBtn.setGraphic(minIcon);
         minBtn.setMinWidth(42);
         minBtn.setPrefWidth(42);
@@ -132,7 +136,6 @@ public class MainView extends BorderPane {
         maxRestoreBtn.getStyleClass().add("window-control-btn");
         SVGPath maxIcon = new SVGPath();
         maxIcon.setContent("M 0.5 0.5 H 9.5 V 9.5 H 0.5 Z");
-        maxIcon.setStyle("-fx-stroke: -m3-text-secondary; -fx-stroke-width: 1.2px; -fx-fill: transparent;");
         maxRestoreBtn.setGraphic(maxIcon);
         maxRestoreBtn.setMinWidth(42);
         maxRestoreBtn.setPrefWidth(42);
@@ -149,7 +152,6 @@ public class MainView extends BorderPane {
         closeBtn.getStyleClass().addAll("window-control-btn", "window-close-btn");
         SVGPath closeIcon = new SVGPath();
         closeIcon.setContent("M 0 0 L 9 9 M 9 0 L 0 9");
-        closeIcon.setStyle("-fx-stroke: -m3-text-secondary; -fx-stroke-width: 1.2px; -fx-fill: transparent;");
         closeBtn.setGraphic(closeIcon);
         closeBtn.setMinWidth(44);
         closeBtn.setPrefWidth(44);
@@ -215,11 +217,33 @@ public class MainView extends BorderPane {
         modelLbl.setMinWidth(Region.USE_PREF_SIZE);
 
         modelCombo.setEditable(true);
-        modelCombo.setPrefWidth(240);
-        modelCombo.setMinWidth(170);
+        modelCombo.setPrefWidth(210);
+        modelCombo.setMinWidth(150);
         modelCombo.setOnAction(e -> {
             if (!updatingSelectors && modelCombo.getValue() != null) {
                 onModelSelected.accept(modelCombo.getValue());
+            }
+        });
+        modelCombo.getEditor().textProperty().addListener((obs, oldVal, newVal) -> {
+            if (updatingSelectors) {
+                return;
+            }
+            if (newVal == null || newVal.isBlank()) {
+                modelCombo.setItems(FXCollections.observableArrayList(cachedModelNames));
+                return;
+            }
+            String filter = newVal.trim().toLowerCase();
+            List<String> matches = new ArrayList<>();
+            for (String m : cachedModelNames) {
+                if (m.toLowerCase().contains(filter)) {
+                    matches.add(m);
+                }
+            }
+            if (!matches.isEmpty()) {
+                modelCombo.setItems(FXCollections.observableArrayList(matches));
+                if (!modelCombo.isShowing()) {
+                    modelCombo.show();
+                }
             }
         });
         modelCombo.getEditor().setOnAction(e -> {
@@ -231,7 +255,7 @@ public class MainView extends BorderPane {
             }
         });
 
-        Button probeBtn = new Button("⚡ Test & Modeller");
+        Button probeBtn = new Button("⚡ Test");
         probeBtn.getStyleClass().add("m3-btn-tonal");
         probeBtn.setMinWidth(Region.USE_PREF_SIZE);
         probeBtn.setTooltip(new Tooltip("Aktif sağlayıcı bağlantısını test et ve gerçek aktif modelleri çek"));
@@ -241,8 +265,8 @@ public class MainView extends BorderPane {
         Label personaLbl = new Label("Persona:");
         personaLbl.setMinWidth(Region.USE_PREF_SIZE);
 
-        personaCombo.setPrefWidth(190);
-        personaCombo.setMinWidth(150);
+        personaCombo.setPrefWidth(170);
+        personaCombo.setMinWidth(130);
         personaCombo.setOnAction(e -> {
             if (!updatingSelectors && personaCombo.getValue() != null) {
                 onPersonaSelected.accept(personaCombo.getValue());
@@ -252,7 +276,6 @@ public class MainView extends BorderPane {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button innerVoiceBtn = new Button("🧠 İç Ses");
         innerVoiceBtn.getStyleClass().add("m3-btn-tonal");
         innerVoiceBtn.setMinWidth(Region.USE_PREF_SIZE);
         innerVoiceBtn.setTooltip(new Tooltip("İç Ses, Ruh Hali ve Hafıza Panelini Aç/Kapat"));
@@ -291,6 +314,13 @@ public class MainView extends BorderPane {
         innerVoicePane.setVisible(visible);
         innerVoicePane.setManaged(visible);
         setRight(visible ? innerVoicePane : null);
+        if (visible) {
+            innerVoiceBtn.setStyle("");
+            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Gizle"));
+        } else {
+            innerVoiceBtn.setStyle("-fx-opacity: 0.65;");
+            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Aç"));
+        }
     }
 
     public void setSelectedTheme(ThemeManager.MaterialTheme theme) {
@@ -375,11 +405,12 @@ public class MainView extends BorderPane {
             if (models != null) {
                 set.addAll(models);
             }
-            List<String> list = new ArrayList<>(set);
-            modelCombo.setItems(FXCollections.observableArrayList(list));
+            cachedModelNames.clear();
+            cachedModelNames.addAll(set);
+            modelCombo.setItems(FXCollections.observableArrayList(cachedModelNames));
             if (activeModel != null && !activeModel.isBlank()) {
                 modelCombo.setValue(activeModel);
-            } else if (!list.isEmpty()) {
+            } else if (!cachedModelNames.isEmpty()) {
                 modelCombo.getSelectionModel().selectFirst();
             }
         } finally {

@@ -1019,17 +1019,20 @@ public final class SettingsDialog {
         aboutTitles.getChildren().addAll(appName, authorLbl);
         aboutHeader.getChildren().add(aboutTitles);
 
-        HBox linksRow = new HBox(16);
-        Hyperlink siteLink = new Hyperlink("https://aegissoft.com.tr");
-        siteLink.getStyleClass().add("md-link");
+        HBox linksRow = new HBox(10);
+        Button siteLink = new Button("🌐 aegisSoft Resmi Web Sitesi");
+        siteLink.getStyleClass().add("m3-btn-tonal");
+        MotionEngine.attachTactilePhysics(siteLink);
         siteLink.setOnAction(e -> MarkdownRenderer.openExternalUrl("https://aegissoft.com.tr"));
 
-        Hyperlink ghLink = new Hyperlink("https://github.com/MrSpy00/aegisAI-Studio");
-        ghLink.getStyleClass().add("md-link");
+        Button ghLink = new Button("🐙 GitHub Deposu (aegisAI-Studio)");
+        ghLink.getStyleClass().add("m3-btn-tonal");
+        MotionEngine.attachTactilePhysics(ghLink);
         ghLink.setOnAction(e -> MarkdownRenderer.openExternalUrl("https://github.com/MrSpy00/aegisAI-Studio"));
 
-        Hyperlink profileLink = new Hyperlink("https://github.com/MrSpy00");
-        profileLink.getStyleClass().add("md-link");
+        Button profileLink = new Button("👤 Geliştirici Profili (@MrSpy00)");
+        profileLink.getStyleClass().add("m3-btn-tonal");
+        MotionEngine.attachTactilePhysics(profileLink);
         profileLink.setOnAction(e -> MarkdownRenderer.openExternalUrl("https://github.com/MrSpy00"));
 
         linksRow.getChildren().addAll(siteLink, ghLink, profileLink);

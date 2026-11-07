@@ -13,5 +13,5 @@ IF NOT EXIST "aegisAI-Studio.exe" (
 IF EXIST "aegisAI-Studio.exe" (
     START "" "aegisAI-Studio.exe"
 ) ELSE (
-    START "" javaw -Dfile.encoding=UTF-8 -Dprism.lcdtext=false -jar "target\aegisai-studio-1.0.0-portable.jar"
+    START "" javaw -Dfile.encoding=UTF-8 -Dprism.lcdtext=true -Dprism.text=t2k -Dprism.order=d3d,sw -jar "target\aegisai-studio-1.0.0-portable.jar"
 )

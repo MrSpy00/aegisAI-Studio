@@ -12,6 +12,7 @@ import com.aegissoft.aegisai.service.StatsService;
 import com.aegissoft.aegisai.storage.JsonPersonaRepository;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -23,6 +24,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -83,12 +85,35 @@ public class InnerVoicePane extends BorderPane {
         buildLayout();
     }
 
+    private Runnable onClose;
+
+    public void setOnClose(Runnable onClose) {
+        this.onClose = onClose;
+    }
+
     private void buildLayout() {
-        VBox topHeader = new VBox(3);
+        HBox topHeader = new HBox(8);
+        topHeader.setAlignment(Pos.CENTER_LEFT);
+        topHeader.setPadding(new Insets(0, 0, 10, 0));
+
+        VBox titleBox = new VBox(2);
         personaHeaderLabel.getStyleClass().add("m3-title-lg");
         personaSubLabel.getStyleClass().add("m3-text-secondary");
-        topHeader.getChildren().addAll(personaHeaderLabel, personaSubLabel);
-        topHeader.setPadding(new Insets(0, 0, 10, 0));
+        titleBox.getChildren().addAll(personaHeaderLabel, personaSubLabel);
+        HBox.setHgrow(titleBox, Priority.ALWAYS);
+
+        Button closeBtn = new Button("✕");
+        closeBtn.getStyleClass().add("m3-btn-tonal");
+        closeBtn.setStyle("-fx-min-width: 28px; -fx-max-width: 28px; -fx-min-height: 28px; -fx-max-height: 28px; -fx-padding: 0; -fx-font-size: 11px;");
+        closeBtn.setTooltip(new Tooltip("İç Ses Panelini Kapat"));
+        closeBtn.setOnAction(e -> {
+            if (onClose != null) {
+                onClose.run();
+            }
+        });
+        MotionEngine.attachTactilePhysics(closeBtn);
+
+        topHeader.getChildren().addAll(titleBox, closeBtn);
         setTop(topHeader);
 
         TabPane tabPane = new TabPane();

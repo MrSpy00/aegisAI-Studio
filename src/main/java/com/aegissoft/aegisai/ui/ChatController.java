@@ -42,8 +42,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 public class ChatController {
     private final Stage primaryStage;
@@ -315,6 +317,24 @@ public class ChatController {
             fullPrompt.append(att.formattedBlock());
         }
         clearPendingAttachments();
+
+        if (appSettings.isPluginAgentLoopEnabled()) {
+            Optional<ToolExecutionService.ParsedToolCall> intentOpt = toolExecutionService.detectUserIntent(rawText);
+            if (intentOpt.isPresent()) {
+                ToolExecutionService.ParsedToolCall ptc = intentOpt.get();
+                try {
+                    Optional<ToolResult> resOpt = toolExecutionService.executeParsedCall(ptc).get(1500, TimeUnit.MILLISECONDS);
+                    if (resOpt.isPresent()) {
+                        ToolResult tr = resOpt.get();
+                        fullPrompt.append("\n\n[SİSTEM ARACI ÇALIŞTIRILDI: ").append(tr.toolName())
+                            .append(" | Girdi: ").append(ptc.argument())
+                            .append(" | Doğrulanmış Çıktı: ").append(tr.output())
+                            .append("]\n(Lütfen kullanıcıya yanıt verirken yukarıdaki doğrulanmış araç çıktısını doğrudan kullan.)");
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
 
         MessageViewModel userVm = new MessageViewModel(
             Role.USER,

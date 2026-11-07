@@ -34,7 +34,7 @@ public final class AppSettings {
     private String globalSystemInstructionPrefix = "";
 
     private String defaultPersonaId = "persona-aegis-ai";
-    private boolean autoCompressEnabled = true;
+    private boolean autoCompressEnabled = false;
     private int autoCompressMessageThreshold = 36;
     private int autoCompressTokenThreshold = 36000;
     private boolean autonomousReflectionEnabled = true;

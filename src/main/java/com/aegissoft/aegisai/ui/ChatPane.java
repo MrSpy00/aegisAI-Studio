@@ -10,6 +10,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -105,7 +106,7 @@ public class ChatPane extends BorderPane {
             }
         });
 
-        inputArea.setOnKeyPressed(e -> {
+        inputArea.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (slashPopup.handleKeyNavigation(e)) {
                 return;
             }
