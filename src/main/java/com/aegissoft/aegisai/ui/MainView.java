@@ -45,6 +45,7 @@ public class MainView extends BorderPane {
 
     private boolean innerVoiceOpen = true;
     private boolean updatingSelectors = false;
+    private boolean filteringModel = false;
 
     public MainView(
         Stage primaryStage,
@@ -225,25 +226,38 @@ public class MainView extends BorderPane {
             }
         });
         modelCombo.getEditor().textProperty().addListener((obs, oldVal, newVal) -> {
-            if (updatingSelectors) {
+            if (updatingSelectors || filteringModel || !modelCombo.getEditor().isFocused()) {
                 return;
             }
-            if (newVal == null || newVal.isBlank()) {
-                modelCombo.setItems(FXCollections.observableArrayList(cachedModelNames));
-                return;
-            }
-            String filter = newVal.trim().toLowerCase();
-            List<String> matches = new ArrayList<>();
-            for (String m : cachedModelNames) {
-                if (m.toLowerCase().contains(filter)) {
-                    matches.add(m);
+            filteringModel = true;
+            try {
+                if (newVal == null || newVal.isBlank()) {
+                    if (modelCombo.getItems().size() != cachedModelNames.size()) {
+                        modelCombo.setItems(FXCollections.observableArrayList(cachedModelNames));
+                    }
+                    return;
                 }
-            }
-            if (!matches.isEmpty()) {
-                modelCombo.setItems(FXCollections.observableArrayList(matches));
-                if (!modelCombo.isShowing()) {
-                    modelCombo.show();
+                String filter = newVal.trim().toLowerCase();
+                List<String> matches = new ArrayList<>();
+                for (String m : cachedModelNames) {
+                    if (m.toLowerCase().contains(filter)) {
+                        matches.add(m);
+                    }
                 }
+                if (!matches.isEmpty() && !matches.equals(modelCombo.getItems())) {
+                    String currentText = modelCombo.getEditor().getText();
+                    int caret = modelCombo.getEditor().getCaretPosition();
+                    modelCombo.setItems(FXCollections.observableArrayList(matches));
+                    modelCombo.getEditor().setText(currentText);
+                    if (caret <= currentText.length()) {
+                        modelCombo.getEditor().positionCaret(caret);
+                    }
+                    if (!modelCombo.isShowing()) {
+                        modelCombo.show();
+                    }
+                }
+            } finally {
+                filteringModel = false;
             }
         });
         modelCombo.getEditor().setOnAction(e -> {

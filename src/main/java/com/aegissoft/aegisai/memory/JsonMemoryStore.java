@@ -34,6 +34,20 @@ public class JsonMemoryStore implements MemoryStore {
             Path memFile = memoryFileFor(id);
             if (!Files.exists(memFile)) {
                 writeList(id, List.of());
+            } else {
+                List<MemoryEntry> entries = all(id);
+                boolean cleaned = false;
+                List<MemoryEntry> kept = new ArrayList<>();
+                for (MemoryEntry entry : entries) {
+                    if (entry.getContent() != null && (entry.getContent().contains("RTX 5070") || entry.getContent().contains("MrSpy"))) {
+                        cleaned = true;
+                    } else {
+                        kept.add(entry);
+                    }
+                }
+                if (cleaned) {
+                    writeList(id, kept);
+                }
             }
         }
     }

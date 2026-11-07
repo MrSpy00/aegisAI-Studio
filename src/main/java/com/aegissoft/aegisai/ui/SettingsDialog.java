@@ -756,6 +756,35 @@ public final class SettingsDialog {
             settings::setAutoDiscoverModelsOnSelect
         );
 
+        HBox autoCompressRow = buildToggleRow(
+            "Akıllı Sohbet Sıkıştırma (Auto Context Compression)",
+            "Uzun sohbetlerde token sınırına yaklaşıldığında önceki mesajları anlamsal matris halinde özetler ve hafızaya aktarır.",
+            settings.isAutoCompressEnabled(),
+            settings::setAutoCompressEnabled
+        );
+
+        HBox compressThresholdsRow = new HBox(12);
+        compressThresholdsRow.setAlignment(Pos.CENTER_LEFT);
+        Label msgThreshLbl = new Label("Sıkıştırma Mesaj Eşiği:");
+        TextField msgThreshField = new TextField(String.valueOf(settings.getAutoCompressMessageThreshold()));
+        msgThreshField.setPrefWidth(90);
+        msgThreshField.textProperty().addListener((obs, o, n) -> {
+            try {
+                settings.setAutoCompressMessageThreshold(Integer.parseInt(n.trim()));
+            } catch (NumberFormatException ignored) {
+            }
+        });
+        Label tokenThreshLbl = new Label("Token Eşiği:");
+        TextField tokenThreshField = new TextField(String.valueOf(settings.getAutoCompressTokenThreshold()));
+        tokenThreshField.setPrefWidth(110);
+        tokenThreshField.textProperty().addListener((obs, o, n) -> {
+            try {
+                settings.setAutoCompressTokenThreshold(Integer.parseInt(n.trim()));
+            } catch (NumberFormatException ignored) {
+            }
+        });
+        compressThresholdsRow.getChildren().addAll(msgThreshLbl, msgThreshField, tokenThreshLbl, tokenThreshField);
+
         Label sysPrefixLbl = new Label("Küresel Sistem Yönergesi Öneki (Tüm Personaların Önüne Eklenir):");
         sysPrefixLbl.setStyle("-fx-font-weight: bold;");
         TextArea sysPrefixArea = new TextArea(settings.getGlobalSystemInstructionPrefix());
@@ -770,6 +799,8 @@ public final class SettingsDialog {
             timeoutRow,
             streamRow,
             autoDiscoverRow,
+            autoCompressRow,
+            compressThresholdsRow,
             sysPrefixLbl, sysPrefixArea
         );
         return box;
@@ -895,10 +926,18 @@ public final class SettingsDialog {
             settings::setShowInnerVoiceByDefault
         );
 
+        HBox enterToSendRow = buildToggleRow(
+            "Enter Tuşu ile Gönder (Shift+Enter ile Yeni Satır)",
+            "Mesaj kutusunda Enter tuşuna basıldığında mesajı doğrudan gönderir; Shift+Enter ile yeni satıra geçer. Kapalıyken Ctrl+Enter ile gönderilir.",
+            settings.isEnterToSend(),
+            settings::setEnterToSend
+        );
+
         box.getChildren().addAll(
             title,
             themeSub,
             themeCardsRow,
+            enterToSendRow,
             mdRow,
             telemetryRow,
             leftPanelRow,
