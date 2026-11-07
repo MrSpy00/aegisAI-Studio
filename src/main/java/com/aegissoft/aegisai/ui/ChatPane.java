@@ -31,6 +31,7 @@ public class ChatPane extends BorderPane {
     private final Button sendBtn = new Button("Gönder");
     private final Button stopBtn = new Button("Durdur");
     private final Button regenerateBtn = new Button("Yeniden Üret");
+    private boolean enterToSend = false;
 
     public ChatPane(
         Consumer<String> onSendText,
@@ -55,12 +56,15 @@ public class ChatPane extends BorderPane {
         HBox.setHgrow(bannerSpacer, Priority.ALWAYS);
 
         Button exportMdBtn = new Button("MD Dışa Aktar");
+        exportMdBtn.setMinWidth(Region.USE_PREF_SIZE);
         exportMdBtn.setOnAction(e -> onExportMarkdown.run());
 
         Button exportJsonBtn = new Button("JSON Dışa Aktar");
+        exportJsonBtn.setMinWidth(Region.USE_PREF_SIZE);
         exportJsonBtn.setOnAction(e -> onExportJson.run());
 
         Button cmdPaletteBtn = new Button("Komutlar (Ctrl+K)");
+        cmdPaletteBtn.setMinWidth(Region.USE_PREF_SIZE);
         cmdPaletteBtn.setOnAction(e -> onOpenCommandPalette.run());
 
         bannerBox.getChildren().addAll(brainTransplantBanner, bannerSpacer, exportMdBtn, exportJsonBtn, cmdPaletteBtn);
@@ -77,12 +81,12 @@ public class ChatPane extends BorderPane {
         attachmentsBox.setVisible(false);
         attachmentsBox.setManaged(false);
 
-        inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Ctrl+Enter gönderir)");
+        inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Ctrl+Enter gönderir, / ile komut çalıştırır)");
         inputArea.setWrapText(true);
         inputArea.setPrefRowCount(3);
 
         inputArea.setOnKeyPressed(e -> {
-            if (e.getCode() == KeyCode.ENTER && e.isControlDown()) {
+            if (e.getCode() == KeyCode.ENTER && (e.isControlDown() || (enterToSend && !e.isShiftDown()))) {
                 e.consume();
                 triggerSend(onSendText);
             } else if (e.getCode() == KeyCode.K && e.isControlDown()) {
@@ -111,23 +115,28 @@ public class ChatPane extends BorderPane {
 
         Button attachBtn = new Button("+ Kod / Dosya Ekle");
         attachBtn.getStyleClass().add("m3-btn-tonal");
+        attachBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(attachBtn);
         attachBtn.setOnAction(e -> onChooseAttachment.run());
 
         Button clearAttachBtn = new Button("Ekleri Temizle");
+        clearAttachBtn.setMinWidth(Region.USE_PREF_SIZE);
         clearAttachBtn.setOnAction(e -> onClearAttachments.run());
 
+        regenerateBtn.setMinWidth(Region.USE_PREF_SIZE);
         regenerateBtn.setOnAction(e -> onRegenerateLast.run());
 
         Region actionSpacer = new Region();
         HBox.setHgrow(actionSpacer, Priority.ALWAYS);
 
         stopBtn.getStyleClass().add("m3-btn-danger");
+        stopBtn.setMinWidth(Region.USE_PREF_SIZE);
         stopBtn.setDisable(true);
         MotionEngine.attachTactilePhysics(stopBtn);
         stopBtn.setOnAction(e -> onStopStream.run());
 
         sendBtn.getStyleClass().add("m3-btn-filled");
+        sendBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(sendBtn);
         sendBtn.setOnAction(e -> triggerSend(onSendText));
 
@@ -136,6 +145,15 @@ public class ChatPane extends BorderPane {
 
         composerWrapper.getChildren().addAll(attachmentsBox, inputArea, actionRow);
         setBottom(composerWrapper);
+    }
+
+    public void setEnterToSend(boolean enterToSend) {
+        this.enterToSend = enterToSend;
+        if (enterToSend) {
+            inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Enter gönderir, Shift+Enter alt satır)");
+        } else {
+            inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Ctrl+Enter gönderir, / ile komut çalıştırır)");
+        }
     }
 
     private void triggerSend(Consumer<String> onSendText) {

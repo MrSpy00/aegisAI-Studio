@@ -27,13 +27,14 @@ public class CommandPaletteDialog {
         stage.initOwner(owner);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setTitle("Hızlı Komut Paleti (Ctrl+K)");
+        KrakenLogoView.applyStageIcons(stage);
 
         VBox root = new VBox(10);
         root.setPadding(new Insets(16));
-        root.setPrefSize(560, 380);
+        root.setPrefSize(580, 400);
         root.getStyleClass().add("m3-card-elevated");
 
-        Label title = new Label("Komut Çalıştır (/brain, /persona, /reflect, /council, /export)");
+        Label title = new Label("Komut Çalıştır (/settings, /brain, /persona, /reflect, /council, /export)");
         title.getStyleClass().add("m3-title-md");
 
         TextField filterField = new TextField();

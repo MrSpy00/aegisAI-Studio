@@ -6,9 +6,11 @@ import com.aegissoft.aegisai.memory.HybridMemoryRetriever;
 import com.aegissoft.aegisai.memory.JsonMemoryStore;
 import com.aegissoft.aegisai.memory.MemoryRetriever;
 import com.aegissoft.aegisai.memory.MemoryStore;
+import com.aegissoft.aegisai.model.AppSettings;
 import com.aegissoft.aegisai.model.ChatMessage;
 import com.aegissoft.aegisai.model.Conversation;
 import com.aegissoft.aegisai.model.Persona;
+import com.aegissoft.aegisai.model.ProviderPreset;
 import com.aegissoft.aegisai.model.ProviderProfile;
 import com.aegissoft.aegisai.model.Role;
 import com.aegissoft.aegisai.persona.PersonaPackService;
@@ -27,6 +29,7 @@ import com.aegissoft.aegisai.storage.AppPaths;
 import com.aegissoft.aegisai.storage.JsonConversationRepository;
 import com.aegissoft.aegisai.storage.JsonPersonaRepository;
 import com.aegissoft.aegisai.storage.JsonProfileRepository;
+import com.aegissoft.aegisai.storage.JsonSettingsRepository;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 import javafx.scene.control.TextInputDialog;
@@ -36,12 +39,16 @@ import javafx.stage.Stage;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public class ChatController {
     private final Stage primaryStage;
     private final AppPaths appPaths;
+    private final JsonSettingsRepository settingsRepository;
+    private final AppSettings appSettings;
     private final KeyVaultService keyVaultService;
     private final JsonConversationRepository conversationRepository;
     private final JsonProfileRepository profileRepository;
@@ -70,6 +77,8 @@ public class ChatController {
     public ChatController(Stage primaryStage) {
         this.primaryStage = primaryStage;
         this.appPaths = new AppPaths();
+        this.settingsRepository = new JsonSettingsRepository(appPaths);
+        this.appSettings = settingsRepository.load();
         this.keyVaultService = new KeyVaultService(appPaths);
         this.conversationRepository = new JsonConversationRepository(appPaths);
         this.profileRepository = new JsonProfileRepository(appPaths);
@@ -77,6 +86,7 @@ public class ChatController {
         this.memoryStore = new JsonMemoryStore(appPaths);
         this.memoryRetriever = new HybridMemoryRetriever(memoryStore);
         this.promptBuilder = new PersonaPromptBuilder();
+        this.promptBuilder.setMaskPersonalFactsForCloud(appSettings.isMaskPersonalFactsInCloud());
         this.reflectionService = new ReflectionService(memoryStore, personaRepository);
         this.personaPackService = new PersonaPackService(personaRepository, memoryStore);
         this.personaRoomService = new PersonaRoomService(memoryRetriever, promptBuilder);
@@ -92,11 +102,18 @@ public class ChatController {
         this.exportService = new ExportService();
         this.statsService = new StatsService(conversationRepository);
 
+        try {
+            this.activeTheme = ThemeManager.MaterialTheme.valueOf(appSettings.getThemeName());
+        } catch (Exception ignored) {
+            this.activeTheme = ThemeManager.MaterialTheme.CRIMSON_KRAKEN;
+        }
+
         this.sidebarPane = new SidebarPane(
             this::createNewConversation,
             this::selectConversation,
             this::renameSelectedConversation,
             this::deleteSelectedConversation,
+            this::openSettingsDialog,
             this::openProfilesDialog,
             this::openPersonasDialog,
             this::exportActivePersonaCapsule,
@@ -124,23 +141,31 @@ public class ChatController {
         );
 
         this.mainView = new MainView(
+            primaryStage,
             sidebarPane,
             chatPane,
             innerVoicePane,
             this::handleBrainChanged,
             this::handleModelChanged,
             this::handlePersonaChanged,
-            this::handleRefreshModelsFromServer,
-            this::handleTestConnection,
+            this::handleProbeModelsAndHealth,
             this::openCouncilRoom,
+            this::openSettingsDialog,
+            this::openCommandPalette,
+            this::onApplicationStopping,
             this::handleThemeChanged
         );
 
         initializeInitialState();
+        applyAppSettings();
     }
 
     public MainView getMainView() {
         return mainView;
+    }
+
+    public ThemeManager.MaterialTheme getActiveTheme() {
+        return activeTheme;
     }
 
     public void onApplicationStopping() {
@@ -152,43 +177,61 @@ public class ChatController {
     private void initializeInitialState() {
         List<Conversation> existing = conversationRepository.findAll();
         if (existing.isEmpty()) {
-            Conversation seedConv = new Conversation(
-                "Mimari & Beyin Nakli Gösterimi",
-                "persona-aegis-prime",
-                "profile-mock",
-                "aegis-neural-sim-v1"
+            String defaultProfId = appSettings.getDefaultProfileId() != null && !appSettings.getDefaultProfileId().isBlank()
+                ? appSettings.getDefaultProfileId()
+                : ProviderPreset.OPENROUTER.getProfileId();
+            ProviderProfile prof = providerRegistry.getProvider(defaultProfId).getProfile();
+            String defaultPersonaId = appSettings.getDefaultPersonaId() != null && !appSettings.getDefaultPersonaId().isBlank()
+                ? appSettings.getDefaultPersonaId()
+                : "persona-aegis-prime";
+
+            Conversation initialConv = new Conversation(
+                "Yeni Sohbet",
+                defaultPersonaId,
+                prof.getId(),
+                prof.getDefaultModel()
             );
-            ChatMessage welcome = ChatMessage.assistantMessage(
-                "**Aegis Prime** *(Principal Systems & Security Architect)* olarak aktifim.\n\n"
-                + "Bu çalışma istasyonunda **Kişi Kalır, Model Değişir** mimarisi çalışmaktadır:\n"
-                + "- Üst çubuktan **Beyin (Sağlayıcı)** seçimini `Offline Mock`, `LM Studio`, `Ollama`, `DeepSeek`, `Anthropic Claude` veya `OpenRouter` arasında değiştirdiğinde kimliğim, değerlerim ve sağdaki **İç Ses** panelinde gördüğün anılarım sıfırlanmaz.\n"
-                + "- Hemen bir mesaj gönderebilir, `.java` / `.py` kod dosyası ekleyebilir veya **Konsey Odası**'nda iki farklı personayı farklı beyinlerle tartıştırabilirsin.",
-                "persona-aegis-prime",
-                "Aegis Prime",
-                "profile-mock",
-                "aegis-neural-sim-v1",
-                12L
-            );
-            seedConv.addMessage(welcome);
-            conversationRepository.save(seedConv);
-            existing = List.of(seedConv);
+            conversationRepository.save(initialConv);
+            existing = List.of(initialConv);
         }
 
         selectConversation(existing.get(0));
         sidebarPane.setConversations(existing, activeConversation);
+
+        if (appSettings.isAutoFetchModelsOnStartup()) {
+            Platform.runLater(this::handleProbeModelsAndHealthSilently);
+        }
     }
 
-    private void createNewConversation() {
-        if (activeConversation != null && activeConversation.getMessages().size() >= 2) {
+    public void applyAppSettings() {
+        try {
+            this.activeTheme = ThemeManager.MaterialTheme.valueOf(appSettings.getThemeName());
+        } catch (Exception ignored) {
+            this.activeTheme = ThemeManager.MaterialTheme.CRIMSON_KRAKEN;
+        }
+        ThemeManager.applyTheme(mainView, activeTheme);
+        mainView.setSelectedTheme(activeTheme);
+        mainView.setSidebarVisible(appSettings.isShowSidebarPanel());
+        mainView.setInnerVoiceVisible(appSettings.isShowInnerVoicePanel());
+        chatPane.setEnterToSend(appSettings.isEnterToSend());
+        promptBuilder.setMaskPersonalFactsForCloud(appSettings.isMaskPersonalFactsInCloud());
+    }
+
+    public void createNewConversation() {
+        if (activeConversation != null && activeConversation.getMessages().size() >= 2 && appSettings.isAutoReflectionEnabled()) {
             chatService.triggerReflection(activeConversation)
                 .thenAccept(rec -> Platform.runLater(this::refreshActivePersonaInspector));
         }
 
-        String personaId = activeConversation != null ? activeConversation.getPersonaId() : "persona-aegis-prime";
-        String profileId = activeConversation != null ? activeConversation.getActiveProfileId() : "profile-mock";
+        String personaId = activeConversation != null
+            ? activeConversation.getPersonaId()
+            : appSettings.getDefaultPersonaId();
+        String profileId = activeConversation != null
+            ? activeConversation.getActiveProfileId()
+            : appSettings.getDefaultProfileId();
         ProviderProfile prof = providerRegistry.getProvider(profileId).getProfile();
 
-        Conversation created = new Conversation("Yeni Sohbet", personaId, profileId, prof.getDefaultModel());
+        Conversation created = new Conversation("Yeni Sohbet", personaId, prof.getId(), prof.getDefaultModel());
         conversationRepository.save(created);
         sidebarPane.setConversations(conversationRepository.findAll(), created);
         selectConversation(created);
@@ -205,7 +248,13 @@ public class ChatController {
 
         ProviderProfile activeProf = providerRegistry.getProvider(conversation.getActiveProfileId()).getProfile();
         String model = conversation.getActiveModel().isBlank() ? activeProf.getDefaultModel() : conversation.getActiveModel();
-        mainView.populateModels(List.of(model, activeProf.getDefaultModel()), model);
+        Set<String> availableModels = new LinkedHashSet<>();
+        availableModels.add(model);
+        if (activeProf.getDefaultModel() != null && !activeProf.getDefaultModel().isBlank()) {
+            availableModels.add(activeProf.getDefaultModel());
+        }
+        availableModels.addAll(activeProf.getCachedModels());
+        mainView.populateModels(new ArrayList<>(availableModels), model);
 
         List<Persona> personas = personaRepository.findAll();
         mainView.populatePersonas(personas, conversation.getPersonaId());
@@ -288,7 +337,9 @@ public class ChatController {
 
                 @Override
                 public void onReasoningToken(String thinkingToken) {
-                    Platform.runLater(() -> assistantVm.appendReasoningToken(thinkingToken));
+                    if (appSettings.isShowReasoningBlocks()) {
+                        Platform.runLater(() -> assistantVm.appendReasoningToken(thinkingToken));
+                    }
                 }
 
                 @Override
@@ -318,6 +369,10 @@ public class ChatController {
 
     private boolean handleSlashCommand(String cmd) {
         String normalized = cmd.trim().toLowerCase();
+        if (normalized.equals("/settings") || normalized.equals("/ayarlar")) {
+            openSettingsDialog();
+            return true;
+        }
         if (normalized.equals("/reflect") || normalized.equals("/yansit")) {
             triggerReflectionNow();
             return true;
@@ -336,6 +391,10 @@ public class ChatController {
         }
         if (normalized.equals("/persona")) {
             openPersonasDialog();
+            return true;
+        }
+        if (normalized.equals("/models") || normalized.equals("/probe")) {
+            handleProbeModelsAndHealth();
             return true;
         }
         return false;
@@ -385,7 +444,12 @@ public class ChatController {
         activeConversation.setActiveModel(newBrainProfile.getDefaultModel());
         conversationRepository.save(activeConversation);
 
-        mainView.populateModels(List.of(newBrainProfile.getDefaultModel()), newBrainProfile.getDefaultModel());
+        Set<String> models = new LinkedHashSet<>();
+        if (newBrainProfile.getDefaultModel() != null && !newBrainProfile.getDefaultModel().isBlank()) {
+            models.add(newBrainProfile.getDefaultModel());
+        }
+        models.addAll(newBrainProfile.getCachedModels());
+        mainView.populateModels(new ArrayList<>(models), newBrainProfile.getDefaultModel());
         updateBanner();
         mainView.setConnectionStatus(true, false, "Beyin Nakli: " + newBrainProfile.getDisplayName());
     }
@@ -409,55 +473,57 @@ public class ChatController {
         updateBanner();
     }
 
-    private void handleRefreshModelsFromServer() {
+    public void handleProbeModelsAndHealth() {
         if (activeConversation == null) {
             return;
         }
         LLMProvider provider = providerRegistry.getProvider(activeConversation.getActiveProfileId());
-        mainView.setConnectionStatus(true, true, "Modeller sorgulanıyor...");
-        CompletableFuture.supplyAsync(() -> {
-            try {
-                return provider.listModels();
-            } catch (ProviderException e) {
-                throw new RuntimeException(e);
-            }
-        }).whenComplete((models, err) -> Platform.runLater(() -> {
-            if (err != null) {
-                mainView.setConnectionStatus(false, false, "Model listesi alınamadı");
-                Throwable cause = err.getCause() != null ? err.getCause() : err;
-                if (cause instanceof ProviderException pe) {
-                    showProviderErrorAlert(pe);
+        ProviderProfile prof = provider.getProfile();
+        mainView.setConnectionStatus(true, true, "Sunucu ve aktif modeller sorgulanıyor (" + prof.getDisplayName() + ")...");
+        CompletableFuture.supplyAsync(provider::probeModelsAndHealth)
+            .thenAccept(result -> Platform.runLater(() -> {
+                if (result.reachable()) {
+                    prof.setLastLatencyMs(result.latencyMs());
+                    if (!result.models().isEmpty()) {
+                        prof.setCachedModels(result.models());
+                        String selectedModel = result.models().contains(activeConversation.getActiveModel())
+                            ? activeConversation.getActiveModel()
+                            : result.models().get(0);
+                        activeConversation.setActiveModel(selectedModel);
+                        conversationRepository.save(activeConversation);
+                        mainView.populateModels(result.models(), selectedModel);
+                    }
+                    providerRegistry.saveProfile(prof);
+                    mainView.setConnectionStatus(true, false, result.statusSummary());
+                    updateBanner();
                 } else {
-                    new Alert(Alert.AlertType.WARNING, cause.getMessage()).showAndWait();
+                    mainView.setConnectionStatus(false, false, "Bağlantı Hatası (" + result.latencyMs() + " ms)");
+                    Alert alert = new Alert(Alert.AlertType.WARNING);
+                    alert.setTitle("Sağlayıcı Bağlantı & Model Sorgulama Uyarısı");
+                    alert.setHeaderText(prof.getDisplayName() + " sunucusundan aktif modeller çekilemedi");
+                    alert.setContentText(
+                        result.statusSummary()
+                        + "\n\n• API anahtarınızı veya yerel sunucu adresinizi (Base URL) yapılandırmak için üst çubuktan '⚙ Ayarlar' ekranını açabilirsiniz."
+                    );
+                    alert.showAndWait();
                 }
-            } else if (models != null && !models.isEmpty()) {
-                activeConversation.setActiveModel(models.get(0));
-                conversationRepository.save(activeConversation);
-                mainView.populateModels(models, models.get(0));
-                mainView.setConnectionStatus(true, false, models.size() + " model yüklendi");
-                updateBanner();
-            }
-        }));
+            }));
     }
 
-    private void handleTestConnection() {
+    private void handleProbeModelsAndHealthSilently() {
         if (activeConversation == null) {
             return;
         }
         LLMProvider provider = providerRegistry.getProvider(activeConversation.getActiveProfileId());
-        mainView.setConnectionStatus(true, true, "Bağlantı test ediliyor...");
-        CompletableFuture.supplyAsync(provider::testConnection)
-            .thenAccept(ok -> Platform.runLater(() -> {
-                if (ok) {
-                    mainView.setConnectionStatus(true, false, "Bağlantı Başarılı (" + provider.getProfile().getDisplayName() + ")");
-                } else {
-                    mainView.setConnectionStatus(false, false, "Sunucuya ulaşılamadı veya anahtar eksik");
-                    new Alert(
-                        Alert.AlertType.WARNING,
-                        provider.getProfile().getDisplayName() + " bağlantı testi başarısız oldu.\n"
-                        + "Yerel sunucunun (LM Studio / Ollama) açık olduğundan veya API anahtarının tanımlı olduğundan emin olun.\n"
-                        + "Çevrimdışı demo için üst çubuktan 'Offline Mock Brain' seçebilirsiniz."
-                    ).showAndWait();
+        ProviderProfile prof = provider.getProfile();
+        CompletableFuture.supplyAsync(provider::probeModelsAndHealth)
+            .thenAccept(result -> Platform.runLater(() -> {
+                if (result.reachable() && !result.models().isEmpty()) {
+                    prof.setLastLatencyMs(result.latencyMs());
+                    prof.setCachedModels(result.models());
+                    providerRegistry.saveProfile(prof);
+                    mainView.populateModels(result.models(), activeConversation.getActiveModel());
+                    mainView.setConnectionStatus(true, false, result.statusSummary());
                 }
             }));
     }
@@ -541,6 +607,44 @@ public class ChatController {
         }
     }
 
+    public void openSettingsDialog() {
+        new SettingsDialog(
+            primaryStage,
+            appSettings,
+            providerRegistry,
+            keyVaultService,
+            appPaths,
+            personaRepository.findAll(),
+            () -> {
+                settingsRepository.save(appSettings);
+                providerRegistry.reloadProviders();
+                applyAppSettings();
+                if (activeConversation != null) {
+                    mainView.populateBrainProfiles(providerRegistry.getAllProfiles(), activeConversation.getActiveProfileId());
+                    ProviderProfile activeProf = providerRegistry.getProvider(activeConversation.getActiveProfileId()).getProfile();
+                    Set<String> models = new LinkedHashSet<>();
+                    if (activeConversation.getActiveModel() != null && !activeConversation.getActiveModel().isBlank()) {
+                        models.add(activeConversation.getActiveModel());
+                    }
+                    models.addAll(activeProf.getCachedModels());
+                    mainView.populateModels(new ArrayList<>(models), activeConversation.getActiveModel());
+                    mainView.populatePersonas(personaRepository.findAll(), activeConversation.getPersonaId());
+                    refreshActivePersonaInspector();
+                    updateBanner();
+                }
+            },
+            (selectedProfile, selectedModel) -> {
+                if (selectedProfile != null) {
+                    handleBrainChanged(selectedProfile);
+                    if (selectedModel != null && !selectedModel.isBlank()) {
+                        handleModelChanged(selectedModel);
+                    }
+                    mainView.populateBrainProfiles(providerRegistry.getAllProfiles(), selectedProfile.getId());
+                }
+            }
+        ).showAndWait();
+    }
+
     private void openProfilesDialog() {
         new ProfileDialog(providerRegistry, keyVaultService, () -> {
             providerRegistry.reloadProviders();
@@ -566,8 +670,10 @@ public class ChatController {
             .show(primaryStage, activeTheme);
     }
 
-    private void openCommandPalette() {
+    public void openCommandPalette() {
         List<CommandPaletteDialog.CommandEntry> commands = List.of(
+            new CommandPaletteDialog.CommandEntry("/settings", "Kategorili Ayarlar & 42 Sağlayıcı Merkezini aç (Ctrl+,)", this::openSettingsDialog),
+            new CommandPaletteDialog.CommandEntry("/probe", "Aktif sağlayıcı bağlantısını test et ve gerçek modelleri sorgula", this::handleProbeModelsAndHealth),
             new CommandPaletteDialog.CommandEntry("/reflect", "Aktif oturum için Persona Yansıma Döngüsünü başlat", this::triggerReflectionNow),
             new CommandPaletteDialog.CommandEntry("/council", "Çoklu Persona Konsey Odasını (Tartışma Arenası) aç", this::openCouncilRoom),
             new CommandPaletteDialog.CommandEntry("/brain", "Beyin (Sağlayıcı) Profilleri ve AES-256-GCM Anahtar Kasasını yönet", this::openProfilesDialog),
@@ -575,7 +681,7 @@ public class ChatController {
             new CommandPaletteDialog.CommandEntry("/attach", "Mesaja kaynak kod dosyası (.java, .py, .ts vb.) ekle", this::handleChooseAttachmentDialog),
             new CommandPaletteDialog.CommandEntry("/export-md", "Aktif sohbeti Markdown (.md) olarak dışa aktar", this::exportConversationMarkdown),
             new CommandPaletteDialog.CommandEntry("/export-aegis", "Aktif Personayı taşınabilir .aegis kapsülü olarak dışa aktar", this::exportActivePersonaCapsule),
-            new CommandPaletteDialog.CommandEntry("/new", "Yeni sohbet oturumu başlat", this::createNewConversation)
+            new CommandPaletteDialog.CommandEntry("/new", "Yeni sohbet oturumu başlat (Ctrl+N)", this::createNewConversation)
         );
         CommandPaletteDialog.show(primaryStage, activeTheme, commands);
     }
@@ -650,6 +756,8 @@ public class ChatController {
 
     private void handleThemeChanged(ThemeManager.MaterialTheme newTheme) {
         this.activeTheme = newTheme;
+        appSettings.setThemeName(newTheme.name());
+        settingsRepository.save(appSettings);
         ThemeManager.applyTheme(mainView, newTheme);
     }
 

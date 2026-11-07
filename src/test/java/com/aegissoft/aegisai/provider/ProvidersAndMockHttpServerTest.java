@@ -7,6 +7,7 @@ import com.aegissoft.aegisai.model.ChatMessage;
 import com.aegissoft.aegisai.model.ChatRequest;
 import com.aegissoft.aegisai.model.KeySourceType;
 import com.aegissoft.aegisai.model.ProviderPreset;
+import com.aegissoft.aegisai.model.ProviderProbeResult;
 import com.aegissoft.aegisai.model.ProviderProfile;
 import com.aegissoft.aegisai.model.Role;
 import com.aegissoft.aegisai.service.KeyVaultService;
@@ -74,6 +75,18 @@ class ProvidersAndMockHttpServerTest {
             }
         });
 
+        server.createContext("/v1/models", exchange -> {
+            String json = """
+                    {"data":[{"id":"qwen3-coder-480b"},{"id":"deepseek-r1-0528"},{"id":"claude-sonnet-4"}]}
+                    """;
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        });
+
         server.createContext("/api/chat", exchange -> {
             String ndjson = """
                     {"message":{"role":"assistant","content":"Local "},"done":false}
@@ -82,6 +95,18 @@ class ProvidersAndMockHttpServerTest {
                     """;
             byte[] bytes = ndjson.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/x-ndjson");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        });
+
+        server.createContext("/api/tags", exchange -> {
+            String json = """
+                    {"models":[{"name":"qwen2.5-coder:32b"},{"name":"deepseek-r1:14b"}]}
+                    """;
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, bytes.length);
             try (OutputStream os = exchange.getResponseBody()) {
                 os.write(bytes);
@@ -119,8 +144,8 @@ class ProvidersAndMockHttpServerTest {
     }
 
     @Test
-    @DisplayName("OpenAiCompatibleProvider parses SSE delta chunks into complete response")
-    void openAiCompatibleProviderStreamsSseChunks(@TempDir Path tempDir) throws InterruptedException {
+    @DisplayName("OpenAiCompatibleProvider parses SSE delta chunks and probes live /v1/models")
+    void openAiCompatibleProviderStreamsSseChunksAndProbesModels(@TempDir Path tempDir) throws InterruptedException {
         KeyVaultService vault = new KeyVaultService(new AppPaths(tempDir));
         ProviderProfile profile = ProviderProfile.fromPreset("test-openai", ProviderPreset.OPENAI);
         profile.setBaseUrl(baseUrl + "/v1");
@@ -128,6 +153,11 @@ class ProvidersAndMockHttpServerTest {
         vault.putSessionKey("test-openai", "valid-key");
 
         LLMProvider provider = ProviderFactory.create(profile, vault);
+
+        ProviderProbeResult probe = provider.probeModelsAndHealth();
+        assertTrue(probe.reachable());
+        assertEquals(3, probe.models().size());
+        assertTrue(probe.models().contains("qwen3-coder-480b"));
 
         ChatRequest request = ChatRequest.builder()
                 .model("gpt-4o-mini")
@@ -166,13 +196,18 @@ class ProvidersAndMockHttpServerTest {
     }
 
     @Test
-    @DisplayName("OllamaProvider parses NDJSON lines into complete response")
-    void ollamaProviderStreamsNdjson(@TempDir Path tempDir) throws InterruptedException {
+    @DisplayName("OllamaProvider parses NDJSON lines and probes live /api/tags models")
+    void ollamaProviderStreamsNdjsonAndProbesTags(@TempDir Path tempDir) throws InterruptedException {
         KeyVaultService vault = new KeyVaultService(new AppPaths(tempDir));
         ProviderProfile profile = ProviderProfile.fromPreset("test-ollama", ProviderPreset.OLLAMA);
         profile.setBaseUrl(baseUrl);
 
         LLMProvider provider = ProviderFactory.create(profile, vault);
+
+        ProviderProbeResult probe = provider.probeModelsAndHealth();
+        assertTrue(probe.reachable());
+        assertEquals(2, probe.models().size());
+        assertTrue(probe.models().contains("qwen2.5-coder:32b"));
 
         ChatRequest request = ChatRequest.builder()
                 .model("qwen2.5-coder:14b")

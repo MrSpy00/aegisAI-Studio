@@ -4,6 +4,7 @@ import com.aegissoft.aegisai.exception.ConnectionException;
 import com.aegissoft.aegisai.exception.ProviderException;
 import com.aegissoft.aegisai.model.ChatMessage;
 import com.aegissoft.aegisai.model.ChatRequest;
+import com.aegissoft.aegisai.model.ProviderProbeResult;
 import com.aegissoft.aegisai.model.ProviderProfile;
 import com.aegissoft.aegisai.service.KeyVaultService;
 import com.google.gson.Gson;
@@ -42,7 +43,16 @@ public class OllamaProvider extends AbstractHttpProvider {
     @Override
     protected Map<String, String> buildHeaders(Optional<String> apiKey) {
         Map<String, String> headers = new LinkedHashMap<>();
-        apiKey.ifPresent(k -> headers.put("Authorization", "Bearer " + k));
+        apiKey.ifPresent(k -> {
+            if (!k.isBlank()) {
+                headers.put("Authorization", "Bearer " + k.trim());
+            }
+        });
+        for (Map.Entry<String, String> custom : profile.getCustomHeaders().entrySet()) {
+            if (custom.getKey() != null && !custom.getKey().isBlank() && custom.getValue() != null) {
+                headers.put(custom.getKey().trim(), custom.getValue().trim());
+            }
+        }
         return headers;
     }
 
@@ -105,18 +115,22 @@ public class OllamaProvider extends AbstractHttpProvider {
 
     @Override
     public List<String> listModels() throws ProviderException {
+        long startNs = System.nanoTime();
         try {
             String base = profile.getBaseUrl();
             URI uri = URI.create(base.endsWith("/api/tags") ? base : base + "/api/tags");
             HttpRequest req = HttpRequest.newBuilder()
                 .uri(uri)
-                .timeout(Duration.ofSeconds(6))
+                .timeout(Duration.ofSeconds(8))
                 .GET()
                 .build();
             HttpResponse<String> response = httpClient.send(
                 req,
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );
+            long latencyMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            profile.setLastLatencyMs(latencyMs);
+
             if (response.statusCode() != 200) {
                 throw mapHttpStatusToException(response.statusCode(), response.body());
             }
@@ -132,11 +146,47 @@ public class OllamaProvider extends AbstractHttpProvider {
             if (models.isEmpty()) {
                 models.add(profile.getDefaultModel());
             }
+            profile.setCachedModels(models);
             return models;
         } catch (ProviderException pe) {
             throw pe;
         } catch (Exception e) {
             throw new ConnectionException(profile.getId(), "Ollama model listesi alınamadı: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public ProviderProbeResult probeModelsAndHealth() {
+        long startNs = System.nanoTime();
+        try {
+            List<String> models = listModels();
+            long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            profile.setLastLatencyMs(elapsedMs);
+            return new ProviderProbeResult(
+                true,
+                200,
+                elapsedMs,
+                models,
+                "Ollama yerel sunucusu aktif (" + models.size() + " kurulu model, " + elapsedMs + " ms)"
+            );
+        } catch (ProviderException pe) {
+            long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            return new ProviderProbeResult(
+                false,
+                pe.getHttpStatus(),
+                elapsedMs,
+                List.of(),
+                pe.getMessage()
+            );
+        } catch (Exception e) {
+            long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            return new ProviderProbeResult(
+                false,
+                0,
+                elapsedMs,
+                List.of(),
+                "Ollama yerel sunucusuna ulaşılamadı (127.0.0.1:11434): " + (e.getMessage() != null ? e.getMessage() : "Bağlantı reddedildi")
+            );
         }
     }
 

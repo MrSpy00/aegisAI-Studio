@@ -22,8 +22,8 @@ public class Conversation {
         this.id = UUID.randomUUID().toString();
         this.title = "Yeni Sohbet";
         this.personaId = "persona-aegis-prime";
-        this.activeProfileId = "profile-mock";
-        this.activeModel = ProviderPreset.OFFLINE_MOCK.getDefaultModel();
+        this.activeProfileId = ProviderPreset.OPENROUTER.getProfileId();
+        this.activeModel = ProviderPreset.OPENROUTER.getDefaultModel();
         this.pinned = false;
         long now = Instant.now().toEpochMilli();
         this.createdAtEpochMs = now;

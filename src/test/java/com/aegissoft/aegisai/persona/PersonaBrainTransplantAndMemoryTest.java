@@ -20,10 +20,14 @@ import com.aegissoft.aegisai.storage.AppPaths;
 import com.aegissoft.aegisai.storage.JsonConversationRepository;
 import com.aegissoft.aegisai.storage.JsonPersonaRepository;
 import com.aegissoft.aegisai.storage.JsonProfileRepository;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -82,120 +86,146 @@ class PersonaBrainTransplantAndMemoryTest {
 
     @Test
     @DisplayName("Brain Transplant preserves Persona identity, memories, mood, and opinions across different LLM brains")
-    void brainTransplantPreservesPersonaSoulAcrossModels(@TempDir Path tempDir) throws InterruptedException {
-        AppPaths appPaths = new AppPaths(tempDir);
-        JsonConversationRepository convRepo = new JsonConversationRepository(appPaths);
-        JsonPersonaRepository personaRepo = new JsonPersonaRepository(appPaths);
-        JsonProfileRepository profileRepo = new JsonProfileRepository(appPaths);
-        JsonMemoryStore memoryStore = new JsonMemoryStore(appPaths);
-        KeyVaultService keyVault = new KeyVaultService(appPaths);
-        ProviderRegistry registry = new ProviderRegistry(profileRepo, keyVault);
-        HybridMemoryRetriever retriever = new HybridMemoryRetriever(memoryStore);
-        PersonaPromptBuilder promptBuilder = new PersonaPromptBuilder();
-        ReflectionService reflectionService = new ReflectionService(memoryStore, personaRepo);
+    void brainTransplantPreservesPersonaSoulAcrossModels(@TempDir Path tempDir) throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            String sse = """
+                    data: {"choices":[{"delta":{"content":"Kalıcı "}}]}
 
-        ChatService chatService = new ChatService(
-                registry, convRepo, personaRepo, retriever, promptBuilder, reflectionService
-        );
+                    data: {"choices":[{"delta":{"content":"Persona yanıtı."}}]}
 
-        ProviderProfile brainA = ProviderProfile.fromPreset("brain-a-claude", ProviderPreset.OFFLINE_MOCK);
-        brainA.setDisplayName("Brain A - Claude 3.7 Sonnet Sim");
-        brainA.setDefaultModel("claude-3-7-sonnet-sim");
-        registry.saveProfile(brainA);
+                    data: [DONE]
+                    """;
+            byte[] bytes = sse.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "text/event-stream");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        });
+        server.start();
+        String localBaseUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1";
 
-        ProviderProfile brainB = ProviderProfile.fromPreset("brain-b-qwen", ProviderPreset.OFFLINE_MOCK);
-        brainB.setDisplayName("Brain B - Local Qwen 27B Sim");
-        brainB.setDefaultModel("qwen-3.8-27b-local-sim");
-        registry.saveProfile(brainB);
+        try {
+            AppPaths appPaths = new AppPaths(tempDir);
+            JsonConversationRepository convRepo = new JsonConversationRepository(appPaths);
+            JsonPersonaRepository personaRepo = new JsonPersonaRepository(appPaths);
+            JsonProfileRepository profileRepo = new JsonProfileRepository(appPaths);
+            JsonMemoryStore memoryStore = new JsonMemoryStore(appPaths);
+            KeyVaultService keyVault = new KeyVaultService(appPaths);
+            ProviderRegistry registry = new ProviderRegistry(profileRepo, keyVault);
+            HybridMemoryRetriever retriever = new HybridMemoryRetriever(memoryStore);
+            PersonaPromptBuilder promptBuilder = new PersonaPromptBuilder();
+            ReflectionService reflectionService = new ReflectionService(memoryStore, personaRepo);
 
-        Persona aegis = personaRepo.findById("persona-aegis-prime").orElseThrow();
+            ChatService chatService = new ChatService(
+                    registry, convRepo, personaRepo, retriever, promptBuilder, reflectionService
+            );
 
-        memoryStore.add(aegis.getId(), new MemoryEntry(
-                aegis.getId(),
-                MemoryType.USER_FACT,
-                "MrSpy Java 21 ile Kraken logolu ve Material You temalı aegisAI Studio geliştiriyor.",
-                0.99,
-                List.of("aegisai", "java", "kraken", "material")
-        ));
+            ProviderProfile brainA = ProviderProfile.fromPreset("brain-a-claude", ProviderPreset.OPENROUTER);
+            brainA.setDisplayName("Brain A - Claude Sonnet 4");
+            brainA.setBaseUrl(localBaseUrl);
+            brainA.setDefaultModel("anthropic/claude-sonnet-4");
+            keyVault.putSessionKey("brain-a-claude", "test-key-a");
+            registry.saveProfile(brainA);
 
-        Conversation conv = new Conversation("Mimari İnceleme", aegis.getId(), brainA.getId(), brainA.getDefaultModel());
-        convRepo.save(conv);
+            ProviderProfile brainB = ProviderProfile.fromPreset("brain-b-qwen", ProviderPreset.LM_STUDIO);
+            brainB.setDisplayName("Brain B - Local Qwen 27B");
+            brainB.setBaseUrl(localBaseUrl);
+            brainB.setDefaultModel("qwen2.5-coder-32b-instruct");
+            registry.saveProfile(brainB);
 
-        ChatService.PreparedContext ctxA = chatService.prepareContext(conv, "Kraken logolu Java projemiz hakkında ne hatırlıyorsun?");
-        assertEquals("brain-a-claude", ctxA.provider().getId());
-        assertTrue(ctxA.compiledSystemContext().contains("Aegis Prime"));
-        assertTrue(ctxA.compiledSystemContext().contains("Kraken logolu"));
+            Persona aegis = personaRepo.findById("persona-aegis-prime").orElseThrow();
 
-        CountDownLatch latchA = new CountDownLatch(1);
-        AtomicReference<String> responseA = new AtomicReference<>();
-        chatService.sendMessage(
-                conv,
-                "Kraken logolu Java projemiz hakkında ne hatırlıyorsun?",
-                "Kraken logolu Java projemiz hakkında ne hatırlıyorsun?",
-                List.of(),
-                new StreamListener() {
-                    @Override
-                    public void onToken(String token) {
+            memoryStore.add(aegis.getId(), new MemoryEntry(
+                    aegis.getId(),
+                    MemoryType.USER_FACT,
+                    "MrSpy Java 21 ile Kraken logolu ve Material You temalı aegisAI Studio geliştiriyor.",
+                    0.99,
+                    List.of("aegisai", "java", "kraken", "material")
+            ));
+
+            Conversation conv = new Conversation("Mimari İnceleme", aegis.getId(), brainA.getId(), brainA.getDefaultModel());
+            convRepo.save(conv);
+
+            ChatService.PreparedContext ctxA = chatService.prepareContext(conv, "Kraken logolu Java projemiz hakkında ne hatırlıyorsun?");
+            assertEquals("brain-a-claude", ctxA.provider().getId());
+            assertTrue(ctxA.compiledSystemContext().contains("Aegis Prime"));
+            assertTrue(ctxA.compiledSystemContext().contains("Kraken logolu"));
+
+            CountDownLatch latchA = new CountDownLatch(1);
+            AtomicReference<String> responseA = new AtomicReference<>();
+            chatService.sendMessage(
+                    conv,
+                    "Kraken logolu Java projemiz hakkında ne hatırlıyorsun?",
+                    "Kraken logolu Java projemiz hakkında ne hatırlıyorsun?",
+                    List.of(),
+                    new StreamListener() {
+                        @Override
+                        public void onToken(String token) {
+                        }
+
+                        @Override
+                        public void onComplete(String fullText, long elapsedMs) {
+                            responseA.set(fullText);
+                            latchA.countDown();
+                        }
+
+                        @Override
+                        public void onError(ProviderException exception) {
+                            latchA.countDown();
+                        }
                     }
+            );
+            assertTrue(latchA.await(5, TimeUnit.SECONDS));
+            assertNotNull(responseA.get());
 
-                    @Override
-                    public void onComplete(String fullText, long elapsedMs) {
-                        responseA.set(fullText);
-                        latchA.countDown();
+            conv.setActiveProfileId(brainB.getId());
+            conv.setActiveModel(brainB.getDefaultModel());
+            convRepo.save(conv);
+
+            ChatService.PreparedContext ctxB = chatService.prepareContext(conv, "Beyin naklinden sonra Kraken tasarımımızı hatırlıyor musun?");
+            assertEquals("brain-b-qwen", ctxB.provider().getId());
+            assertEquals(aegis.getId(), ctxB.persona().getId());
+            assertTrue(ctxB.compiledSystemContext().contains("Kraken logolu"),
+                    "Persona running on Brain B must retain memories formed under Brain A");
+
+            CountDownLatch latchB = new CountDownLatch(1);
+            AtomicReference<String> responseB = new AtomicReference<>();
+            chatService.sendMessage(
+                    conv,
+                    "Beyin naklinden sonra Kraken tasarımımızı hatırlıyor musun?",
+                    "Beyin naklinden sonra Kraken tasarımımızı hatırlıyor musun?",
+                    List.of(),
+                    new StreamListener() {
+                        @Override
+                        public void onToken(String token) {
+                        }
+
+                        @Override
+                        public void onComplete(String fullText, long elapsedMs) {
+                            responseB.set(fullText);
+                            latchB.countDown();
+                        }
+
+                        @Override
+                        public void onError(ProviderException exception) {
+                            latchB.countDown();
+                        }
                     }
+            );
+            assertTrue(latchB.await(5, TimeUnit.SECONDS));
+            assertNotNull(responseB.get());
 
-                    @Override
-                    public void onError(ProviderException exception) {
-                        latchA.countDown();
-                    }
-                }
-        );
-        assertTrue(latchA.await(5, TimeUnit.SECONDS));
-        assertNotNull(responseA.get());
-
-        conv.setActiveProfileId(brainB.getId());
-        conv.setActiveModel(brainB.getDefaultModel());
-        convRepo.save(conv);
-
-        ChatService.PreparedContext ctxB = chatService.prepareContext(conv, "Beyin naklinden sonra Kraken tasarımımızı hatırlıyor musun?");
-        assertEquals("brain-b-qwen", ctxB.provider().getId());
-        assertEquals(aegis.getId(), ctxB.persona().getId());
-        assertTrue(ctxB.compiledSystemContext().contains("Kraken logolu"),
-                "Persona running on Brain B must retain memories formed under Brain A");
-
-        CountDownLatch latchB = new CountDownLatch(1);
-        AtomicReference<String> responseB = new AtomicReference<>();
-        chatService.sendMessage(
-                conv,
-                "Beyin naklinden sonra Kraken tasarımımızı hatırlıyor musun?",
-                "Beyin naklinden sonra Kraken tasarımımızı hatırlıyor musun?",
-                List.of(),
-                new StreamListener() {
-                    @Override
-                    public void onToken(String token) {
-                    }
-
-                    @Override
-                    public void onComplete(String fullText, long elapsedMs) {
-                        responseB.set(fullText);
-                        latchB.countDown();
-                    }
-
-                    @Override
-                    public void onError(ProviderException exception) {
-                        latchB.countDown();
-                    }
-                }
-        );
-        assertTrue(latchB.await(5, TimeUnit.SECONDS));
-        assertNotNull(responseB.get());
-
-        List<ChatMessage> assistantMsgs = conv.getMessages().stream()
-                .filter(m -> m.getRole() == Role.ASSISTANT)
-                .toList();
-        assertEquals(2, assistantMsgs.size());
-        assertEquals("claude-3-7-sonnet-sim", assistantMsgs.get(0).getModelName());
-        assertEquals("qwen-3.8-27b-local-sim", assistantMsgs.get(1).getModelName());
+            List<ChatMessage> assistantMsgs = conv.getMessages().stream()
+                    .filter(m -> m.getRole() == Role.ASSISTANT)
+                    .toList();
+            assertEquals(2, assistantMsgs.size());
+            assertEquals("anthropic/claude-sonnet-4", assistantMsgs.get(0).getModelName());
+            assertEquals("qwen2.5-coder-32b-instruct", assistantMsgs.get(1).getModelName());
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test

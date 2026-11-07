@@ -24,6 +24,7 @@ if ($null -ne $jpackageCmd) {
         --input "dist\input" `
         --main-jar "aegisai-studio-1.0.0-portable.jar" `
         --main-class "com.aegissoft.aegisai.Launcher" `
+        --icon "assets\logo\aegis-kraken.ico" `
         --dest "dist" `
         --vendor "aegisSoft (aegissoft.com.tr)" `
         --app-version "1.0.0" `

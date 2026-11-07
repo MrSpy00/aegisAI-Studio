@@ -13,6 +13,7 @@ public final class AppPaths {
     private final Path personasDir;
     private final Path memoriesDir;
     private final Path vaultFile;
+    private final Path settingsFile;
 
     public AppPaths() {
         this(Paths.get(System.getProperty("user.home"), ".aegisai"));
@@ -25,6 +26,7 @@ public final class AppPaths {
         this.personasDir = baseDir.resolve("personas");
         this.memoriesDir = baseDir.resolve("memories");
         this.vaultFile = baseDir.resolve("vault.enc");
+        this.settingsFile = baseDir.resolve("settings.json");
         ensureDirectories();
     }
 
@@ -61,5 +63,9 @@ public final class AppPaths {
 
     public Path getVaultFile() {
         return vaultFile;
+    }
+
+    public Path getSettingsFile() {
+        return settingsFile;
     }
 }

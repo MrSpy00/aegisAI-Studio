@@ -23,6 +23,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -51,10 +52,11 @@ public class PersonaRoomPane {
         stage.initOwner(owner);
         stage.initModality(Modality.NONE);
         stage.setTitle("Çoklu Persona Konsey Odası (Farklı Beyinlerle Tartışma Arenası)");
+        KrakenLogoView.applyStageIcons(stage);
 
         BorderPane root = new BorderPane();
         root.setPadding(new Insets(16));
-        root.setPrefSize(920, 620);
+        root.setPrefSize(960, 640);
 
         List<Persona> personas = personaRepository.findAll();
         List<ProviderProfile> profiles = providerRegistry.getAllProfiles();
@@ -71,7 +73,7 @@ public class PersonaRoomPane {
         }
         if (!profiles.isEmpty()) {
             brainACombo.getSelectionModel().select(0);
-            brainBCombo.getSelectionModel().select(0);
+            brainBCombo.getSelectionModel().select(profiles.size() > 1 ? 1 : 0);
         }
 
         HBox participantsBar = new HBox(
@@ -93,9 +95,11 @@ public class PersonaRoomPane {
 
         Button startTopicBtn = new Button("Konuyu Başlat / Sıfırla");
         startTopicBtn.getStyleClass().add("m3-btn-tonal");
+        startTopicBtn.setMinWidth(Region.USE_PREF_SIZE);
 
         Button nextTurnBtn = new Button("Sıradaki Konsey Üyesi Konuşsun");
         nextTurnBtn.getStyleClass().add("m3-btn-filled");
+        nextTurnBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(nextTurnBtn);
 
         HBox topicBar = new HBox(10, new Label("Konu:"), topicField, startTopicBtn, nextTurnBtn);
@@ -108,6 +112,7 @@ public class PersonaRoomPane {
         interjectField.setPromptText("Moderatör olarak tartışmaya müdahale edin veya soru ekleyin...");
         HBox.setHgrow(interjectField, Priority.ALWAYS);
         Button interjectBtn = new Button("Araya Gir");
+        interjectBtn.setMinWidth(Region.USE_PREF_SIZE);
 
         HBox bottomBar = new HBox(10, interjectField, interjectBtn);
         bottomBar.setAlignment(Pos.CENTER_LEFT);

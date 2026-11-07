@@ -1,0 +1,298 @@
+package com.aegissoft.aegisai.model;
+
+public final class AppSettings {
+    private String themePreset = "CRIMSON_KRAKEN";
+    private boolean compactMode = false;
+    private boolean showInnerVoiceByDefault = true;
+    private boolean showLeftSidebarByDefault = true;
+    private boolean enableMarkdownRendering = true;
+    private boolean showMessageTelemetry = true;
+    private boolean showReasoningBlocks = true;
+    private boolean enterToSend = false;
+    private boolean maskPersonalFactsInCloud = false;
+    private int uiFontSizePx = 13;
+
+    private String defaultProfileId = ProviderPreset.OPENROUTER.getProfileId();
+    private String defaultModel = ProviderPreset.OPENROUTER.getDefaultModel();
+    private double globalTemperature = 0.7;
+    private int globalMaxTokens = 4096;
+    private int requestTimeoutSeconds = 90;
+    private boolean streamResponses = true;
+    private boolean autoDiscoverModelsOnSelect = true;
+    private String globalSystemInstructionPrefix = "";
+
+    private String defaultPersonaId = "persona-aegis-prime";
+    private boolean autonomousReflectionEnabled = true;
+    private boolean autoMemoryExtractionEnabled = true;
+    private int maxInjectedMemories = 8;
+    private boolean showBrainTransplantNotification = true;
+
+    private boolean preferVaultOverEnv = true;
+    private boolean strictTlsVerification = true;
+    private boolean redactSecretsInLogs = true;
+
+    public AppSettings() {
+    }
+
+    public String getThemePreset() {
+        return themePreset != null ? themePreset : "CRIMSON_KRAKEN";
+    }
+
+    public void setThemePreset(String themePreset) {
+        this.themePreset = themePreset != null ? themePreset : "CRIMSON_KRAKEN";
+    }
+
+    public String getThemeName() {
+        return getThemePreset();
+    }
+
+    public void setThemeName(String themeName) {
+        setThemePreset(themeName);
+    }
+
+    public boolean isCompactMode() {
+        return compactMode;
+    }
+
+    public void setCompactMode(boolean compactMode) {
+        this.compactMode = compactMode;
+    }
+
+    public boolean isShowInnerVoiceByDefault() {
+        return showInnerVoiceByDefault;
+    }
+
+    public void setShowInnerVoiceByDefault(boolean showInnerVoiceByDefault) {
+        this.showInnerVoiceByDefault = showInnerVoiceByDefault;
+    }
+
+    public boolean isShowInnerVoicePanel() {
+        return showInnerVoiceByDefault;
+    }
+
+    public void setShowInnerVoicePanel(boolean showInnerVoicePanel) {
+        this.showInnerVoiceByDefault = showInnerVoicePanel;
+    }
+
+    public boolean isShowLeftSidebarByDefault() {
+        return showLeftSidebarByDefault;
+    }
+
+    public void setShowLeftSidebarByDefault(boolean showLeftSidebarByDefault) {
+        this.showLeftSidebarByDefault = showLeftSidebarByDefault;
+    }
+
+    public boolean isShowSidebarPanel() {
+        return showLeftSidebarByDefault;
+    }
+
+    public void setShowSidebarPanel(boolean showSidebarPanel) {
+        this.showLeftSidebarByDefault = showSidebarPanel;
+    }
+
+    public boolean isEnableMarkdownRendering() {
+        return enableMarkdownRendering;
+    }
+
+    public void setEnableMarkdownRendering(boolean enableMarkdownRendering) {
+        this.enableMarkdownRendering = enableMarkdownRendering;
+    }
+
+    public boolean isShowMessageTelemetry() {
+        return showMessageTelemetry;
+    }
+
+    public void setShowMessageTelemetry(boolean showMessageTelemetry) {
+        this.showMessageTelemetry = showMessageTelemetry;
+    }
+
+    public boolean isShowReasoningBlocks() {
+        return showReasoningBlocks;
+    }
+
+    public void setShowReasoningBlocks(boolean showReasoningBlocks) {
+        this.showReasoningBlocks = showReasoningBlocks;
+    }
+
+    public boolean isEnterToSend() {
+        return enterToSend;
+    }
+
+    public void setEnterToSend(boolean enterToSend) {
+        this.enterToSend = enterToSend;
+    }
+
+    public boolean isMaskPersonalFactsInCloud() {
+        return maskPersonalFactsInCloud;
+    }
+
+    public void setMaskPersonalFactsInCloud(boolean maskPersonalFactsInCloud) {
+        this.maskPersonalFactsInCloud = maskPersonalFactsInCloud;
+    }
+
+    public int getUiFontSizePx() {
+        return Math.max(11, Math.min(18, uiFontSizePx));
+    }
+
+    public void setUiFontSizePx(int uiFontSizePx) {
+        this.uiFontSizePx = Math.max(11, Math.min(18, uiFontSizePx));
+    }
+
+    public String getDefaultProfileId() {
+        if (defaultProfileId == null || defaultProfileId.isBlank() || defaultProfileId.contains("mock")) {
+            return ProviderPreset.OPENROUTER.getProfileId();
+        }
+        return defaultProfileId;
+    }
+
+    public void setDefaultProfileId(String defaultProfileId) {
+        this.defaultProfileId = defaultProfileId;
+    }
+
+    public String getDefaultModel() {
+        if (defaultModel == null || defaultModel.isBlank() || defaultModel.contains("neural-sim")) {
+            return ProviderPreset.OPENROUTER.getDefaultModel();
+        }
+        return defaultModel;
+    }
+
+    public void setDefaultModel(String defaultModel) {
+        this.defaultModel = defaultModel;
+    }
+
+    public double getGlobalTemperature() {
+        return Math.max(0.0, Math.min(2.0, globalTemperature));
+    }
+
+    public void setGlobalTemperature(double globalTemperature) {
+        this.globalTemperature = Math.max(0.0, Math.min(2.0, globalTemperature));
+    }
+
+    public double getDefaultTemperature() {
+        return getGlobalTemperature();
+    }
+
+    public void setDefaultTemperature(double defaultTemperature) {
+        setGlobalTemperature(defaultTemperature);
+    }
+
+    public int getGlobalMaxTokens() {
+        return Math.max(128, Math.min(128000, globalMaxTokens));
+    }
+
+    public void setGlobalMaxTokens(int globalMaxTokens) {
+        this.globalMaxTokens = Math.max(128, Math.min(128000, globalMaxTokens));
+    }
+
+    public int getRequestTimeoutSeconds() {
+        return Math.max(10, Math.min(600, requestTimeoutSeconds));
+    }
+
+    public void setRequestTimeoutSeconds(int requestTimeoutSeconds) {
+        this.requestTimeoutSeconds = Math.max(10, Math.min(600, requestTimeoutSeconds));
+    }
+
+    public boolean isStreamResponses() {
+        return streamResponses;
+    }
+
+    public void setStreamResponses(boolean streamResponses) {
+        this.streamResponses = streamResponses;
+    }
+
+    public boolean isAutoDiscoverModelsOnSelect() {
+        return autoDiscoverModelsOnSelect;
+    }
+
+    public void setAutoDiscoverModelsOnSelect(boolean autoDiscoverModelsOnSelect) {
+        this.autoDiscoverModelsOnSelect = autoDiscoverModelsOnSelect;
+    }
+
+    public boolean isAutoFetchModelsOnStartup() {
+        return autoDiscoverModelsOnSelect;
+    }
+
+    public void setAutoFetchModelsOnStartup(boolean autoFetchModelsOnStartup) {
+        this.autoDiscoverModelsOnSelect = autoFetchModelsOnStartup;
+    }
+
+    public String getGlobalSystemInstructionPrefix() {
+        return globalSystemInstructionPrefix != null ? globalSystemInstructionPrefix : "";
+    }
+
+    public void setGlobalSystemInstructionPrefix(String globalSystemInstructionPrefix) {
+        this.globalSystemInstructionPrefix = globalSystemInstructionPrefix != null ? globalSystemInstructionPrefix : "";
+    }
+
+    public String getDefaultPersonaId() {
+        return (defaultPersonaId != null && !defaultPersonaId.isBlank()) ? defaultPersonaId : "persona-aegis-prime";
+    }
+
+    public void setDefaultPersonaId(String defaultPersonaId) {
+        this.defaultPersonaId = defaultPersonaId;
+    }
+
+    public boolean isAutonomousReflectionEnabled() {
+        return autonomousReflectionEnabled;
+    }
+
+    public void setAutonomousReflectionEnabled(boolean autonomousReflectionEnabled) {
+        this.autonomousReflectionEnabled = autonomousReflectionEnabled;
+    }
+
+    public boolean isAutoReflectionEnabled() {
+        return autonomousReflectionEnabled;
+    }
+
+    public void setAutoReflectionEnabled(boolean autoReflectionEnabled) {
+        this.autonomousReflectionEnabled = autoReflectionEnabled;
+    }
+
+    public boolean isAutoMemoryExtractionEnabled() {
+        return autoMemoryExtractionEnabled;
+    }
+
+    public void setAutoMemoryExtractionEnabled(boolean autoMemoryExtractionEnabled) {
+        this.autoMemoryExtractionEnabled = autoMemoryExtractionEnabled;
+    }
+
+    public int getMaxInjectedMemories() {
+        return Math.max(1, Math.min(30, maxInjectedMemories));
+    }
+
+    public void setMaxInjectedMemories(int maxInjectedMemories) {
+        this.maxInjectedMemories = Math.max(1, Math.min(30, maxInjectedMemories));
+    }
+
+    public boolean isShowBrainTransplantNotification() {
+        return showBrainTransplantNotification;
+    }
+
+    public void setShowBrainTransplantNotification(boolean showBrainTransplantNotification) {
+        this.showBrainTransplantNotification = showBrainTransplantNotification;
+    }
+
+    public boolean isPreferVaultOverEnv() {
+        return preferVaultOverEnv;
+    }
+
+    public void setPreferVaultOverEnv(boolean preferVaultOverEnv) {
+        this.preferVaultOverEnv = preferVaultOverEnv;
+    }
+
+    public boolean isStrictTlsVerification() {
+        return strictTlsVerification;
+    }
+
+    public void setStrictTlsVerification(boolean strictTlsVerification) {
+        this.strictTlsVerification = strictTlsVerification;
+    }
+
+    public boolean isRedactSecretsInLogs() {
+        return redactSecretsInLogs;
+    }
+
+    public void setRedactSecretsInLogs(boolean redactSecretsInLogs) {
+        this.redactSecretsInLogs = redactSecretsInLogs;
+    }
+}

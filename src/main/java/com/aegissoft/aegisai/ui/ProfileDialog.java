@@ -3,9 +3,12 @@ package com.aegissoft.aegisai.ui;
 import com.aegissoft.aegisai.exception.StorageException;
 import com.aegissoft.aegisai.model.KeySourceType;
 import com.aegissoft.aegisai.model.ProviderPreset;
+import com.aegissoft.aegisai.model.ProviderProbeResult;
 import com.aegissoft.aegisai.model.ProviderProfile;
+import com.aegissoft.aegisai.provider.LLMProvider;
 import com.aegissoft.aegisai.service.KeyVaultService;
 import com.aegissoft.aegisai.service.ProviderRegistry;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -27,6 +30,8 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
+import java.util.concurrent.CompletableFuture;
+
 public class ProfileDialog {
     private final ProviderRegistry providerRegistry;
     private final KeyVaultService keyVaultService;
@@ -47,15 +52,16 @@ public class ProfileDialog {
         stage.initOwner(owner);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setTitle("Beyin (Sağlayıcı Profil) & Anahtar Kasası Yönetimi");
+        KrakenLogoView.applyStageIcons(stage);
 
         BorderPane root = new BorderPane();
         root.setPadding(new Insets(18));
-        root.setPrefSize(820, 540);
+        root.setPrefSize(880, 580);
 
         ListView<ProviderProfile> profileListView = new ListView<>(
             FXCollections.observableArrayList(providerRegistry.getAllProfiles())
         );
-        profileListView.setPrefWidth(250);
+        profileListView.setPrefWidth(275);
         profileListView.getStyleClass().add("m3-nav-list");
 
         Button addFromPresetBtn = new Button("+ Yeni Beyin Profili");
@@ -66,7 +72,7 @@ public class ProfileDialog {
         deleteProfileBtn.getStyleClass().add("m3-btn-danger");
         deleteProfileBtn.setMaxWidth(Double.MAX_VALUE);
 
-        VBox leftPane = new VBox(10, new Label("Kayıtlı Beyin Profilleri"), profileListView, addFromPresetBtn, deleteProfileBtn);
+        VBox leftPane = new VBox(10, new Label("Kayıtlı Beyin Profilleri (42 Sağlayıcı)"), profileListView, addFromPresetBtn, deleteProfileBtn);
         VBox.setVgrow(profileListView, Priority.ALWAYS);
         leftPane.getStyleClass().add("m3-card");
         leftPane.setPadding(new Insets(12));
@@ -74,7 +80,9 @@ public class ProfileDialog {
         ComboBox<ProviderPreset> presetCombo = new ComboBox<>(FXCollections.observableArrayList(ProviderPreset.values()));
         TextField nameField = new TextField();
         TextField urlField = new TextField();
-        TextField modelField = new TextField();
+        ComboBox<String> modelField = new ComboBox<>();
+        modelField.setEditable(true);
+        modelField.setMaxWidth(Double.MAX_VALUE);
         TextField reflectionModelField = new TextField();
         Slider tempSlider = new Slider(0.0, 2.0, 0.7);
         tempSlider.setShowTickLabels(true);
@@ -86,6 +94,9 @@ public class ProfileDialog {
         TextField envVarField = new TextField();
         PasswordField secretKeyField = new PasswordField();
         secretKeyField.setPromptText("Oturum RAM veya AES-256-GCM Kasasına yazılacak anahtar (İsteğe bağlı)");
+
+        Label probeStatusLbl = new Label("Bağlantı ve aktif modeller henüz sorgulanmadı.");
+        probeStatusLbl.getStyleClass().add("m3-text-secondary");
 
         tempSlider.valueProperty().addListener((obs, oldV, newV) ->
             tempValueLbl.setText(String.format("%.2f", newV.doubleValue()))
@@ -132,17 +143,24 @@ public class ProfileDialog {
         securityNote.setWrapText(true);
         securityNote.getStyleClass().add("m3-text-muted");
 
+        Button probeBtn = new Button("⚡ Bağlantıyı Test Et & Aktif Modelleri Sorgula");
+        probeBtn.getStyleClass().add("m3-btn-tonal");
+        probeBtn.setMinWidth(Region.USE_PREF_SIZE);
+        MotionEngine.attachTactilePhysics(probeBtn);
+
         Button saveBtn = new Button("Profili ve Anahtarı Kaydet");
         saveBtn.getStyleClass().add("m3-btn-filled");
+        saveBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(saveBtn);
 
         Button closeBtn = new Button("Kapat");
-        HBox bottomBar = new HBox(10, new Region(), closeBtn, saveBtn);
-        HBox.setHgrow(bottomBar.getChildren().get(0), Priority.ALWAYS);
+        closeBtn.setMinWidth(Region.USE_PREF_SIZE);
+        HBox bottomBar = new HBox(10, probeBtn, new Region(), closeBtn, saveBtn);
+        HBox.setHgrow(bottomBar.getChildren().get(1), Priority.ALWAYS);
         bottomBar.setAlignment(Pos.CENTER_RIGHT);
 
-        VBox rightPane = new VBox(14, new Label("Beyin Yapılandırma Detayları"), grid, securityNote, new Region(), bottomBar);
-        VBox.setVgrow(rightPane.getChildren().get(3), Priority.ALWAYS);
+        VBox rightPane = new VBox(12, new Label("Beyin Yapılandırma Detayları"), grid, probeStatusLbl, securityNote, new Region(), bottomBar);
+        VBox.setVgrow(rightPane.getChildren().get(4), Priority.ALWAYS);
         rightPane.getStyleClass().add("m3-card-elevated");
         rightPane.setPadding(new Insets(16));
         BorderPane.setMargin(rightPane, new Insets(0, 0, 0, 14));
@@ -154,13 +172,15 @@ public class ProfileDialog {
             presetCombo.setValue(selected.getPreset());
             nameField.setText(selected.getDisplayName());
             urlField.setText(selected.getBaseUrl());
-            modelField.setText(selected.getDefaultModel());
+            modelField.setItems(FXCollections.observableArrayList(selected.getCachedModels()));
+            modelField.setValue(selected.getDefaultModel());
             reflectionModelField.setText(selected.getReflectionModel());
             tempSlider.setValue(selected.getTemperature());
             maxTokensField.setText(String.valueOf(selected.getMaxTokens()));
             keySourceCombo.setValue(selected.getKeySourceType());
             envVarField.setText(selected.getEnvVarName());
             secretKeyField.clear();
+            probeStatusLbl.setText(selected.getCachedModels().size() + " model önbellekte hazır.");
         });
 
         presetCombo.setOnAction(e -> {
@@ -168,14 +188,15 @@ public class ProfileDialog {
             if (p != null && profileListView.getSelectionModel().getSelectedItem() == null) {
                 nameField.setText(p.getDisplayName());
                 urlField.setText(p.getDefaultBaseUrl());
-                modelField.setText(p.getDefaultModel());
+                modelField.setItems(FXCollections.observableArrayList(p.getSuggestedModels()));
+                modelField.setValue(p.getDefaultModel());
                 keySourceCombo.setValue(p.getDefaultKeySource());
                 envVarField.setText(p.getDefaultEnvVar());
             }
         });
 
         addFromPresetBtn.setOnAction(e -> {
-            ProviderProfile created = ProviderProfile.fromPreset(null, ProviderPreset.LM_STUDIO);
+            ProviderProfile created = ProviderProfile.fromPreset(null, ProviderPreset.CUSTOM_ENDPOINT);
             created.setDisplayName("Özel Beyin Profili");
             providerRegistry.saveProfile(created);
             profileListView.setItems(FXCollections.observableArrayList(providerRegistry.getAllProfiles()));
@@ -187,7 +208,7 @@ public class ProfileDialog {
             ProviderProfile sel = profileListView.getSelectionModel().getSelectedItem();
             if (sel != null) {
                 if (!providerRegistry.deleteProfile(sel.getId())) {
-                    new Alert(Alert.AlertType.WARNING, "Varsayılan Offline Mock profili silinemez.").showAndWait();
+                    new Alert(Alert.AlertType.WARNING, "Sistemde en az bir sağlayıcı profili bulunmalıdır.").showAndWait();
                     return;
                 }
                 profileListView.setItems(FXCollections.observableArrayList(providerRegistry.getAllProfiles()));
@@ -198,44 +219,93 @@ public class ProfileDialog {
             }
         });
 
-        saveBtn.setOnAction(e -> {
+        Runnable persistCurrentForm = () -> {
             ProviderProfile target = profileListView.getSelectionModel().getSelectedItem();
             if (target == null) {
                 target = new ProviderProfile();
             }
-            try {
-                ProviderPreset chosenPreset = presetCombo.getValue() != null ? presetCombo.getValue() : ProviderPreset.LM_STUDIO;
-                target.setPreset(chosenPreset);
-                target.setProtocol(chosenPreset.getProtocol());
-                target.setLocalEndpoint(chosenPreset.isLocalEndpoint());
-                target.setDisplayName(nameField.getText());
-                target.setBaseUrl(urlField.getText());
-                target.setDefaultModel(modelField.getText());
-                target.setReflectionModel(reflectionModelField.getText());
-                target.setTemperature(tempSlider.getValue());
-                target.setMaxTokens(Integer.parseInt(maxTokensField.getText().trim()));
-                target.setKeySourceType(keySourceCombo.getValue());
-                target.setEnvVarName(envVarField.getText());
+            ProviderPreset chosenPreset = presetCombo.getValue() != null ? presetCombo.getValue() : ProviderPreset.OPENROUTER;
+            target.setPreset(chosenPreset);
+            target.setProtocol(chosenPreset.getProtocol());
+            target.setLocalEndpoint(chosenPreset.isLocalEndpoint());
+            target.setDisplayName(nameField.getText());
+            target.setBaseUrl(urlField.getText());
+            String mdl = modelField.getEditor().getText() != null && !modelField.getEditor().getText().isBlank()
+                ? modelField.getEditor().getText().trim()
+                : modelField.getValue();
+            target.setDefaultModel(mdl);
+            target.setReflectionModel(reflectionModelField.getText());
+            target.setTemperature(tempSlider.getValue());
+            target.setMaxTokens(Integer.parseInt(maxTokensField.getText().trim()));
+            target.setKeySourceType(keySourceCombo.getValue());
+            target.setEnvVarName(envVarField.getText());
 
-                String enteredSecret = secretKeyField.getText();
-                if (enteredSecret != null && !enteredSecret.isBlank()) {
-                    if (target.getKeySourceType() == KeySourceType.ENCRYPTED_VAULT) {
-                        keyVaultService.putVaultKey(target.getId(), enteredSecret);
-                    } else {
-                        target.setKeySourceType(KeySourceType.SESSION_MEMORY);
-                        keyVaultService.putSessionKey(target.getId(), enteredSecret);
+            String enteredSecret = secretKeyField.getText();
+            if (enteredSecret != null && !enteredSecret.isBlank()) {
+                if (target.getKeySourceType() == KeySourceType.ENCRYPTED_VAULT) {
+                    try {
+                        keyVaultService.putVaultKey(target.getId(), enteredSecret.trim());
+                    } catch (StorageException se) {
+                        throw new IllegalArgumentException(se.getMessage(), se);
                     }
+                } else {
+                    target.setKeySourceType(KeySourceType.SESSION_MEMORY);
+                    keyVaultService.putSessionKey(target.getId(), enteredSecret.trim());
                 }
+                secretKeyField.clear();
+            }
 
-                providerRegistry.saveProfile(target);
-                profileListView.setItems(FXCollections.observableArrayList(providerRegistry.getAllProfiles()));
-                profileListView.getSelectionModel().select(target);
-                onProfilesUpdated.run();
+            providerRegistry.saveProfile(target);
+            profileListView.setItems(FXCollections.observableArrayList(providerRegistry.getAllProfiles()));
+            profileListView.getSelectionModel().select(target);
+            onProfilesUpdated.run();
+        };
+
+        saveBtn.setOnAction(e -> {
+            try {
+                persistCurrentForm.run();
+                probeStatusLbl.setText("✓ Profil ve anahtar kaydedildi.");
             } catch (NumberFormatException nfe) {
                 new Alert(Alert.AlertType.ERROR, "Maksimum token alanı geçerli bir tam sayı olmalıdır.").showAndWait();
-            } catch (IllegalArgumentException | StorageException ex) {
+            } catch (IllegalArgumentException ex) {
                 new Alert(Alert.AlertType.ERROR, ex.getMessage()).showAndWait();
             }
+        });
+
+        probeBtn.setOnAction(e -> {
+            try {
+                persistCurrentForm.run();
+            } catch (Exception ex) {
+                new Alert(Alert.AlertType.ERROR, ex.getMessage()).showAndWait();
+                return;
+            }
+            ProviderProfile target = profileListView.getSelectionModel().getSelectedItem();
+            if (target == null) {
+                return;
+            }
+            probeBtn.setDisable(true);
+            probeStatusLbl.setText("⏳ Sunucu sorgulanıyor: " + target.getBaseUrl() + " ...");
+            LLMProvider provider = providerRegistry.getProvider(target.getId());
+            CompletableFuture.supplyAsync(provider::probeModelsAndHealth)
+                .thenAccept(result -> Platform.runLater(() -> {
+                    probeBtn.setDisable(false);
+                    if (result.reachable()) {
+                        target.setLastLatencyMs(result.latencyMs());
+                        if (!result.models().isEmpty()) {
+                            target.setCachedModels(result.models());
+                            modelField.setItems(FXCollections.observableArrayList(result.models()));
+                            if (modelField.getValue() == null || modelField.getValue().isBlank()) {
+                                modelField.setValue(result.models().get(0));
+                                target.setDefaultModel(result.models().get(0));
+                            }
+                        }
+                        providerRegistry.saveProfile(target);
+                        onProfilesUpdated.run();
+                        probeStatusLbl.setText("● " + result.statusSummary());
+                    } else {
+                        probeStatusLbl.setText("✕ " + result.statusSummary());
+                    }
+                }));
         });
 
         closeBtn.setOnAction(e -> stage.close());

@@ -7,10 +7,12 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
@@ -27,6 +29,7 @@ public class SidebarPane extends VBox {
         Consumer<Conversation> onSelectConversation,
         Runnable onRenameSelected,
         Runnable onDeleteSelected,
+        Runnable onOpenSettings,
         Runnable onOpenProfiles,
         Runnable onOpenPersonas,
         Runnable onExportPersonaCapsule,
@@ -34,12 +37,13 @@ public class SidebarPane extends VBox {
     ) {
         super(10);
         getStyleClass().add("m3-sidebar");
-        setPrefWidth(265);
-        setMinWidth(235);
+        setPrefWidth(275);
+        setMinWidth(250);
 
         Button newChatBtn = new Button("+ Yeni Sohbet Başlat");
         newChatBtn.getStyleClass().add("m3-btn-filled");
         newChatBtn.setMaxWidth(Double.MAX_VALUE);
+        newChatBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(newChatBtn);
         newChatBtn.setOnAction(e -> onNewChat.run());
 
@@ -50,6 +54,18 @@ public class SidebarPane extends VBox {
         convHeader.getStyleClass().add("m3-section-header");
 
         conversationListView.getStyleClass().add("m3-nav-list");
+        conversationListView.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(Conversation item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    setText(item.getTitle());
+                }
+            }
+        });
         VBox.setVgrow(conversationListView, Priority.ALWAYS);
         conversationListView.getSelectionModel().selectedItemProperty().addListener((obs, oldC, selected) -> {
             if (selected != null) {
@@ -59,11 +75,13 @@ public class SidebarPane extends VBox {
 
         Button renameBtn = new Button("Yeniden Adlandır");
         renameBtn.setMaxWidth(Double.MAX_VALUE);
+        renameBtn.setMinWidth(Region.USE_PREF_SIZE);
         HBox.setHgrow(renameBtn, Priority.ALWAYS);
         renameBtn.setOnAction(e -> onRenameSelected.run());
 
         Button deleteBtn = new Button("Sil");
         deleteBtn.getStyleClass().add("m3-btn-danger");
+        deleteBtn.setMinWidth(Region.USE_PREF_SIZE);
         deleteBtn.setOnAction(e -> onDeleteSelected.run());
 
         HBox convActions = new HBox(8, renameBtn, deleteBtn);
@@ -73,25 +91,36 @@ public class SidebarPane extends VBox {
         mgmtHeader.getStyleClass().add("m3-section-header");
         mgmtHeader.setPadding(new Insets(6, 0, 0, 0));
 
+        Button settingsBtn = new Button("⚙ Ayarlar & 42 Sağlayıcı Merkezi");
+        settingsBtn.getStyleClass().add("m3-btn-tonal");
+        settingsBtn.setMaxWidth(Double.MAX_VALUE);
+        settingsBtn.setMinWidth(Region.USE_PREF_SIZE);
+        MotionEngine.attachTactilePhysics(settingsBtn);
+        settingsBtn.setOnAction(e -> onOpenSettings.run());
+
         Button profilesBtn = new Button("Beyin Profilleri & Kasa");
         profilesBtn.getStyleClass().add("m3-btn-tonal");
         profilesBtn.setMaxWidth(Double.MAX_VALUE);
+        profilesBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(profilesBtn);
         profilesBtn.setOnAction(e -> onOpenProfiles.run());
 
         Button personasBtn = new Button("Persona Varlıkları");
         personasBtn.getStyleClass().add("m3-btn-tonal");
         personasBtn.setMaxWidth(Double.MAX_VALUE);
+        personasBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(personasBtn);
         personasBtn.setOnAction(e -> onOpenPersonas.run());
 
         Button exportAegisBtn = new Button(".aegis Dışa Aktar");
         exportAegisBtn.setMaxWidth(Double.MAX_VALUE);
+        exportAegisBtn.setMinWidth(Region.USE_PREF_SIZE);
         HBox.setHgrow(exportAegisBtn, Priority.ALWAYS);
         exportAegisBtn.setOnAction(e -> onExportPersonaCapsule.run());
 
         Button importAegisBtn = new Button(".aegis İçe Al");
         importAegisBtn.setMaxWidth(Double.MAX_VALUE);
+        importAegisBtn.setMinWidth(Region.USE_PREF_SIZE);
         HBox.setHgrow(importAegisBtn, Priority.ALWAYS);
         importAegisBtn.setOnAction(e -> onImportPersonaCapsule.run());
 
@@ -104,6 +133,7 @@ public class SidebarPane extends VBox {
             conversationListView,
             convActions,
             mgmtHeader,
+            settingsBtn,
             profilesBtn,
             personasBtn,
             capsuleRow

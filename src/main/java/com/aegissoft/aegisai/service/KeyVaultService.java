@@ -121,42 +121,78 @@ public class KeyVaultService {
         flushEncryptedVault();
     }
 
+    public boolean hasConfiguredKey(ProviderProfile profile) {
+        if (profile == null) {
+            return false;
+        }
+        if (profile.getKeySourceType() == KeySourceType.NONE) {
+            return true;
+        }
+        return resolveKey(profile).isPresent();
+    }
+
     public Optional<String> resolveKey(ProviderProfile profile) {
         if (profile == null) {
             return Optional.empty();
         }
         KeySourceType source = profile.getKeySourceType();
-        return switch (source) {
+        if (source == KeySourceType.NONE) {
+            return Optional.empty();
+        }
+
+        Optional<String> primary = switch (source) {
             case NONE -> Optional.empty();
-            case ENV_VAR -> {
-                String envName = profile.getEnvVarName();
-                if (envName == null || envName.isBlank()) {
-                    yield Optional.empty();
-                }
-                String sysEnv = System.getenv(envName);
-                if (sysEnv != null && !sysEnv.isBlank()) {
-                    yield Optional.of(sysEnv.trim());
-                }
-                String propVal = System.getProperty(envName);
-                if (propVal != null && !propVal.isBlank()) {
-                    yield Optional.of(propVal.trim());
-                }
-                String dotEnvVal = dotEnvCache.get(envName);
-                yield (dotEnvVal != null && !dotEnvVal.isBlank()) ? Optional.of(dotEnvVal.trim()) : Optional.empty();
-            }
+            case ENV_VAR -> resolveFromEnvOrDotEnv(profile.getEnvVarName());
             case SESSION_MEMORY -> Optional.ofNullable(sessionKeys.get(profile.getId()))
                 .filter(s -> !s.isBlank());
-            case ENCRYPTED_VAULT -> {
-                if (unlockedVaultKeys.isEmpty() && Files.exists(appPaths.getVaultFile())) {
-                    try {
-                        loadFromEncryptedVault();
-                    } catch (StorageException ignored) {
-                    }
-                }
-                yield Optional.ofNullable(unlockedVaultKeys.get(profile.getId()))
-                    .filter(s -> !s.isBlank());
-            }
+            case ENCRYPTED_VAULT -> resolveFromVault(profile.getId());
         };
+        if (primary.isPresent()) {
+            return primary;
+        }
+
+        Optional<String> sessionFallback = Optional.ofNullable(sessionKeys.get(profile.getId()))
+            .filter(s -> !s.isBlank());
+        if (sessionFallback.isPresent()) {
+            return sessionFallback;
+        }
+
+        Optional<String> vaultFallback = resolveFromVault(profile.getId());
+        if (vaultFallback.isPresent()) {
+            return vaultFallback;
+        }
+
+        return resolveFromEnvOrDotEnv(profile.getEnvVarName());
+    }
+
+    private Optional<String> resolveFromVault(String profileId) {
+        if (profileId == null || profileId.isBlank()) {
+            return Optional.empty();
+        }
+        if (unlockedVaultKeys.isEmpty() && Files.exists(appPaths.getVaultFile())) {
+            try {
+                loadFromEncryptedVault();
+            } catch (StorageException ignored) {
+            }
+        }
+        return Optional.ofNullable(unlockedVaultKeys.get(profileId))
+            .filter(s -> !s.isBlank());
+    }
+
+    private Optional<String> resolveFromEnvOrDotEnv(String envName) {
+        if (envName == null || envName.isBlank()) {
+            return Optional.empty();
+        }
+        String sysEnv = System.getenv(envName);
+        if (sysEnv != null && !sysEnv.isBlank()) {
+            return Optional.of(sysEnv.trim());
+        }
+        String propVal = System.getProperty(envName);
+        if (propVal != null && !propVal.isBlank()) {
+            return Optional.of(propVal.trim());
+        }
+        String dotEnvVal = dotEnvCache.get(envName);
+        return (dotEnvVal != null && !dotEnvVal.isBlank()) ? Optional.of(dotEnvVal.trim()) : Optional.empty();
     }
 
     public static String maskSecret(String secret) {

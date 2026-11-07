@@ -4,6 +4,8 @@ import com.aegissoft.aegisai.exception.ConnectionException;
 import com.aegissoft.aegisai.exception.ProviderException;
 import com.aegissoft.aegisai.model.ChatMessage;
 import com.aegissoft.aegisai.model.ChatRequest;
+import com.aegissoft.aegisai.model.ProviderPreset;
+import com.aegissoft.aegisai.model.ProviderProbeResult;
 import com.aegissoft.aegisai.model.ProviderProfile;
 import com.aegissoft.aegisai.service.KeyVaultService;
 import com.google.gson.Gson;
@@ -19,9 +21,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public class OpenAiCompatibleProvider extends AbstractHttpProvider {
     private final Gson gson = new Gson();
@@ -42,9 +47,20 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
     @Override
     protected Map<String, String> buildHeaders(Optional<String> apiKey) {
         Map<String, String> headers = new LinkedHashMap<>();
-        apiKey.ifPresent(key -> headers.put("Authorization", "Bearer " + key));
-        headers.put("HTTP-Referer", "https://aegissoft.com.tr");
-        headers.put("X-Title", "aegisAI Studio");
+        apiKey.ifPresent(k -> {
+            if (!k.isBlank()) {
+                headers.put("Authorization", "Bearer " + k.trim());
+            }
+        });
+        if (profile.getBaseUrl().contains("openrouter.ai")) {
+            headers.put("HTTP-Referer", "https://aegissoft.com.tr");
+            headers.put("X-Title", "aegisAI Studio");
+        }
+        for (Map.Entry<String, String> custom : profile.getCustomHeaders().entrySet()) {
+            if (custom.getKey() != null && !custom.getKey().isBlank() && custom.getValue() != null) {
+                headers.put(custom.getKey().trim(), custom.getValue().trim());
+            }
+        }
         return headers;
     }
 
@@ -132,36 +148,47 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
 
     @Override
     public List<String> listModels() throws ProviderException {
+        long startNs = System.nanoTime();
         try {
             String base = profile.getBaseUrl();
             URI uri = URI.create(base.endsWith("/models") ? base : base + "/models");
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(uri)
-                .timeout(Duration.ofSeconds(6))
+                .timeout(Duration.ofSeconds(12))
+                .header("Accept", "application/json")
                 .GET();
-            keyVaultService.resolveKey(profile)
-                .ifPresent(k -> builder.header("Authorization", "Bearer " + k));
+
+            Map<String, String> headers = buildHeaders(keyVaultService.resolveKey(profile));
+            for (Map.Entry<String, String> h : headers.entrySet()) {
+                builder.header(h.getKey(), h.getValue());
+            }
 
             HttpResponse<String> response = httpClient.send(
                 builder.build(),
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );
-            if (response.statusCode() != 200) {
+            long latencyMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            profile.setLastLatencyMs(latencyMs);
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                if (profile.getPreset() == ProviderPreset.GOOGLE_GEMINI) {
+                    Optional<List<String>> geminiModels = tryGoogleGeminiNativeModelList();
+                    if (geminiModels.isPresent() && !geminiModels.get().isEmpty()) {
+                        profile.setCachedModels(geminiModels.get());
+                        return geminiModels.get();
+                    }
+                }
                 throw mapHttpStatusToException(response.statusCode(), response.body());
             }
 
-            List<String> models = new ArrayList<>();
-            JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
-            if (root.has("data") && root.get("data").isJsonArray()) {
-                for (JsonElement el : root.getAsJsonArray("data")) {
-                    if (el.isJsonObject() && el.getAsJsonObject().has("id")) {
-                        models.add(el.getAsJsonObject().get("id").getAsString());
-                    }
+            List<String> models = parseModelListPayload(response.body());
+            if (models.isEmpty()) {
+                models = new ArrayList<>(profile.getPreset().getSuggestedModels());
+                if (models.isEmpty()) {
+                    models.add(profile.getDefaultModel());
                 }
             }
-            if (models.isEmpty()) {
-                models.add(profile.getDefaultModel());
-            }
+            profile.setCachedModels(models);
             return models;
         } catch (ProviderException pe) {
             throw pe;
@@ -171,10 +198,138 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
     }
 
     @Override
-    public boolean testConnection() {
+    public ProviderProbeResult probeModelsAndHealth() {
+        long startNs = System.nanoTime();
         try {
             List<String> models = listModels();
-            return !models.isEmpty();
+            long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            profile.setLastLatencyMs(elapsedMs);
+            return new ProviderProbeResult(
+                true,
+                200,
+                elapsedMs,
+                models,
+                "Aktif bağlantı doğrulandı (" + models.size() + " model sorgulandı, " + elapsedMs + " ms)"
+            );
+        } catch (ProviderException pe) {
+            long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            return new ProviderProbeResult(
+                false,
+                pe.getHttpStatus(),
+                elapsedMs,
+                List.of(),
+                pe.getMessage()
+            );
+        } catch (Exception e) {
+            long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            return new ProviderProbeResult(
+                false,
+                0,
+                elapsedMs,
+                List.of(),
+                e.getMessage() != null ? e.getMessage() : "Bağlantı kurulamadı"
+            );
+        }
+    }
+
+    private Optional<List<String>> tryGoogleGeminiNativeModelList() {
+        Optional<String> keyOpt = keyVaultService.resolveKey(profile);
+        if (keyOpt.isEmpty() || keyOpt.get().isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            String url = "https://generativelanguage.googleapis.com/v1beta/models?key=" + keyOpt.get().trim();
+            HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(12))
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                List<String> models = parseModelListPayload(resp.body());
+                return Optional.of(models);
+            }
+        } catch (Exception ignored) {
+        }
+        return Optional.empty();
+    }
+
+    private List<String> parseModelListPayload(String rawBody) {
+        Set<String> models = new LinkedHashSet<>();
+        if (rawBody == null || rawBody.isBlank()) {
+            return List.of();
+        }
+        JsonElement rootEl = JsonParser.parseString(rawBody);
+        if (rootEl.isJsonObject()) {
+            JsonObject root = rootEl.getAsJsonObject();
+            if (root.has("data") && root.get("data").isJsonArray()) {
+                extractModelIdsFromArray(root.getAsJsonArray("data"), models);
+            } else if (root.has("models") && root.get("models").isJsonArray()) {
+                extractModelIdsFromArray(root.getAsJsonArray("models"), models);
+            } else if (root.has("result") && root.get("result").isJsonArray()) {
+                extractModelIdsFromArray(root.getAsJsonArray("result"), models);
+            }
+        } else if (rootEl.isJsonArray()) {
+            extractModelIdsFromArray(rootEl.getAsJsonArray(), models);
+        }
+        return new ArrayList<>(models);
+    }
+
+    private void extractModelIdsFromArray(JsonArray arr, Set<String> target) {
+        for (JsonElement el : arr) {
+            if (el.isJsonPrimitive()) {
+                String val = el.getAsString().trim();
+                if (isChatCapableModelId(val)) {
+                    target.add(stripModelsPrefix(val));
+                }
+            } else if (el.isJsonObject()) {
+                JsonObject obj = el.getAsJsonObject();
+                String id = null;
+                if (obj.has("id") && !obj.get("id").isJsonNull()) {
+                    id = obj.get("id").getAsString();
+                } else if (obj.has("name") && !obj.get("name").isJsonNull()) {
+                    id = obj.get("name").getAsString();
+                } else if (obj.has("model") && !obj.get("model").isJsonNull()) {
+                    id = obj.get("model").getAsString();
+                }
+                if (id != null && !id.isBlank()) {
+                    String cleaned = stripModelsPrefix(id.trim());
+                    if (isChatCapableModelId(cleaned)) {
+                        target.add(cleaned);
+                    }
+                }
+            }
+        }
+    }
+
+    private static String stripModelsPrefix(String modelId) {
+        if (modelId.startsWith("models/")) {
+            return modelId.substring("models/".length());
+        }
+        return modelId;
+    }
+
+    private static boolean isChatCapableModelId(String modelId) {
+        if (modelId == null || modelId.isBlank()) {
+            return false;
+        }
+        String lower = modelId.toLowerCase(Locale.ROOT);
+        return !lower.contains("embedding")
+            && !lower.contains("text-embedding")
+            && !lower.contains("tts-")
+            && !lower.contains("whisper")
+            && !lower.contains("dall-e")
+            && !lower.contains("moderation")
+            && !lower.contains("rerank")
+            && !lower.contains("babbage")
+            && !lower.contains("davinci-002");
+    }
+
+    @Override
+    public boolean testConnection() {
+        try {
+            return !listModels().isEmpty();
         } catch (Exception e) {
             return false;
         }

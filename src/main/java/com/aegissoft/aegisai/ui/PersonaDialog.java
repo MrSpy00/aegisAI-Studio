@@ -47,6 +47,7 @@ public class PersonaDialog {
         stage.initOwner(owner);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setTitle("Kalıcı Persona Varlıkları Yönetimi (Kişi Kalır, Model Değişir)");
+        KrakenLogoView.applyStageIcons(stage);
 
         BorderPane root = new BorderPane();
         root.setPadding(new Insets(18));
@@ -92,9 +93,11 @@ public class PersonaDialog {
 
         Button saveBtn = new Button("Persona Varlığını Kaydet");
         saveBtn.getStyleClass().add("m3-btn-filled");
+        saveBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(saveBtn);
 
         Button closeBtn = new Button("Kapat");
+        closeBtn.setMinWidth(Region.USE_PREF_SIZE);
         HBox actionRow = new HBox(10, new Region(), closeBtn, saveBtn);
         HBox.setHgrow(actionRow.getChildren().get(0), Priority.ALWAYS);
         actionRow.setAlignment(Pos.CENTER_RIGHT);

@@ -1,23 +1,35 @@
 package com.aegissoft.aegisai.provider;
 
+import com.aegissoft.aegisai.exception.AuthException;
+import com.aegissoft.aegisai.exception.ConnectionException;
 import com.aegissoft.aegisai.exception.ProviderException;
 import com.aegissoft.aegisai.model.ChatMessage;
 import com.aegissoft.aegisai.model.ChatRequest;
+import com.aegissoft.aegisai.model.ProviderProbeResult;
 import com.aegissoft.aegisai.model.ProviderProfile;
 import com.aegissoft.aegisai.model.Role;
 import com.aegissoft.aegisai.service.KeyVaultService;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public class AnthropicProvider extends AbstractHttpProvider {
+    private static final String ANTHROPIC_VERSION = "2023-06-01";
     private final Gson gson = new Gson();
 
     public AnthropicProvider(ProviderProfile profile, KeyVaultService keyVaultService) {
@@ -27,8 +39,11 @@ public class AnthropicProvider extends AbstractHttpProvider {
     @Override
     protected URI buildChatEndpointUri() {
         String base = profile.getBaseUrl();
-        if (base.endsWith("/v1/messages")) {
+        if (base.endsWith("/v1/messages") || base.endsWith("/messages")) {
             return URI.create(base);
+        }
+        if (base.endsWith("/v1")) {
+            return URI.create(base + "/messages");
         }
         return URI.create(base + "/v1/messages");
     }
@@ -36,8 +51,17 @@ public class AnthropicProvider extends AbstractHttpProvider {
     @Override
     protected Map<String, String> buildHeaders(Optional<String> apiKey) {
         Map<String, String> headers = new LinkedHashMap<>();
-        apiKey.ifPresent(k -> headers.put("x-api-key", k));
-        headers.put("anthropic-version", "2023-06-01");
+        apiKey.ifPresent(k -> {
+            if (!k.isBlank()) {
+                headers.put("x-api-key", k.trim());
+            }
+        });
+        headers.put("anthropic-version", ANTHROPIC_VERSION);
+        for (Map.Entry<String, String> custom : profile.getCustomHeaders().entrySet()) {
+            if (custom.getKey() != null && !custom.getKey().isBlank() && custom.getValue() != null) {
+                headers.put(custom.getKey().trim(), custom.getValue().trim());
+            }
+        }
         return headers;
     }
 
@@ -103,16 +127,96 @@ public class AnthropicProvider extends AbstractHttpProvider {
 
     @Override
     public List<String> listModels() throws ProviderException {
-        return List.of(
-            "claude-3-7-sonnet-latest",
-            "claude-3-5-sonnet-latest",
-            "claude-3-5-haiku-latest",
-            "claude-3-opus-latest"
-        );
+        Optional<String> apiKey = keyVaultService.resolveKey(profile);
+        if (apiKey.isEmpty() || apiKey.get().isBlank()) {
+            throw new AuthException(profile.getId(), 401, "Anthropic API anahtarı tanımlı değil (ANTHROPIC_API_KEY veya Kasa)");
+        }
+        long startNs = System.nanoTime();
+        try {
+            String base = profile.getBaseUrl();
+            String endpoint = base.endsWith("/v1") ? base + "/models" : (base.endsWith("/models") ? base : base + "/v1/models");
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                .uri(URI.create(endpoint))
+                .timeout(Duration.ofSeconds(12))
+                .header("Accept", "application/json")
+                .GET();
+            for (Map.Entry<String, String> h : buildHeaders(apiKey).entrySet()) {
+                reqBuilder.header(h.getKey(), h.getValue());
+            }
+
+            HttpResponse<String> response = httpClient.send(
+                reqBuilder.build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
+            );
+            long latencyMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            profile.setLastLatencyMs(latencyMs);
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                throw mapHttpStatusToException(response.statusCode(), response.body());
+            }
+
+            Set<String> models = new LinkedHashSet<>();
+            JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
+            if (root.has("data") && root.get("data").isJsonArray()) {
+                for (JsonElement el : root.getAsJsonArray("data")) {
+                    if (el.isJsonObject() && el.getAsJsonObject().has("id")) {
+                        models.add(el.getAsJsonObject().get("id").getAsString());
+                    }
+                }
+            }
+            List<String> modelList = models.isEmpty()
+                ? new ArrayList<>(profile.getPreset().getSuggestedModels())
+                : new ArrayList<>(models);
+            profile.setCachedModels(modelList);
+            return modelList;
+        } catch (ProviderException pe) {
+            throw pe;
+        } catch (Exception e) {
+            throw new ConnectionException(profile.getId(), "Anthropic model listesi alınamadı: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public ProviderProbeResult probeModelsAndHealth() {
+        long startNs = System.nanoTime();
+        try {
+            List<String> models = listModels();
+            long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            profile.setLastLatencyMs(elapsedMs);
+            return new ProviderProbeResult(
+                true,
+                200,
+                elapsedMs,
+                models,
+                "Anthropic API aktif (" + models.size() + " model, " + elapsedMs + " ms)"
+            );
+        } catch (ProviderException pe) {
+            long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            return new ProviderProbeResult(
+                false,
+                pe.getHttpStatus(),
+                elapsedMs,
+                List.of(),
+                pe.getMessage()
+            );
+        } catch (Exception e) {
+            long elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+            return new ProviderProbeResult(
+                false,
+                0,
+                elapsedMs,
+                List.of(),
+                e.getMessage() != null ? e.getMessage() : "Bağlantı kurulamadı"
+            );
+        }
     }
 
     @Override
     public boolean testConnection() {
-        return keyVaultService.resolveKey(profile).isPresent();
+        try {
+            return !listModels().isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

@@ -19,7 +19,6 @@ public final class ProviderFactory {
             case OPENAI_COMPATIBLE -> new OpenAiCompatibleProvider(profile, keyVaultService);
             case OLLAMA_NATIVE -> new OllamaProvider(profile, keyVaultService);
             case ANTHROPIC_NATIVE -> new AnthropicProvider(profile, keyVaultService);
-            case MOCK_OFFLINE -> new MockProvider(profile);
         };
     }
 }

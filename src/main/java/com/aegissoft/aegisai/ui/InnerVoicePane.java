@@ -7,25 +7,23 @@ import com.aegissoft.aegisai.model.Mood;
 import com.aegissoft.aegisai.model.Opinion;
 import com.aegissoft.aegisai.model.Persona;
 import com.aegissoft.aegisai.model.PersonaSnapshot;
-import com.aegissoft.aegisai.model.ReflectionRecord;
 import com.aegissoft.aegisai.persona.PersonaPromptBuilder;
 import com.aegissoft.aegisai.service.StatsService;
 import com.aegissoft.aegisai.storage.JsonPersonaRepository;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
@@ -81,8 +79,8 @@ public class InnerVoicePane extends BorderPane {
         this.onTriggerReflection = onTriggerReflection;
 
         getStyleClass().add("m3-drawer");
-        setPrefWidth(365);
-        setMinWidth(320);
+        setPrefWidth(375);
+        setMinWidth(335);
 
         buildLayout();
     }
@@ -145,6 +143,7 @@ public class InnerVoicePane extends BorderPane {
         moodGrid.add(curiosityValLbl, 2, 3);
 
         Button relaxMoodBtn = new Button("Dengele");
+        relaxMoodBtn.setMinWidth(Region.USE_PREF_SIZE);
         relaxMoodBtn.setOnAction(e -> {
             if (activePersona != null) {
                 activePersona.getMood().relaxTowardNeutral();
@@ -155,6 +154,7 @@ public class InnerVoicePane extends BorderPane {
 
         Button reflectNowBtn = new Button("Şimdi Yansıt (Reflect)");
         reflectNowBtn.getStyleClass().add("m3-btn-tonal");
+        reflectNowBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(reflectNowBtn);
         reflectNowBtn.setOnAction(e -> onTriggerReflection.run());
 
@@ -167,14 +167,35 @@ public class InnerVoicePane extends BorderPane {
         Label opTitle = new Label("EVRİLEN GÖRÜŞLER (OPINIONS)");
         opTitle.getStyleClass().add("m3-section-header");
 
-        opinionListView.setPrefHeight(115);
+        opinionListView.setPrefHeight(130);
         opinionListView.getStyleClass().add("m3-nav-list");
+        opinionListView.setCellFactory(lv -> new ListCell<>() {
+            private final Label label = new Label();
+            {
+                label.setWrapText(true);
+                label.prefWidthProperty().bind(lv.widthProperty().subtract(28));
+            }
+            @Override
+            protected void updateItem(Opinion item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    label.setText(item.toString());
+                    setText(null);
+                    setGraphic(label);
+                }
+            }
+        });
 
         Button addOpinionBtn = new Button("+ Görüş Ekle");
+        addOpinionBtn.setMinWidth(Region.USE_PREF_SIZE);
         addOpinionBtn.setOnAction(e -> promptAddOpinion());
 
         Button removeOpinionBtn = new Button("Sil");
         removeOpinionBtn.getStyleClass().add("m3-btn-danger");
+        removeOpinionBtn.setMinWidth(Region.USE_PREF_SIZE);
         removeOpinionBtn.setOnAction(e -> {
             Opinion sel = opinionListView.getSelectionModel().getSelectedItem();
             if (sel != null && activePersona != null) {
@@ -203,17 +224,39 @@ public class InnerVoicePane extends BorderPane {
         memoryFilterCombo.setMaxWidth(Double.MAX_VALUE);
         memoryFilterCombo.setOnAction(e -> refreshMemoriesList());
 
-        memoryListView.setPrefHeight(165);
+        memoryListView.setPrefHeight(175);
         memoryListView.getStyleClass().add("m3-nav-list");
+        memoryListView.setCellFactory(lv -> new ListCell<>() {
+            private final Label label = new Label();
+            {
+                label.setWrapText(true);
+                label.prefWidthProperty().bind(lv.widthProperty().subtract(28));
+            }
+            @Override
+            protected void updateItem(MemoryEntry item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    label.setText(item.toString());
+                    setText(null);
+                    setGraphic(label);
+                }
+            }
+        });
 
         Button addMemBtn = new Button("+ Anı");
         addMemBtn.getStyleClass().add("m3-btn-tonal");
+        addMemBtn.setMinWidth(Region.USE_PREF_SIZE);
         addMemBtn.setOnAction(e -> promptAddMemory());
 
         Button editMemBtn = new Button("Düzenle");
+        editMemBtn.setMinWidth(Region.USE_PREF_SIZE);
         editMemBtn.setOnAction(e -> promptEditMemory());
 
         Button pinMemBtn = new Button("Sabitle");
+        pinMemBtn.setMinWidth(Region.USE_PREF_SIZE);
         pinMemBtn.setOnAction(e -> {
             MemoryEntry sel = memoryListView.getSelectionModel().getSelectedItem();
             if (sel != null && activePersona != null) {
@@ -225,6 +268,7 @@ public class InnerVoicePane extends BorderPane {
 
         Button delMemBtn = new Button("Sil");
         delMemBtn.getStyleClass().add("m3-btn-danger");
+        delMemBtn.setMinWidth(Region.USE_PREF_SIZE);
         delMemBtn.setOnAction(e -> {
             MemoryEntry sel = memoryListView.getSelectionModel().getSelectedItem();
             if (sel != null && activePersona != null) {
@@ -236,6 +280,7 @@ public class InnerVoicePane extends BorderPane {
         HBox memBtnRow1 = new HBox(6, addMemBtn, editMemBtn, pinMemBtn, delMemBtn);
 
         Button clearMemBtn = new Button("Hafızayı Temizle");
+        clearMemBtn.setMinWidth(Region.USE_PREF_SIZE);
         clearMemBtn.setOnAction(e -> {
             if (activePersona != null) {
                 memoryStore.clearAll(activePersona.getId());
@@ -243,7 +288,8 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        Button resetPersonaBtn = new Button("Personayı Fabrika Ayarına Sıfırla");
+        Button resetPersonaBtn = new Button("Fabrika Ayarına Sıfırla");
+        resetPersonaBtn.setMinWidth(Region.USE_PREF_SIZE);
         resetPersonaBtn.setOnAction(e -> {
             if (activePersona != null) {
                 Persona reset = personaRepository.resetToFactoryIfSeed(activePersona.getId());
@@ -277,6 +323,25 @@ public class InnerVoicePane extends BorderPane {
         Label jTitle = new Label("YANSIMA GÜNLÜĞÜ (REFLECTION JOURNAL)");
         jTitle.getStyleClass().add("m3-section-header");
         journalListView.setPrefHeight(220);
+        journalListView.setCellFactory(lv -> new ListCell<>() {
+            private final Label label = new Label();
+            {
+                label.setWrapText(true);
+                label.prefWidthProperty().bind(lv.widthProperty().subtract(28));
+            }
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    label.setText(item);
+                    setText(null);
+                    setGraphic(label);
+                }
+            }
+        });
         journalCard.getChildren().addAll(jTitle, journalListView);
 
         VBox snapCard = new VBox(8);
@@ -286,6 +351,7 @@ public class InnerVoicePane extends BorderPane {
         snapshotCombo.setMaxWidth(Double.MAX_VALUE);
 
         Button takeSnapBtn = new Button("Anlık Görüntü Al");
+        takeSnapBtn.setMinWidth(Region.USE_PREF_SIZE);
         takeSnapBtn.setOnAction(e -> {
             if (activePersona != null) {
                 activePersona.captureSnapshot("Manuel Kayıt");
@@ -296,6 +362,7 @@ public class InnerVoicePane extends BorderPane {
 
         Button restoreSnapBtn = new Button("Seçili Duruma Geri Dön");
         restoreSnapBtn.getStyleClass().add("m3-btn-tonal");
+        restoreSnapBtn.setMinWidth(Region.USE_PREF_SIZE);
         restoreSnapBtn.setOnAction(e -> {
             PersonaSnapshot snap = snapshotCombo.getValue();
             if (snap != null && activePersona != null) {

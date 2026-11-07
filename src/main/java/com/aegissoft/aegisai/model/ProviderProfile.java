@@ -1,5 +1,10 @@
 package com.aegissoft.aegisai.model;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -13,31 +18,39 @@ public class ProviderProfile {
     private String reflectionModel;
     private double temperature;
     private int maxTokens;
+    private int timeoutSeconds;
     private KeySourceType keySourceType;
     private String envVarName;
     private String fallbackProfileId;
     private boolean localEndpoint;
+    private List<String> cachedModels;
+    private Map<String, String> customHeaders;
+    private long lastLatencyMs;
 
     public ProviderProfile() {
         this.id = UUID.randomUUID().toString();
-        this.preset = ProviderPreset.OFFLINE_MOCK;
-        this.protocol = ProviderProtocol.MOCK_OFFLINE;
-        this.displayName = ProviderPreset.OFFLINE_MOCK.getDisplayName();
-        this.baseUrl = ProviderPreset.OFFLINE_MOCK.getDefaultBaseUrl();
-        this.defaultModel = ProviderPreset.OFFLINE_MOCK.getDefaultModel();
+        this.preset = ProviderPreset.OPENROUTER;
+        this.protocol = ProviderProtocol.OPENAI_COMPATIBLE;
+        this.displayName = ProviderPreset.OPENROUTER.getDisplayName();
+        this.baseUrl = ProviderPreset.OPENROUTER.getDefaultBaseUrl();
+        this.defaultModel = ProviderPreset.OPENROUTER.getDefaultModel();
         this.reflectionModel = "";
         this.temperature = 0.7;
         this.maxTokens = 4096;
-        this.keySourceType = KeySourceType.NONE;
-        this.envVarName = "";
+        this.timeoutSeconds = 90;
+        this.keySourceType = KeySourceType.ENV_VAR;
+        this.envVarName = "OPENROUTER_API_KEY";
         this.fallbackProfileId = "";
-        this.localEndpoint = true;
+        this.localEndpoint = false;
+        this.cachedModels = new ArrayList<>();
+        this.customHeaders = new LinkedHashMap<>();
+        this.lastLatencyMs = -1L;
     }
 
     public static ProviderProfile fromPreset(String id, ProviderPreset preset) {
         Objects.requireNonNull(preset, "Preset boş olamaz");
         ProviderProfile profile = new ProviderProfile();
-        profile.setId(id != null && !id.isBlank() ? id : UUID.randomUUID().toString());
+        profile.setId(id != null && !id.isBlank() ? id : preset.getProfileId());
         profile.setPreset(preset);
         profile.setProtocol(preset.getProtocol());
         profile.setDisplayName(preset.getDisplayName());
@@ -46,6 +59,7 @@ public class ProviderProfile {
         profile.setKeySourceType(preset.getDefaultKeySource());
         profile.setEnvVarName(preset.getDefaultEnvVar());
         profile.setLocalEndpoint(preset.isLocalEndpoint());
+        profile.setCachedModels(preset.getSuggestedModels());
         return profile;
     }
 
@@ -61,7 +75,7 @@ public class ProviderProfile {
     }
 
     public String getDisplayName() {
-        return displayName;
+        return displayName != null ? displayName : "Sağlayıcı";
     }
 
     public void setDisplayName(String displayName) {
@@ -72,7 +86,7 @@ public class ProviderProfile {
     }
 
     public ProviderPreset getPreset() {
-        return preset != null ? preset : ProviderPreset.LM_STUDIO;
+        return preset != null ? preset : ProviderPreset.CUSTOM_ENDPOINT;
     }
 
     public void setPreset(ProviderPreset preset) {
@@ -88,7 +102,7 @@ public class ProviderProfile {
     }
 
     public String getBaseUrl() {
-        return baseUrl;
+        return baseUrl != null ? baseUrl : "";
     }
 
     public void setBaseUrl(String baseUrl) {
@@ -103,7 +117,7 @@ public class ProviderProfile {
     }
 
     public String getDefaultModel() {
-        return defaultModel;
+        return defaultModel != null ? defaultModel : "default";
     }
 
     public void setDefaultModel(String defaultModel) {
@@ -114,7 +128,7 @@ public class ProviderProfile {
     }
 
     public String getReflectionModel() {
-        return reflectionModel != null && !reflectionModel.isBlank() ? reflectionModel : defaultModel;
+        return reflectionModel != null && !reflectionModel.isBlank() ? reflectionModel : getDefaultModel();
     }
 
     public void setReflectionModel(String reflectionModel) {
@@ -133,7 +147,7 @@ public class ProviderProfile {
     }
 
     public int getMaxTokens() {
-        return maxTokens;
+        return maxTokens > 0 ? maxTokens : 4096;
     }
 
     public void setMaxTokens(int maxTokens) {
@@ -141,6 +155,17 @@ public class ProviderProfile {
             throw new IllegalArgumentException("Max token değeri 64 ile 131072 arasında olmalıdır.");
         }
         this.maxTokens = maxTokens;
+    }
+
+    public int getTimeoutSeconds() {
+        return timeoutSeconds > 0 ? timeoutSeconds : 90;
+    }
+
+    public void setTimeoutSeconds(int timeoutSeconds) {
+        if (timeoutSeconds < 5 || timeoutSeconds > 600) {
+            throw new IllegalArgumentException("Timeout 5 ile 600 saniye arasında olmalıdır.");
+        }
+        this.timeoutSeconds = timeoutSeconds;
     }
 
     public KeySourceType getKeySourceType() {
@@ -159,6 +184,14 @@ public class ProviderProfile {
         this.envVarName = envVarName != null ? envVarName.trim() : "";
     }
 
+    public String getKeyReference() {
+        return getEnvVarName();
+    }
+
+    public void setKeyReference(String keyReference) {
+        setEnvVarName(keyReference);
+    }
+
     public String getFallbackProfileId() {
         return fallbackProfileId != null ? fallbackProfileId : "";
     }
@@ -175,8 +208,46 @@ public class ProviderProfile {
         this.localEndpoint = localEndpoint;
     }
 
+    public List<String> getCachedModels() {
+        if (cachedModels == null) {
+            return List.of();
+        }
+        return Collections.unmodifiableList(cachedModels);
+    }
+
+    public void setCachedModels(List<String> cachedModels) {
+        if (cachedModels == null) {
+            this.cachedModels = new ArrayList<>();
+        } else {
+            this.cachedModels = new ArrayList<>(cachedModels);
+        }
+    }
+
+    public Map<String, String> getCustomHeaders() {
+        if (customHeaders == null) {
+            return Map.of();
+        }
+        return Collections.unmodifiableMap(customHeaders);
+    }
+
+    public void setCustomHeaders(Map<String, String> customHeaders) {
+        if (customHeaders == null) {
+            this.customHeaders = new LinkedHashMap<>();
+        } else {
+            this.customHeaders = new LinkedHashMap<>(customHeaders);
+        }
+    }
+
+    public long getLastLatencyMs() {
+        return lastLatencyMs;
+    }
+
+    public void setLastLatencyMs(long lastLatencyMs) {
+        this.lastLatencyMs = lastLatencyMs;
+    }
+
     @Override
     public String toString() {
-        return displayName + " (" + defaultModel + ")";
+        return getDisplayName();
     }
 }
