@@ -27,6 +27,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 import java.util.List;
 
@@ -48,15 +49,39 @@ public class PersonaRoomPane {
     }
 
     public void show(Stage owner, ThemeManager.MaterialTheme activeTheme) {
-        Stage stage = new Stage();
+        Stage stage = new Stage(StageStyle.UNDECORATED);
         stage.initOwner(owner);
         stage.initModality(Modality.NONE);
         stage.setTitle("Çoklu Persona Konsey Odası (Farklı Beyinlerle Tartışma Arenası)");
         KrakenLogoView.applyStageIcons(stage);
 
         BorderPane root = new BorderPane();
-        root.setPadding(new Insets(16));
-        root.setPrefSize(960, 640);
+        root.getStyleClass().add("app-root-frame");
+        root.setPrefSize(980, 660);
+
+        HBox titleBar = new HBox(12);
+        titleBar.getStyleClass().add("window-titlebar");
+        titleBar.setAlignment(Pos.CENTER_LEFT);
+
+        KrakenLogoView logo = new KrakenLogoView(22);
+        Label titleLabel = new Label("Çoklu Persona Konsey Odası");
+        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-text-fill: -m3-text-primary;");
+
+        Label subtitleLabel = new Label("Farklı Beyin & Kişilik Tartışma Arenası");
+        subtitleLabel.getStyleClass().add("muted-label");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button closeBtn = new Button("✕");
+        closeBtn.getStyleClass().add("window-close-btn");
+        closeBtn.setOnAction(e -> stage.close());
+
+        titleBar.getChildren().addAll(logo, titleLabel, subtitleLabel, spacer, closeBtn);
+
+        WindowChromeHelper chromeHelper = new WindowChromeHelper(stage, 780, 520);
+        chromeHelper.attachHeaderDrag(titleBar, null);
+        chromeHelper.attachEdgeResize(root);
 
         List<Persona> personas = personaRepository.findAll();
         List<ProviderProfile> profiles = providerRegistry.getAllProfiles();
@@ -106,7 +131,7 @@ public class PersonaRoomPane {
         topicBar.setAlignment(Pos.CENTER_LEFT);
 
         VBox topSection = new VBox(10, participantsBar, topicBar);
-        topSection.setPadding(new Insets(0, 0, 12, 0));
+        topSection.setPadding(new Insets(10, 16, 12, 16));
 
         TextField interjectField = new TextField();
         interjectField.setPromptText("Moderatör olarak tartışmaya müdahale edin veya soru ekleyin...");
@@ -116,7 +141,7 @@ public class PersonaRoomPane {
 
         HBox bottomBar = new HBox(10, interjectField, interjectBtn);
         bottomBar.setAlignment(Pos.CENTER_LEFT);
-        bottomBar.setPadding(new Insets(10, 0, 0, 0));
+        bottomBar.setPadding(new Insets(10, 16, 14, 16));
 
         Runnable resetTopic = () -> {
             currentTurnIndex = 0;
@@ -211,8 +236,14 @@ public class PersonaRoomPane {
 
         resetTopic.run();
 
-        root.setTop(topSection);
-        root.setCenter(transcriptView);
+        VBox headerContainer = new VBox(0, titleBar, topSection);
+        root.setTop(headerContainer);
+
+        VBox centerBox = new VBox(transcriptView);
+        centerBox.setPadding(new Insets(0, 16, 0, 16));
+        VBox.setVgrow(transcriptView, Priority.ALWAYS);
+        root.setCenter(centerBox);
+
         root.setBottom(bottomBar);
 
         Scene scene = new Scene(root);

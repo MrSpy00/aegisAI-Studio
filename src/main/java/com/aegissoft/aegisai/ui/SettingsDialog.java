@@ -1252,4 +1252,9 @@ public final class SettingsDialog {
     public void showAndWait() {
         dialogStage.showAndWait();
     }
+
+    public void showAndWait(int initialCategory) {
+        selectCategory(initialCategory);
+        dialogStage.showAndWait();
+    }
 }

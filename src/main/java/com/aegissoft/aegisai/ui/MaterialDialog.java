@@ -50,7 +50,7 @@ public final class MaterialDialog {
 
         VBox root = new VBox(0);
         root.getStyleClass().add("m3-card-elevated");
-        root.setStyle("-fx-background-color: -m3-surface-container; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0.25, 0, 8);");
+        root.setStyle("-fx-background-color: -m3-surface; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0.25, 0, 8);");
         inheritTheme(owner, root);
 
         HBox titleBar = buildTitleBar(stage, title != null ? title : "Giriş", "✎");
@@ -60,7 +60,7 @@ public final class MaterialDialog {
 
         if (header != null && !header.isBlank()) {
             Label headerLabel = new Label(header);
-            headerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -m3-on-surface;");
+            headerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -m3-text-primary;");
             headerLabel.setWrapText(true);
             headerLabel.setMaxWidth(460);
             contentBox.getChildren().add(headerLabel);
@@ -69,7 +69,7 @@ public final class MaterialDialog {
         TextField textField = new TextField(defaultValue != null ? defaultValue : "");
         textField.setPromptText(prompt != null ? prompt : "");
         textField.getStyleClass().add("m3-text-field");
-        textField.setStyle("-fx-background-color: -m3-surface-low; -fx-text-fill: -m3-on-surface; -fx-background-radius: 10px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 10px; -fx-padding: 9 12 9 12; -fx-font-size: 13px;");
+        textField.setStyle("-fx-background-color: -m3-surface-low; -fx-text-fill: -m3-text-primary; -fx-prompt-text-fill: -m3-text-muted; -fx-background-radius: 10px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 10px; -fx-padding: 9 12 9 12; -fx-font-size: 13px;");
         textField.setPrefWidth(460);
         contentBox.getChildren().add(textField);
 
@@ -139,7 +139,7 @@ public final class MaterialDialog {
 
         VBox root = new VBox(0);
         root.getStyleClass().add("m3-card-elevated");
-        root.setStyle("-fx-background-color: -m3-surface-container; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0.25, 0, 8);");
+        root.setStyle("-fx-background-color: -m3-surface; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0.25, 0, 8);");
         inheritTheme(owner, root);
 
         HBox titleBar = buildTitleBar(stage, title != null ? title : "Onay", "?");
@@ -154,7 +154,7 @@ public final class MaterialDialog {
         iconLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: -m3-primary; -fx-background-color: -m3-surface-low; -fx-background-radius: 50%; -fx-min-width: 34px; -fx-pref-width: 34px; -fx-min-height: 34px; -fx-pref-height: 34px; -fx-alignment: center;");
 
         Label headerLabel = new Label(header != null ? header : "Bu işlemi gerçekleştirmek istediğinize emin misiniz?");
-        headerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -m3-on-surface;");
+        headerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -m3-text-primary;");
         headerLabel.setWrapText(true);
         headerLabel.setMaxWidth(440);
 
@@ -163,7 +163,7 @@ public final class MaterialDialog {
 
         if (content != null && !content.isBlank()) {
             Label bodyLabel = new Label(content);
-            bodyLabel.setStyle("-fx-text-fill: -m3-on-surface-variant; -fx-font-size: 12.5px; -fx-line-spacing: 2.5px;");
+            bodyLabel.setStyle("-fx-text-fill: -m3-text-secondary; -fx-font-size: 12.5px; -fx-line-spacing: 2.5px;");
             bodyLabel.setWrapText(true);
             bodyLabel.setMaxWidth(480);
             contentBox.getChildren().add(bodyLabel);
@@ -221,7 +221,7 @@ public final class MaterialDialog {
 
         VBox root = new VBox(0);
         root.getStyleClass().add("m3-card-elevated");
-        root.setStyle("-fx-background-color: -m3-surface-container; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0.25, 0, 8);");
+        root.setStyle("-fx-background-color: -m3-surface; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0.25, 0, 8);");
         inheritTheme(owner, root);
 
         String glyph = switch (type) {
@@ -249,7 +249,7 @@ public final class MaterialDialog {
         iconBadge.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + glyphColor + "; -fx-background-color: -m3-surface-low; -fx-background-radius: 50%; -fx-min-width: 32px; -fx-pref-width: 32px; -fx-min-height: 32px; -fx-pref-height: 32px; -fx-alignment: center;");
 
         Label headerLabel = new Label(header != null ? header : (type == DialogType.ERROR ? "İşlem Hatası Oluştu" : "Bilgi"));
-        headerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -m3-on-surface;");
+        headerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -m3-text-primary;");
         headerLabel.setWrapText(true);
         headerLabel.setMaxWidth(440);
 
@@ -258,7 +258,7 @@ public final class MaterialDialog {
 
         if (content != null && !content.isBlank()) {
             Label bodyLabel = new Label(content);
-            bodyLabel.setStyle("-fx-text-fill: -m3-on-surface-variant; -fx-font-size: 12.5px; -fx-line-spacing: 2.5px;");
+            bodyLabel.setStyle("-fx-text-fill: -m3-text-secondary; -fx-font-size: 12.5px; -fx-line-spacing: 2.5px;");
             bodyLabel.setWrapText(true);
             bodyLabel.setMaxWidth(480);
 
@@ -311,7 +311,7 @@ public final class MaterialDialog {
 
         KrakenLogoView logo = new KrakenLogoView(18);
         Label titleLabel = new Label(title);
-        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: -m3-on-surface;");
+        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: -m3-text-primary;");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);

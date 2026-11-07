@@ -1094,6 +1094,10 @@ public class ChatController {
     }
 
     public void openSettingsDialog() {
+        openSettingsDialogWithCategory(0);
+    }
+
+    public void openSettingsDialogWithCategory(int categoryIndex) {
         new SettingsDialog(
             primaryStage,
             appSettings,
@@ -1132,27 +1136,15 @@ public class ChatController {
                     mainView.populateBrainProfiles(sorted, selectedProfile.getId(), readyProfileIds);
                 }
             }
-        ).showAndWait();
+        ).showAndWait(categoryIndex);
     }
 
     private void openProfilesDialog() {
-        new ProfileDialog(providerRegistry, keyVaultService, () -> {
-            providerRegistry.reloadProviders();
-            if (activeConversation != null) {
-                mainView.populateBrainProfiles(providerRegistry.getAllProfiles(), activeConversation.getActiveProfileId());
-                updateBanner();
-            }
-        }).show(primaryStage, activeTheme);
+        openSettingsDialogWithCategory(0);
     }
 
     private void openPersonasDialog() {
-        new PersonaDialog(personaRepository, memoryStore, () -> {
-            if (activeConversation != null) {
-                mainView.populatePersonas(personaRepository.findAll(), activeConversation.getPersonaId());
-                refreshActivePersonaInspector();
-                updateBanner();
-            }
-        }).show(primaryStage, activeTheme);
+        openSettingsDialogWithCategory(2);
     }
 
     private void openCouncilRoom() {

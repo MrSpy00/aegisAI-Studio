@@ -30,7 +30,7 @@ public class SlashCommandPopup extends VBox {
         this.onCommandSelected = Objects.requireNonNull(onCommandSelected, "onCommandSelected null olamaz.");
 
         getStyleClass().add("slash-popup-container");
-        setStyle("-fx-background-color: -m3-surface-container-high; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 16, 0.2, 0, 4);");
+        setStyle("-fx-background-color: -m3-surface-high; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 16, 0.2, 0, 4);");
         setPadding(new Insets(10, 12, 10, 12));
         setSpacing(8);
         setMaxHeight(260);
@@ -179,7 +179,7 @@ public class SlashCommandPopup extends VBox {
 
                 VBox details = new VBox(2);
                 Label desc = new Label(item.description());
-                desc.setStyle("-fx-text-fill: -m3-on-surface; -fx-font-size: 12px;");
+                desc.setStyle("-fx-text-fill: -m3-text-secondary; -fx-font-size: 12px;");
 
                 Label syntax = new Label(item.syntax() != null && !item.syntax().isBlank() ? item.syntax() : item.command());
                 syntax.setStyle("-fx-text-fill: -m3-outline; -fx-font-size: 11px; -fx-font-family: 'Consolas', monospace;");

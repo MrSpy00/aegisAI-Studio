@@ -28,6 +28,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -47,15 +48,40 @@ public class ProfileDialog {
     }
 
     public void show(Stage owner, ThemeManager.MaterialTheme activeTheme) {
-        Stage stage = new Stage();
+        Stage stage = new Stage(StageStyle.UNDECORATED);
         stage.initOwner(owner);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setTitle("Beyin (Sağlayıcı Profil) & Anahtar Kasası Yönetimi");
         KrakenLogoView.applyStageIcons(stage);
 
         BorderPane root = new BorderPane();
-        root.setPadding(new Insets(18));
-        root.setPrefSize(880, 580);
+        root.getStyleClass().add("app-root-frame");
+        root.setPrefSize(900, 600);
+
+        HBox titleBar = new HBox(12);
+        titleBar.getStyleClass().add("window-titlebar");
+        titleBar.setAlignment(Pos.CENTER_LEFT);
+
+        KrakenLogoView logo = new KrakenLogoView(20);
+        Label titleLabel = new Label("Beyin & Anahtar Kasası Yönetimi");
+        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-text-fill: -m3-text-primary;");
+
+        Label subtitleLabel = new Label("42 Sağlayıcı · AES-256-GCM Kasa");
+        subtitleLabel.getStyleClass().add("muted-label");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button closeTopBtn = new Button("✕");
+        closeTopBtn.getStyleClass().add("window-close-btn");
+        closeTopBtn.setOnAction(e -> stage.close());
+
+        titleBar.getChildren().addAll(logo, titleLabel, subtitleLabel, spacer, closeTopBtn);
+
+        WindowChromeHelper chromeHelper = new WindowChromeHelper(stage, 720, 500);
+        chromeHelper.attachHeaderDrag(titleBar, null);
+        chromeHelper.attachEdgeResize(root);
+        root.setTop(titleBar);
 
         ListView<ProviderProfile> profileListView = new ListView<>(
             FXCollections.observableArrayList(providerRegistry.getAllProfiles())
@@ -313,8 +339,10 @@ public class ProfileDialog {
             profileListView.getSelectionModel().selectFirst();
         }
 
-        root.setLeft(leftPane);
-        root.setCenter(rightPane);
+        HBox bodyBox = new HBox(12, leftPane, rightPane);
+        bodyBox.setPadding(new Insets(14, 16, 16, 16));
+        HBox.setHgrow(rightPane, Priority.ALWAYS);
+        root.setCenter(bodyBox);
 
         Scene scene = new Scene(root);
         String css = getClass().getResource("/styles/material-you-base.css").toExternalForm();

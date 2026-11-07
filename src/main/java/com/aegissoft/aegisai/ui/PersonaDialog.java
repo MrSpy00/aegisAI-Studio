@@ -21,6 +21,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 import java.util.Arrays;
 import java.util.List;
@@ -42,15 +43,40 @@ public class PersonaDialog {
     }
 
     public void show(Stage owner, ThemeManager.MaterialTheme activeTheme) {
-        Stage stage = new Stage();
+        Stage stage = new Stage(StageStyle.UNDECORATED);
         stage.initOwner(owner);
         stage.initModality(Modality.WINDOW_MODAL);
         stage.setTitle("Kalıcı Persona Varlıkları Yönetimi (Kişi Kalır, Model Değişir)");
         KrakenLogoView.applyStageIcons(stage);
 
         BorderPane root = new BorderPane();
-        root.setPadding(new Insets(18));
-        root.setPrefSize(840, 560);
+        root.getStyleClass().add("app-root-frame");
+        root.setPrefSize(860, 580);
+
+        HBox titleBar = new HBox(12);
+        titleBar.getStyleClass().add("window-titlebar");
+        titleBar.setAlignment(Pos.CENTER_LEFT);
+
+        KrakenLogoView logo = new KrakenLogoView(20);
+        Label titleLabel = new Label("Kalıcı Persona Varlıkları Yönetimi");
+        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-text-fill: -m3-text-primary;");
+
+        Label subtitleLabel = new Label("Kişi Kalır, Model Değişir");
+        subtitleLabel.getStyleClass().add("muted-label");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button closeTopBtn = new Button("✕");
+        closeTopBtn.getStyleClass().add("window-close-btn");
+        closeTopBtn.setOnAction(e -> stage.close());
+
+        titleBar.getChildren().addAll(logo, titleLabel, subtitleLabel, spacer, closeTopBtn);
+
+        WindowChromeHelper chromeHelper = new WindowChromeHelper(stage, 680, 480);
+        chromeHelper.attachHeaderDrag(titleBar, null);
+        chromeHelper.attachEdgeResize(root);
+        root.setTop(titleBar);
 
         ListView<Persona> personaListView = new ListView<>(
             FXCollections.observableArrayList(personaRepository.findAll())
@@ -193,8 +219,10 @@ public class PersonaDialog {
             personaListView.getSelectionModel().selectFirst();
         }
 
-        root.setLeft(leftBox);
-        root.setCenter(form);
+        HBox bodyBox = new HBox(12, leftBox, form);
+        bodyBox.setPadding(new Insets(14, 16, 16, 16));
+        HBox.setHgrow(form, Priority.ALWAYS);
+        root.setCenter(bodyBox);
 
         Scene scene = new Scene(root);
         scene.getStylesheets().add(getClass().getResource("/styles/material-you-base.css").toExternalForm());

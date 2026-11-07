@@ -10,6 +10,12 @@
     -m3-surface-high: #2D2528;
     -m3-surface-highest: #382E32;
 
+    -m3-surface-container: #231D1F;
+    -m3-surface-container-high: #2D2528;
+    -m3-surface-container-highest: #382E32;
+    -m3-surface-container-low: #1D181A;
+    -m3-surface-container-lowest: #0F0C0D;
+
     -m3-primary: #FFB3B0;
     -m3-primary-strong: #E53935;
     -m3-on-primary: #5F1216;
@@ -27,19 +33,66 @@
     -m3-text-primary: #F5ECEE;
     -m3-text-secondary: #D4C2C4;
     -m3-text-muted: #9E8C8E;
+    -m3-on-surface: #F5ECEE;
+    -m3-on-surface-variant: #D4C2C4;
     -m3-outline: #524345;
     -m3-outline-subtle: rgba(255, 218, 216, 0.10);
 
     -fx-background-color: -m3-bg-canvas;
 }
 
-.root.theme-alabaster-monet {
+.root.theme-crimson-kraken,
+.theme-crimson-kraken {
+    -m3-bg-canvas: #141112;
+    -m3-surface-lowest: #0F0C0D;
+    -m3-surface-low: #1D181A;
+    -m3-surface: #231D1F;
+    -m3-surface-high: #2D2528;
+    -m3-surface-highest: #382E32;
+
+    -m3-surface-container: #231D1F;
+    -m3-surface-container-high: #2D2528;
+    -m3-surface-container-highest: #382E32;
+    -m3-surface-container-low: #1D181A;
+    -m3-surface-container-lowest: #0F0C0D;
+
+    -m3-primary: #FFB3B0;
+    -m3-primary-strong: #E53935;
+    -m3-on-primary: #5F1216;
+    -m3-primary-container: #7D292B;
+    -m3-on-primary-container: #FFDAD8;
+
+    -m3-secondary-container: #423335;
+    -m3-on-secondary-container: #F5DDDF;
+
+    -m3-tertiary: #E6C087;
+    -m3-success: #81C995;
+    -m3-warning: #FDD663;
+    -m3-danger: #F28B82;
+
+    -m3-text-primary: #F5ECEE;
+    -m3-text-secondary: #D4C2C4;
+    -m3-text-muted: #9E8C8E;
+    -m3-on-surface: #F5ECEE;
+    -m3-on-surface-variant: #D4C2C4;
+    -m3-outline: #524345;
+    -m3-outline-subtle: rgba(255, 218, 216, 0.10);
+}
+
+.root.theme-alabaster-monet,
+.theme-alabaster-monet {
     -m3-bg-canvas: #FFF8F7;
     -m3-surface-lowest: #FFFFFF;
     -m3-surface-low: #F9F1F0;
     -m3-surface: #F3EBEB;
     -m3-surface-high: #EDE4E4;
     -m3-surface-highest: #E6DCDD;
+
+    -m3-surface-container: #F3EBEB;
+    -m3-surface-container-high: #EDE4E4;
+    -m3-surface-container-highest: #E6DCDD;
+    -m3-surface-container-low: #F9F1F0;
+    -m3-surface-container-lowest: #FFFFFF;
 
     -m3-primary: #B3261E;
     -m3-primary-strong: #C62828;
@@ -58,17 +111,26 @@
     -m3-text-primary: #221919;
     -m3-text-secondary: #534343;
     -m3-text-muted: #857372;
+    -m3-on-surface: #221919;
+    -m3-on-surface-variant: #534343;
     -m3-outline: #D8C2C0;
     -m3-outline-subtle: rgba(179, 38, 30, 0.12);
 }
 
-.root.theme-midnight-lavender {
+.root.theme-midnight-lavender,
+.theme-midnight-lavender {
     -m3-bg-canvas: #121318;
     -m3-surface-lowest: #0D0E13;
     -m3-surface-low: #1A1B22;
     -m3-surface: #20222A;
     -m3-surface-high: #2A2C36;
     -m3-surface-highest: #353744;
+
+    -m3-surface-container: #20222A;
+    -m3-surface-container-high: #2A2C36;
+    -m3-surface-container-highest: #353744;
+    -m3-surface-container-low: #1A1B22;
+    -m3-surface-container-lowest: #0D0E13;
 
     -m3-primary: #C3C0FF;
     -m3-primary-strong: #7C73E6;
@@ -87,17 +149,26 @@
     -m3-text-primary: #E5E1E9;
     -m3-text-secondary: #C7C5D0;
     -m3-text-muted: #908F9A;
+    -m3-on-surface: #E5E1E9;
+    -m3-on-surface-variant: #C7C5D0;
     -m3-outline: #46464F;
     -m3-outline-subtle: rgba(195, 192, 255, 0.10);
 }
 
-.root.theme-sage-forest {
+.root.theme-sage-forest,
+.theme-sage-forest {
     -m3-bg-canvas: #101412;
     -m3-surface-lowest: #0B0F0D;
     -m3-surface-low: #171D1A;
     -m3-surface: #1D2521;
     -m3-surface-high: #26302B;
     -m3-surface-highest: #313C36;
+
+    -m3-surface-container: #1D2521;
+    -m3-surface-container-high: #26302B;
+    -m3-surface-container-highest: #313C36;
+    -m3-surface-container-low: #171D1A;
+    -m3-surface-container-lowest: #0B0F0D;
 
     -m3-primary: #8BD6B2;
     -m3-primary-strong: #26A671;
@@ -116,6 +187,8 @@
     -m3-text-primary: #E0E4E0;
     -m3-text-secondary: #BFC9C2;
     -m3-text-muted: #89938D;
+    -m3-on-surface: #E0E4E0;
+    -m3-on-surface-variant: #BFC9C2;
     -m3-outline: #404944;
     -m3-outline-subtle: rgba(139, 214, 178, 0.10);
 }
