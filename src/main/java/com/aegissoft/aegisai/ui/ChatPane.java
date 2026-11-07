@@ -115,6 +115,7 @@ public class ChatPane extends BorderPane {
                     e.consume();
                     int caret = inputArea.getCaretPosition();
                     inputArea.insertText(caret, "\n");
+                    inputArea.positionCaret(caret + 1);
                 } else if (enterToSend || e.isControlDown()) {
                     e.consume();
                     triggerSend(onSendText);

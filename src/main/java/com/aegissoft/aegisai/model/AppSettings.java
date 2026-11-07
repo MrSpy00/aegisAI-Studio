@@ -16,13 +16,13 @@ public final class AppSettings {
     private boolean pluginWebSearchEnabled = true;
     private boolean pluginAgentLoopEnabled = true;
     private boolean pluginShellEnabled = true;
-    private boolean pluginAgentTeamsEnabled = false;
+    private boolean pluginAgentTeamsEnabled = true;
     private boolean pluginVoiceInputEnabled = false;
-    private boolean pluginAutoAuthReviewEnabled = false;
-    private boolean pluginDevToolsEnabled = false;
+    private boolean pluginAutoAuthReviewEnabled = true;
+    private boolean pluginDevToolsEnabled = true;
     private boolean pluginReasoningTranslationEnabled = false;
-    private boolean pluginPersistentTerminalsEnabled = false;
-    private boolean pluginSessionSearchEnabled = false;
+    private boolean pluginPersistentTerminalsEnabled = true;
+    private boolean pluginSessionSearchEnabled = true;
 
     private String defaultProfileId = ProviderPreset.OPENROUTER.getProfileId();
     private String defaultModel = ProviderPreset.OPENROUTER.getDefaultModel();

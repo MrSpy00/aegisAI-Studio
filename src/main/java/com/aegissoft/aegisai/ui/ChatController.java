@@ -46,6 +46,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ChatController {
     private final Stage primaryStage;
@@ -109,7 +110,7 @@ public class ChatController {
         this.chatService.setCompressionService(compressionService);
         this.exportService = new ExportService();
         this.statsService = new StatsService(conversationRepository);
-        this.toolRegistry = new ToolRegistry(appSettings);
+        this.toolRegistry = new ToolRegistry(appSettings, appPaths);
         this.toolExecutionService = new ToolExecutionService(toolRegistry);
 
         try {
@@ -318,24 +319,6 @@ public class ChatController {
         }
         clearPendingAttachments();
 
-        if (appSettings.isPluginAgentLoopEnabled()) {
-            Optional<ToolExecutionService.ParsedToolCall> intentOpt = toolExecutionService.detectUserIntent(rawText);
-            if (intentOpt.isPresent()) {
-                ToolExecutionService.ParsedToolCall ptc = intentOpt.get();
-                try {
-                    Optional<ToolResult> resOpt = toolExecutionService.executeParsedCall(ptc).get(1500, TimeUnit.MILLISECONDS);
-                    if (resOpt.isPresent()) {
-                        ToolResult tr = resOpt.get();
-                        fullPrompt.append("\n\n[SİSTEM ARACI ÇALIŞTIRILDI: ").append(tr.toolName())
-                            .append(" | Girdi: ").append(ptc.argument())
-                            .append(" | Doğrulanmış Çıktı: ").append(tr.output())
-                            .append("]\n(Lütfen kullanıcıya yanıt verirken yukarıdaki doğrulanmış araç çıktısını doğrudan kullan.)");
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        }
-
         MessageViewModel userVm = new MessageViewModel(
             Role.USER,
             rawText,
@@ -369,14 +352,66 @@ public class ChatController {
         chatPane.setStreamingState(true);
         mainView.setConnectionStatus(true, true, "Akış aktif (" + activeBrainProfile.getDisplayName() + ")");
 
+        if (appSettings.isPluginAgentLoopEnabled()) {
+            Optional<ToolExecutionService.ParsedToolCall> intentOpt = toolExecutionService.detectUserIntent(rawText);
+            if (intentOpt.isPresent()) {
+                ToolExecutionService.ParsedToolCall ptc = intentOpt.get();
+                assistantVm.contentProperty().set("⚡ *[aegisAI Otonom Ajan Devrede: `" + ptc.toolName() + " — " + ptc.argument() + "`]*\n*Gerekli sistem/web aracı çalıştırılıyor...*");
+                toolExecutionService.executeParsedCall(ptc).thenAccept(resOpt -> Platform.runLater(() -> {
+                    if (resOpt.isPresent() && resOpt.get().success()) {
+                        ToolResult tr = resOpt.get();
+                        fullPrompt.append("\n\n[SİSTEM ARACI DOĞRULANMIŞ ÇIKTISI (").append(tr.toolName()).append(")]:\n")
+                            .append(tr.output())
+                            .append("\n\n(Lütfen kullanıcının sorusunu yukarıdaki doğrulanmış gerçek araç çıktısını doğrudan kullanarak akıcı ve eksiksiz bir şekilde yanıtla.)");
+                    }
+                    assistantVm.contentProperty().set("");
+                    dispatchModelStream(rawText, fullPrompt.toString(), attachmentNames, assistantVm, activeBrainProfile, modelName);
+                }));
+                return;
+            }
+        }
+
+        dispatchModelStream(rawText, fullPrompt.toString(), attachmentNames, assistantVm, activeBrainProfile, modelName);
+    }
+
+    private void dispatchModelStream(
+        String rawUserText,
+        String fullPromptText,
+        List<String> attachmentNames,
+        MessageViewModel assistantVm,
+        ProviderProfile activeBrainProfile,
+        String modelName
+    ) {
+        final StringBuilder streamAccumulator = new StringBuilder();
+        final AtomicBoolean toolCallDetectedInStream = new AtomicBoolean(false);
+
         activeStreamSession = chatService.sendMessage(
             activeConversation,
-            rawText,
-            fullPrompt.toString(),
+            rawUserText,
+            fullPromptText,
             attachmentNames,
             new StreamListener() {
                 @Override
                 public void onToken(String token) {
+                    streamAccumulator.append(token);
+                    String acc = streamAccumulator.toString();
+                    if (!toolCallDetectedInStream.get() && (
+                        acc.contains("<dots_function_call")
+                        || acc.contains("[TOOL_CALL:")
+                        || acc.contains("<invoke")
+                        || acc.contains("<tool_call")
+                        || acc.contains("<function_call")
+                        || acc.contains("```tool:")
+                    )) {
+                        toolCallDetectedInStream.set(true);
+                        Platform.runLater(() -> assistantVm.contentProperty().set("⚡ *[aegisAI Otonom Ajan: Canlı araç çağrısı hazırlanıyor...]*"));
+                        return;
+                    }
+
+                    if (toolCallDetectedInStream.get()) {
+                        return;
+                    }
+
                     Platform.runLater(() -> {
                         assistantVm.appendToken(token);
                         chatPane.scrollToBottom();
@@ -392,6 +427,91 @@ public class ChatController {
 
                 @Override
                 public void onComplete(String fullText, long elapsedMs) {
+                    if (appSettings.isPluginAgentLoopEnabled() && toolExecutionService.hasToolCall(fullText)) {
+                        Optional<ToolExecutionService.ParsedToolCall> optPtc = toolExecutionService.parseFirstToolCall(fullText);
+                        if (optPtc.isPresent()) {
+                            ToolExecutionService.ParsedToolCall ptc = optPtc.get();
+                            Platform.runLater(() -> {
+                                String statusBadge = "⚡ *[aegisAI Otonom Ajan Aracı Devrede: `" + ptc.toolName() + " — " + ptc.argument() + "`]*\n*Canlı araç sonuçları sorgulanıyor ve yanıt hazırlanıyor...*";
+                                assistantVm.contentProperty().set(statusBadge);
+                            });
+
+                            toolExecutionService.executeParsedCall(ptc).thenAccept(optResult -> {
+                                if (optResult.isPresent()) {
+                                    ToolResult tr = optResult.get();
+                                    Platform.runLater(() -> {
+                                        String toolHeader = "⚡ *[Otonom Araç Yürütüldü: `" + ptc.toolName() + "` (" + tr.elapsedMs() + " ms) ✓]*\n\n";
+                                        assistantVm.contentProperty().set(toolHeader);
+                                        assistantVm.streamingProperty().set(true);
+                                        chatPane.setStreamingState(true);
+
+                                        String synthesisPrompt = "[SİSTEM ARACI DOĞRULANMIŞ ÇIKTISI (" + tr.toolName() + " | Girdi: " + ptc.argument() + ")]:\n"
+                                            + tr.output()
+                                            + "\n\n(Lütfen kullanıcının sorusunu yukarıdaki doğrulanmış gerçek araç çıktısını doğrudan kullanarak akıcı ve eksiksiz bir şekilde yanıtla.)";
+
+                                        activeStreamSession = chatService.sendMessage(
+                                            activeConversation,
+                                            "",
+                                            synthesisPrompt,
+                                            List.of(),
+                                            new StreamListener() {
+                                                @Override
+                                                public void onToken(String token) {
+                                                    Platform.runLater(() -> {
+                                                        assistantVm.appendToken(token);
+                                                        chatPane.scrollToBottom();
+                                                    });
+                                                }
+
+                                                @Override
+                                                public void onReasoningToken(String thinkingToken) {
+                                                    if (appSettings.isShowReasoningBlocks()) {
+                                                        Platform.runLater(() -> assistantVm.appendReasoningToken(thinkingToken));
+                                                    }
+                                                }
+
+                                                @Override
+                                                public void onComplete(String synthFullText, long synthElapsedMs) {
+                                                    Platform.runLater(() -> {
+                                                        assistantVm.streamingProperty().set(false);
+                                                        assistantVm.elapsedMsProperty().set(elapsedMs + synthElapsedMs);
+                                                        chatPane.setStreamingState(false);
+                                                        mainView.setConnectionStatus(true, false, "Tamamlandı · " + (elapsedMs + synthElapsedMs) + " ms");
+                                                        List<ChatMessage> convMsgs = activeConversation.getMessages();
+                                                        if (!convMsgs.isEmpty()) {
+                                                            ChatMessage last = convMsgs.get(convMsgs.size() - 1);
+                                                            if (last.getRole() == Role.ASSISTANT) {
+                                                                last.setContent(toolHeader + synthFullText);
+                                                                conversationRepository.save(activeConversation);
+                                                            }
+                                                        }
+                                                        sidebarPane.setConversations(conversationRepository.findAll(), activeConversation);
+                                                        innerVoicePane.refreshTelemetry();
+                                                        if (appSettings.isAutoMemoryExtractionEnabled()) {
+                                                            compressionService.extractMemoriesFromMessages(activeConversation.getMessages(), activeConversation.getPersonaId());
+                                                            innerVoicePane.refreshTelemetry();
+                                                            refreshActivePersonaInspector();
+                                                        }
+                                                    });
+                                                }
+
+                                                @Override
+                                                public void onError(ProviderException exception) {
+                                                    Platform.runLater(() -> {
+                                                        assistantVm.streamingProperty().set(false);
+                                                        chatPane.setStreamingState(false);
+                                                        showProviderErrorAlert(exception);
+                                                    });
+                                                }
+                                            }
+                                        );
+                                    });
+                                }
+                            });
+                            return;
+                        }
+                    }
+
                     Platform.runLater(() -> {
                         assistantVm.streamingProperty().set(false);
                         assistantVm.elapsedMsProperty().set(elapsedMs);
@@ -399,33 +519,12 @@ public class ChatController {
                         mainView.setConnectionStatus(true, false, "Tamamlandı · " + elapsedMs + " ms");
                         sidebarPane.setConversations(conversationRepository.findAll(), activeConversation);
                         innerVoicePane.refreshTelemetry();
-                        if (compressionService.shouldAutoCompress(activeConversation, appSettings)) {
-                            handleExecuteContextCompression();
+                        if (appSettings.isAutoMemoryExtractionEnabled()) {
+                            compressionService.extractMemoriesFromMessages(activeConversation.getMessages(), activeConversation.getPersonaId());
+                            innerVoicePane.refreshTelemetry();
+                            refreshActivePersonaInspector();
                         }
                     });
-                    if (appSettings.isPluginAgentLoopEnabled() && toolExecutionService.hasToolCall(fullText)) {
-                        toolExecutionService.executeFirstToolCall(fullText).thenAccept(optResult -> {
-                            if (optResult.isPresent()) {
-                                ToolResult tr = optResult.get();
-                                Platform.runLater(() -> {
-                                    String toolMsgContent = "### 🛠️ Araç Yürütme Sonucu: `" + tr.toolName() + "`\n" +
-                                        tr.output() + "\n\n*(Yürütme süresi: " + tr.executionTimeMs() + " ms)*";
-                                    ChatMessage toolMsg = ChatMessage.assistantMessage(
-                                        toolMsgContent,
-                                        activeConversation.getPersonaId(),
-                                        "aegisAI Araç Yöneticisi",
-                                        activeConversation.getActiveProfileId(),
-                                        activeConversation.getActiveModel(),
-                                        tr.executionTimeMs()
-                                    );
-                                    activeConversation.addMessage(toolMsg);
-                                    conversationRepository.save(activeConversation);
-                                    chatPane.getMessageItems().add(MessageViewModel.fromDomain(toolMsg));
-                                    chatPane.scrollToBottom();
-                                });
-                            }
-                        });
-                    }
                 }
 
                 @Override
@@ -1031,6 +1130,14 @@ public class ChatController {
     private void handleChooseAttachmentDialog() {
         FileChooser chooser = new FileChooser();
         chooser.setTitle("İncelenecek Kaynak Kod veya Metin Dosyasını Seçin");
+        chooser.getExtensionFilters().addAll(
+            new FileChooser.ExtensionFilter("Tüm Dosyalar (*.*)", "*.*"),
+            new FileChooser.ExtensionFilter("Kaynak Kod Dosyaları (*.java, *.py, *.ts, *.js, *.rs, *.go, *.cpp, *.c, *.cs, *.kt, *.swift, *.dart, *.zig, *.rb, *.php)", "*.java", "*.py", "*.pyw", "*.pyx", "*.ipynb", "*.ts", "*.tsx", "*.js", "*.jsx", "*.rs", "*.go", "*.cpp", "*.c", "*.h", "*.hpp", "*.cs", "*.kt", "*.kts", "*.swift", "*.dart", "*.zig", "*.rb", "*.php", "*.scala", "*.lua", "*.r", "*.jl", "*.hs", "*.ex", "*.erl", "*.clj", "*.m", "*.asm", "*.s", "*.sol"),
+            new FileChooser.ExtensionFilter("Web & Stil Dosyaları (*.html, *.css, *.scss, *.vue, *.svelte, *.astro)", "*.html", "*.htm", "*.css", "*.scss", "*.sass", "*.less", "*.vue", "*.svelte", "*.astro"),
+            new FileChooser.ExtensionFilter("Yapılandırma & Veri (*.json, *.yaml, *.xml, *.toml, *.sql, *.graphql, *.env, *.ini, *.proto)", "*.json", "*.json5", "*.jsonc", "*.yaml", "*.yml", "*.xml", "*.toml", "*.sql", "*.graphql", "*.gql", "*.env", "*.properties", "*.ini", "*.conf", "*.proto", "*.gradle", "*.cmake"),
+            new FileChooser.ExtensionFilter("Kabuk & Sistem Betikleri (*.sh, *.bash, *.zsh, *.ps1, *.bat, *.cmd)", "*.sh", "*.bash", "*.zsh", "*.fish", "*.ps1", "*.psm1", "*.bat", "*.cmd"),
+            new FileChooser.ExtensionFilter("Dokümantasyon & Metin (*.md, *.txt, *.rst, *.adoc, *.tex, *.csv, *.log)", "*.md", "*.markdown", "*.mdx", "*.txt", "*.rst", "*.adoc", "*.tex", "*.csv", "*.tsv", "*.log")
+        );
         List<File> files = chooser.showOpenMultipleDialog(primaryStage);
         if (files != null && !files.isEmpty()) {
             handleDroppedFiles(files.stream().map(File::toPath).toList());

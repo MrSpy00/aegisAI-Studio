@@ -68,4 +68,77 @@ class ToolRegistryAndExecutionTest {
         settings.setPluginWebSearchEnabled(true);
         assertTrue(registry.getTool("web_search").isPresent());
     }
+
+    @Test
+    @DisplayName("ToolExecutionService parses dots_function_call tags and strips markup cleanly")
+    void toolExecutionServiceParsesDotsFunctionCallAndStripsMarkup() throws ExecutionException, InterruptedException {
+        AppSettings settings = new AppSettings();
+        ToolRegistry registry = new ToolRegistry(settings);
+        ToolExecutionService service = new ToolExecutionService(registry);
+
+        String rawXml = """
+            <dots_function_call>
+            <dots_function_call>="web_search">
+            <dots_function_call>="web_search">
+            {"query": "aegissoft.com.tr"}
+            </invoke>
+            </invoke>
+            </dots_function_call>
+            """;
+
+        assertTrue(service.hasToolCall(rawXml));
+        Optional<ToolExecutionService.ParsedToolCall> ptcOpt = service.parseFirstToolCall(rawXml);
+        assertTrue(ptcOpt.isPresent());
+        assertEquals("web_search", ptcOpt.get().toolName());
+        assertEquals("aegissoft.com.tr", ptcOpt.get().argument());
+
+        String stripped = service.stripToolCalls("Önceki analiz:\n" + rawXml + "\nSonuç devam ediyor.");
+        assertFalse(stripped.contains("dots_function_call"));
+        assertFalse(stripped.contains("invoke"));
+        assertTrue(stripped.contains("Önceki analiz:"));
+    }
+
+    @Test
+    @DisplayName("ToolExecutionService detects natural Turkish intent for web search and math")
+    void toolExecutionServiceDetectsNaturalIntent() {
+        AppSettings settings = new AppSettings();
+        ToolRegistry registry = new ToolRegistry(settings);
+        ToolExecutionService service = new ToolExecutionService(registry);
+
+        Optional<ToolExecutionService.ParsedToolCall> searchIntent = service.detectUserIntent("aegissoft.com.tr yi internette araştırır mısın");
+        assertTrue(searchIntent.isPresent());
+        assertEquals("web_search", searchIntent.get().toolName());
+        assertEquals("aegissoft.com.tr", searchIntent.get().argument());
+
+        Optional<ToolExecutionService.ParsedToolCall> mathIntent = service.detectUserIntent("45345 kere 9239 kaç eder");
+        assertTrue(mathIntent.isPresent());
+        assertEquals("calculator", mathIntent.get().toolName());
+        assertTrue(mathIntent.get().argument().contains("45345 * 9239"));
+
+        Optional<ToolExecutionService.ParsedToolCall> teamsIntent = service.detectUserIntent("agent teams: mimari tasarım değerlendirmesi");
+        assertTrue(teamsIntent.isPresent());
+        assertEquals("agent_teams", teamsIntent.get().toolName());
+    }
+
+    @Test
+    @DisplayName("AgentTeamsTool generates structured multidisciplinary consensus report")
+    void agentTeamsToolExecutesSuccessfully() throws ExecutionException, InterruptedException {
+        AgentTeamsTool teamsTool = new AgentTeamsTool();
+        ToolResult res = teamsTool.execute("Güvenlik Mimarisi ve Çıkarım Motoru | Red Team, Mimari").get();
+        assertTrue(res.success());
+        assertTrue(res.output().contains("aegisAI Agent Teams Konsensüs Raporu"));
+        assertTrue(res.output().contains("Red Team"));
+    }
+
+    @Test
+    @DisplayName("ShellCommandTool blocks dangerous commands under Auto Auth Review")
+    void shellCommandToolBlocksDestructiveCommands() throws ExecutionException, InterruptedException {
+        AppSettings settings = new AppSettings();
+        settings.setPluginAutoAuthReviewEnabled(true);
+        ShellCommandTool shell = new ShellCommandTool(settings);
+
+        ToolResult res = shell.execute("rm -rf /").get();
+        assertFalse(res.success());
+        assertTrue(res.output().contains("GÜVENLİK İNCELEMESİ"));
+    }
 }

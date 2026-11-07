@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 
 public final class MarkdownRenderer {
     private static final Pattern INLINE_TOKEN_PATTERN = Pattern.compile(
-            "`([^`]+)`|\\*\\*([^*]+)\\*\\*|(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)|\\[([^\\]]+)\\]\\((https?://[^)\\s]+)\\)"
+            "`([^`]+)`|\\*\\*([^*]+)\\*\\*|(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)|\\[([^\\]]+)\\]\\((https?://[^)\\s]+)\\)|(https?://[a-zA-Z0-9.-]+(?:/[^\\s)<>\"']*)?)"
     );
     private static final Pattern ORDERED_LIST_PATTERN = Pattern.compile("^(\\d+)\\.\\s+(.*)$");
 
@@ -248,6 +248,7 @@ public final class MarkdownRenderer {
             String italicText = matcher.group(3);
             String linkText = matcher.group(4);
             String linkUrl = matcher.group(5);
+            String rawUrl = matcher.group(6);
 
             if (inlineCode != null) {
                 Label codePill = new Label(inlineCode);
@@ -265,6 +266,11 @@ public final class MarkdownRenderer {
                 Hyperlink link = new Hyperlink(linkText);
                 link.getStyleClass().add("md-link");
                 link.setOnAction(e -> openExternalUrl(linkUrl));
+                flow.getChildren().add(link);
+            } else if (rawUrl != null) {
+                Hyperlink link = new Hyperlink(rawUrl);
+                link.getStyleClass().add("md-link");
+                link.setOnAction(e -> openExternalUrl(rawUrl));
                 flow.getChildren().add(link);
             }
 
@@ -321,11 +327,16 @@ public final class MarkdownRenderer {
         if (url == null || url.isBlank()) {
             return;
         }
-        try {
-            if (Desktop.isDesktopSupported()) {
-                Desktop.getDesktop().browse(URI.create(url.trim()));
+        String cleanUrl = url.trim();
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
+                    new ProcessBuilder("cmd", "/c", "start", "", cleanUrl).start();
+                } else if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                    Desktop.getDesktop().browse(URI.create(cleanUrl));
+                }
+            } catch (Exception ignored) {
             }
-        } catch (Exception ignored) {
-        }
+        });
     }
 }

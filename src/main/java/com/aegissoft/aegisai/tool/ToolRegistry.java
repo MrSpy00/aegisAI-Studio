@@ -1,6 +1,7 @@
 package com.aegissoft.aegisai.tool;
 
 import com.aegissoft.aegisai.model.AppSettings;
+import com.aegissoft.aegisai.storage.AppPaths;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,9 +14,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ToolRegistry {
     private final Map<String, Tool> tools = new ConcurrentHashMap<>();
     private final AppSettings settings;
+    private final AppPaths appPaths;
 
     public ToolRegistry(AppSettings settings) {
+        this(settings, new AppPaths());
+    }
+
+    public ToolRegistry(AppSettings settings, AppPaths appPaths) {
         this.settings = Objects.requireNonNull(settings, "settings null olamaz.");
+        this.appPaths = Objects.requireNonNull(appPaths, "appPaths null olamaz.");
         registerDefaults();
     }
 
@@ -25,6 +32,10 @@ public final class ToolRegistry {
         register(new WorkspaceSearchTool());
         register(new ReadFileTool());
         register(new WebSearchTool());
+        register(new ShellCommandTool(settings));
+        register(new SessionSearchTool(appPaths));
+        register(new SubagentTool());
+        register(new AgentTeamsTool());
     }
 
     public void register(Tool tool) {
@@ -51,8 +62,17 @@ public final class ToolRegistry {
         if ("web_search".equals(toolName)) {
             return settings.isPluginWebSearchEnabled();
         }
-        if ("read_file".equals(toolName) || "workspace_search".equals(toolName)) {
+        if ("read_file".equals(toolName) || "workspace_search".equals(toolName) || "shell_exec".equals(toolName)) {
             return settings.isPluginShellEnabled();
+        }
+        if ("session_search".equals(toolName)) {
+            return settings.isPluginSessionSearchEnabled();
+        }
+        if ("subagent_call".equals(toolName)) {
+            return settings.isPluginSubagentEnabled();
+        }
+        if ("agent_teams".equals(toolName)) {
+            return settings.isPluginAgentTeamsEnabled();
         }
         return true;
     }
@@ -74,8 +94,9 @@ public final class ToolRegistry {
         }
         StringBuilder sb = new StringBuilder();
         sb.append("<available_tools>\n");
-        sb.append("Aşağıdaki yerel sistem araçlarını kullanabilirsin. Bir aracı tetiklemek için yanıtında şu formatı kullan:\n");
-        sb.append("[TOOL_CALL: araç_adı | argüman]\n\n");
+        sb.append("Aşağıdaki yerel sistem araçlarını kullanabilirsin. Bir aracı tetiklemek için yanıtında doğrudan şu formatı kullan:\n");
+        sb.append("[TOOL_CALL: araç_adı | argüman]\n");
+        sb.append("veya <tool_call name=\"araç_adı\">argüman</tool_call>\n\n");
         for (ToolDefinition d : defs) {
             sb.append("- ").append(d.getName()).append(": ").append(d.getDescription()).append(" (Örnek: `").append(d.getUsageExample()).append("`)\n");
         }

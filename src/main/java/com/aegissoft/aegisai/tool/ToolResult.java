@@ -54,4 +54,8 @@ public final class ToolResult {
     public long executionTimeMs() {
         return executionTimeMs;
     }
+
+    public long elapsedMs() {
+        return executionTimeMs;
+    }
 }

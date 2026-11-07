@@ -112,7 +112,10 @@ public class MainView extends BorderPane {
         statusPill.setAlignment(Pos.CENTER_LEFT);
         statusPill.setPadding(new Insets(2, 8, 2, 8));
         statusPill.getStyleClass().add("m3-banner-pill");
-        statusLabel.setMinWidth(Region.USE_PREF_SIZE);
+        statusLabel.setMinWidth(60);
+        statusLabel.setMaxWidth(300);
+        statusLabel.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+        HBox.setHgrow(statusPill, Priority.NEVER);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);

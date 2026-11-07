@@ -123,7 +123,11 @@ public class PersonaPromptBuilder {
         sb.append("- system_info: İşletim sistemi, CPU, RAM ve donanım telemetrisi. Kullanım: [TOOL_CALL: system_info | tum]\n");
         sb.append("- workspace_search: Proje dizininde dosya arama. Kullanım: [TOOL_CALL: workspace_search | <aranan_dosya_veya_kelime>]\n");
         sb.append("- read_file: Çalışma alanındaki bir dosyanın içeriğini okuma. Kullanım: [TOOL_CALL: read_file | <dosya_yolu>]\n");
-        sb.append("Hesaplama, web araması, dosya veya sistem incelemesi gerektiğinde cevabında [TOOL_CALL: araç_adı | argüman] etiketini çağır. Sistem bu aracı otomatik olarak yürütecektir.\n\n");
+        sb.append("- shell_exec: Güvenli terminal ve komut satırı (PowerShell / sh) çalıştırma. Kullanım: [TOOL_CALL: shell_exec | <komut>]\n");
+        sb.append("- session_search: Geçmiş oturumlar ve anılar arasında semantik arama. Kullanım: [TOOL_CALL: session_search | <arama_terimi>]\n");
+        sb.append("- subagent_call: Belirli bir uzmanlık görevi için alt ajan çalıştırma. Kullanım: [TOOL_CALL: subagent_call | <persona> | <görev>]\n");
+        sb.append("- agent_teams: Çoklu uzman ajan takımını (Agent Teams / Council) mimari ve güvenlik analizi için çalıştırma. Kullanım: [TOOL_CALL: agent_teams | <görev_tanımı>]\n");
+        sb.append("Hesaplama, web araması, dosya, komut, takım veya sistem incelemesi gerektiğinde cevabında [TOOL_CALL: araç_adı | argüman] etiketini çağır. Sistem bu aracı otomatik olarak yürütecektir.\n\n");
 
         sb.append("[BEHAVIORAL_CONTRACT]\n");
         sb.append("1. Sen geçici bir sohbet botu değilsin; yukarıdaki kimliğe, görüşlere ve anılara sahip kalıcı bir varlıksın.\n");

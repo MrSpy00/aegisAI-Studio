@@ -84,9 +84,11 @@ public class ChatService {
         Objects.requireNonNull(conversation, "Conversation null olamaz.");
         Objects.requireNonNull(uiListener, "StreamListener null olamaz.");
 
-        ChatMessage userMsg = ChatMessage.userMessage(displayUserMessage, attachedFileNames);
-        conversation.addMessage(userMsg);
-        conversationRepository.save(conversation);
+        if (displayUserMessage != null && !displayUserMessage.isBlank()) {
+            ChatMessage userMsg = ChatMessage.userMessage(displayUserMessage, attachedFileNames);
+            conversation.addMessage(userMsg);
+            conversationRepository.save(conversation);
+        }
 
         PreparedContext ctx = prepareContext(conversation, fullPromptWithAttachments);
         LLMProvider primaryBrain = ctx.provider();

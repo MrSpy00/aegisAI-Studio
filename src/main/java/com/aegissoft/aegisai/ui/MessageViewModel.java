@@ -69,9 +69,16 @@ public class MessageViewModel {
         String badge = message.getModelName().isBlank()
             ? ""
             : "Beyin: " + message.getModelName();
+        String displayContent = message.getContent();
+        if (displayContent != null && (displayContent.contains("<dots_function_call") || displayContent.contains("<invoke") || displayContent.contains("<tool_call") || displayContent.contains("[TOOL_CALL:"))) {
+            displayContent = com.aegissoft.aegisai.tool.ToolExecutionService.stripToolCalls(displayContent);
+            if (displayContent.isBlank()) {
+                displayContent = "⚡ *[aegisAI Otonom Ajan Aracı Yürütüldü]*";
+            }
+        }
         return new MessageViewModel(
             message.getRole(),
-            message.getContent(),
+            displayContent,
             message.getReasoningContent(),
             author,
             badge,
