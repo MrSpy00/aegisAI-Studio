@@ -189,6 +189,7 @@ public final class SettingsDialog {
             "🧬  Persona, Hafıza & Otonomi",
             "🎨  Görünüm, Tema & Arayüz",
             "🔐  Güvenlik, .env & AES Kasa",
+            "🔌  Eklentiler & Araçlar",
             "💾  Depolama, Kısayollar & Hakkında"
         };
 
@@ -254,6 +255,7 @@ public final class SettingsDialog {
             case 2 -> wrapScroll(buildPersonaAndMemoryTab());
             case 3 -> wrapScroll(buildAppearanceAndThemeTab());
             case 4 -> wrapScroll(buildSecurityAndVaultTab());
+            case 5 -> wrapScroll(buildPluginsAndToolsTab());
             default -> wrapScroll(buildStorageAndAboutTab());
         };
 
@@ -1035,6 +1037,179 @@ public final class SettingsDialog {
 
         box.getChildren().addAll(title, pathsCard, shortcutsCard, aboutCard);
         return box;
+    }
+
+    private Node buildPluginsAndToolsTab() {
+        VBox box = new VBox(16);
+        box.setPadding(new Insets(20, 24, 20, 24));
+
+        Label title = new Label("Eklentiler, Ajan Döngüsü & Sistem Araçları");
+        title.setStyle("-fx-font-weight: bold; -fx-font-size: 16px;");
+
+        Label intro = new Label("Modellerin çalışma alanınızda gerçek araçları (Web Arama, Matematik, Dosya Okuma, Terminal/Shell) çalıştırmasını denetleyin.");
+        intro.getStyleClass().add("muted-label");
+
+        Label builtinHeader = new Label("YERLEŞİK EKLENTİ AYARLARI (BUILT-IN PLUGINS)");
+        builtinHeader.getStyleClass().add("section-title");
+
+        HBox subagentRow = buildPluginRow(
+            "🤖",
+            "Subagent",
+            "Set Subagent recursion depth, count, and models.",
+            false,
+            settings.isPluginSubagentEnabled(),
+            settings::setPluginSubagentEnabled
+        );
+
+        HBox webSearchRow = buildPluginRow(
+            "🔍",
+            "Web search",
+            "Set up search provider and live internet snippets.",
+            false,
+            settings.isPluginWebSearchEnabled(),
+            settings::setPluginWebSearchEnabled
+        );
+
+        HBox agentLoopRow = buildPluginRow(
+            "✦",
+            "Agent loop",
+            "Control how the Agent dispatches tool calls and multi-step reasoning.",
+            false,
+            settings.isPluginAgentLoopEnabled(),
+            settings::setPluginAgentLoopEnabled
+        );
+
+        HBox shellRow = buildPluginRow(
+            ">_",
+            "Shell & Workspace",
+            "Limit how long each command may run and how much it may output.",
+            false,
+            settings.isPluginShellEnabled(),
+            settings::setPluginShellEnabled
+        );
+
+        Label expHeader = new Label("DENEYSEL EKLENTİLER (EXPERIMENTAL PLUGINS)");
+        expHeader.getStyleClass().add("section-title");
+
+        HBox agentTeamsRow = buildPluginRow(
+            "👥",
+            "Agent Teams",
+            "Enable team collaboration, team tools, the member roster, and the shared task board.",
+            true,
+            settings.isPluginAgentTeamsEnabled(),
+            settings::setPluginAgentTeamsEnabled
+        );
+
+        HBox voiceInputRow = buildPluginRow(
+            "🎙",
+            "Voice input",
+            "Transcribe recordings locally with SenseVoice; first use requires installing dependencies.",
+            true,
+            settings.isPluginVoiceInputEnabled(),
+            settings::setPluginVoiceInputEnabled
+        );
+
+        HBox autoAuthRow = buildPluginRow(
+            "🛡",
+            "Auto Authorization Review",
+            "Add an Auto review permission mode that uses the model to assess authorization before each tool call.",
+            true,
+            settings.isPluginAutoAuthReviewEnabled(),
+            settings::setPluginAutoAuthReviewEnabled
+        );
+
+        HBox devToolsRow = buildPluginRow(
+            "🛠",
+            "Developer Tools",
+            "Inspect and debug raw session data, grouped chat messages, and the Java backend.",
+            true,
+            settings.isPluginDevToolsEnabled(),
+            settings::setPluginDevToolsEnabled
+        );
+
+        HBox transReasoningRow = buildPluginRow(
+            "🌐",
+            "Machine translation of reasoning",
+            "Machine translation of expanded reasoning; source text is sent to the selected service.",
+            true,
+            settings.isPluginReasoningTranslationEnabled(),
+            settings::setPluginReasoningTranslationEnabled
+        );
+
+        HBox persistTermRow = buildPluginRow(
+            "⚡",
+            "Persistent terminals",
+            "Keep shell processes alive across tool calls.",
+            true,
+            settings.isPluginPersistentTerminalsEnabled(),
+            settings::setPluginPersistentTerminalsEnabled
+        );
+
+        HBox sessionSearchRow = buildPluginRow(
+            "🔎",
+            "Session search",
+            "Give Agents tools to search and read earlier sessions from the current workspace.",
+            true,
+            settings.isPluginSessionSearchEnabled(),
+            settings::setPluginSessionSearchEnabled
+        );
+
+        box.getChildren().addAll(
+            title, intro,
+            builtinHeader,
+            subagentRow, webSearchRow, agentLoopRow, shellRow,
+            expHeader,
+            agentTeamsRow, voiceInputRow, autoAuthRow, devToolsRow, transReasoningRow, persistTermRow, sessionSearchRow
+        );
+        return box;
+    }
+
+    private HBox buildPluginRow(
+        String iconText,
+        String title,
+        String subtitle,
+        boolean isExperimental,
+        boolean initialValue,
+        java.util.function.Consumer<Boolean> onToggle
+    ) {
+        HBox row = new HBox(14);
+        row.getStyleClass().add("settings-row-card");
+        row.setAlignment(Pos.CENTER_LEFT);
+
+        Label iconLbl = new Label(iconText);
+        iconLbl.setStyle("-fx-font-size: 15px; -fx-padding: 6 10 6 10; -fx-background-color: -m3-surface-high; -fx-background-radius: 8px;");
+
+        VBox texts = new VBox(3);
+        HBox titleRow = new HBox(8);
+        titleRow.setAlignment(Pos.CENTER_LEFT);
+
+        Label tLbl = new Label(title);
+        tLbl.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
+        titleRow.getChildren().add(tLbl);
+
+        if (isExperimental) {
+            Label expBadge = new Label("Deneysel");
+            expBadge.setStyle("-fx-font-size: 10px; -fx-text-fill: -m3-tertiary; -fx-background-color: -m3-surface-highest; -fx-background-radius: 999; -fx-padding: 1 6 1 6;");
+            titleRow.getChildren().add(expBadge);
+        }
+
+        Label sLbl = new Label(subtitle);
+        sLbl.getStyleClass().add("muted-label");
+        sLbl.setWrapText(true);
+        texts.getChildren().addAll(titleRow, sLbl);
+        HBox.setHgrow(texts, Priority.ALWAYS);
+
+        AegisToggleSwitch toggle = new AegisToggleSwitch(initialValue, val -> {
+            if (onToggle != null) {
+                onToggle.accept(val);
+            }
+            if (onSettingsSaved != null) {
+                onSettingsSaved.run();
+            }
+        });
+
+        row.getChildren().addAll(iconLbl, texts, toggle);
+        return row;
     }
 
     private HBox buildToggleRow(String title, String subtitle, boolean initialValue, java.util.function.Consumer<Boolean> onToggle) {

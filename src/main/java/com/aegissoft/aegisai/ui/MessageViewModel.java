@@ -20,6 +20,7 @@ public class MessageViewModel {
     private final LongProperty elapsedMs = new SimpleLongProperty(0L);
     private final BooleanProperty streaming = new SimpleBooleanProperty(false);
     private final List<String> attachedFiles;
+    private final long timestampEpochMs;
 
     public MessageViewModel(
         Role role,
@@ -30,6 +31,19 @@ public class MessageViewModel {
         long elapsedMs,
         List<String> attachedFiles
     ) {
+        this(role, initialContent, initialReasoning, authorLabel, brainBadge, elapsedMs, attachedFiles, System.currentTimeMillis());
+    }
+
+    public MessageViewModel(
+        Role role,
+        String initialContent,
+        String initialReasoning,
+        String authorLabel,
+        String brainBadge,
+        long elapsedMs,
+        List<String> attachedFiles,
+        long timestampEpochMs
+    ) {
         this.role = role != null ? role : Role.USER;
         this.content.set(initialContent != null ? initialContent : "");
         this.reasoning.set(initialReasoning != null ? initialReasoning : "");
@@ -37,6 +51,13 @@ public class MessageViewModel {
         this.brainBadge.set(brainBadge != null ? brainBadge : "");
         this.elapsedMs.set(elapsedMs);
         this.attachedFiles = attachedFiles != null ? List.copyOf(attachedFiles) : List.of();
+        this.timestampEpochMs = timestampEpochMs > 0 ? timestampEpochMs : System.currentTimeMillis();
+    }
+
+    public String getFormattedTime() {
+        return java.time.Instant.ofEpochMilli(timestampEpochMs)
+            .atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
     }
 
     public static MessageViewModel fromDomain(ChatMessage message) {
@@ -55,7 +76,8 @@ public class MessageViewModel {
             author,
             badge,
             message.getElapsedMs(),
-            message.getAttachedFileNames()
+            message.getAttachedFileNames(),
+            message.getTimestampEpochMs()
         );
     }
 

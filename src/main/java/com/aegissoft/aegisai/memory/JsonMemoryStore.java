@@ -30,46 +30,11 @@ public class JsonMemoryStore implements MemoryStore {
     }
 
     private synchronized void seedInitialMemoriesIfNeeded() {
-        Path aegisMemFile = memoryFileFor("persona-aegis-prime");
-        if (!Files.exists(aegisMemFile)) {
-            MemoryEntry m1 = new MemoryEntry(
-                "persona-aegis-prime",
-                MemoryType.USER_FACT,
-                "Kullanıcı (MrSpy / aegisSoft) RTX 5070 Ti üzerinde yerel LLM modelleri ve çoklu sağlayıcı mimarileriyle çalışıyor.",
-                0.95,
-                List.of("kullanıcı", "donanım", "yerel-ai", "aegissoft")
-            );
-            m1.setPinned(true);
-
-            MemoryEntry m2 = new MemoryEntry(
-                "persona-aegis-prime",
-                MemoryType.TECHNICAL_CONTEXT,
-                "aegisAI Studio projesinde 'Kişi Kalır, Model Değişir' mimarisiyle Persona ve LLMProvider birbirinden tamamen ayrılmıştır.",
-                0.92,
-                List.of("mimari", "persona", "beyin-nakli", "polimorfizm")
-            );
-
-            MemoryEntry m3 = new MemoryEntry(
-                "persona-aegis-prime",
-                MemoryType.SELF_OPINION,
-                "Üretim kalitesindeki yazılımlarda asla hardcoded API anahtarı veya sahte placeholder bulunmamalıdır.",
-                0.90,
-                List.of("güvenlik", "kalite", "zero-slop")
-            );
-            writeList("persona-aegis-prime", List.of(m1, m2, m3));
-        }
-
-        Path adaMemFile = memoryFileFor("persona-oop-mentor");
-        if (!Files.exists(adaMemFile)) {
-            MemoryEntry m1 = new MemoryEntry(
-                "persona-oop-mentor",
-                MemoryType.TECHNICAL_CONTEXT,
-                "NTP dersi savunmasında CRC kartlarındaki bilişsel (neyi bilir) ve davranışsal (neyi yapar) sorumluluk ayrımı vurgulanmalıdır.",
-                0.94,
-                List.of("ntp", "crc", "oop", "savunma")
-            );
-            m1.setPinned(true);
-            writeList("persona-oop-mentor", List.of(m1));
+        for (String id : List.of("persona-aegis-prime", "persona-aegis-ai", "persona-oop-mentor")) {
+            Path memFile = memoryFileFor(id);
+            if (!Files.exists(memFile)) {
+                writeList(id, List.of());
+            }
         }
     }
 

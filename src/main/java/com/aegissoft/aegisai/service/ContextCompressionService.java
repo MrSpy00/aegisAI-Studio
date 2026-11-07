@@ -134,7 +134,7 @@ public class ContextCompressionService {
         int savedCount = 0;
         Set<String> extractedSnippets = new LinkedHashSet<>();
 
-        Pattern pattern = Pattern.compile("(?i)(mimari|kural|tercih|rtx\\s*5070|java|maven|polimorfizm|öncelik|güvenlik|aes|kasa|token|model|sağlayıcı|database|api|endpoint|kullanıcı)[^.!?\\n]+[.!?\\n]");
+        Pattern pattern = Pattern.compile("(?i)(mimari|kural|tercih|standart|java|maven|polimorfizm|öncelik|güvenlik|aes|kasa|token|model|sağlayıcı|database|api|endpoint|kullanıcı)[^.!?\\n]+[.!?\\n]");
 
         for (ChatMessage msg : messages) {
             String text = msg.getContent();

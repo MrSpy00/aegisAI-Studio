@@ -31,6 +31,7 @@ import com.aegissoft.aegisai.storage.JsonConversationRepository;
 import com.aegissoft.aegisai.storage.JsonPersonaRepository;
 import com.aegissoft.aegisai.storage.JsonProfileRepository;
 import com.aegissoft.aegisai.storage.JsonSettingsRepository;
+import com.aegissoft.aegisai.tool.*;
 import javafx.application.Platform;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
@@ -38,6 +39,7 @@ import javafx.stage.Stage;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -63,6 +65,8 @@ public class ChatController {
     private final ExportService exportService;
     private final StatsService statsService;
     private final ContextCompressionService compressionService;
+    private final ToolRegistry toolRegistry;
+    private final ToolExecutionService toolExecutionService;
 
     private final SidebarPane sidebarPane;
     private final ChatPane chatPane;
@@ -103,6 +107,8 @@ public class ChatController {
         this.chatService.setCompressionService(compressionService);
         this.exportService = new ExportService();
         this.statsService = new StatsService(conversationRepository);
+        this.toolRegistry = new ToolRegistry(appSettings);
+        this.toolExecutionService = new ToolExecutionService(toolRegistry);
 
         try {
             this.activeTheme = ThemeManager.MaterialTheme.valueOf(appSettings.getThemeName());
@@ -240,14 +246,33 @@ public class ChatController {
         selectConversation(created);
     }
 
+    private List<ProviderProfile> getSortedProfilesWithReadyIds(Set<String> readyProfileIds) {
+        List<ProviderProfile> all = new ArrayList<>(providerRegistry.getAllProfiles());
+        for (ProviderProfile p : all) {
+            if (p.isLocalEndpoint() || keyVaultService.hasConfiguredKey(p)) {
+                readyProfileIds.add(p.getId());
+            }
+        }
+        all.sort((a, b) -> {
+            boolean aReady = readyProfileIds.contains(a.getId());
+            boolean bReady = readyProfileIds.contains(b.getId());
+            if (aReady != bReady) {
+                return aReady ? -1 : 1;
+            }
+            return a.getDisplayName().compareToIgnoreCase(b.getDisplayName());
+        });
+        return all;
+    }
+
     private void selectConversation(Conversation conversation) {
         if (conversation == null) {
             return;
         }
         this.activeConversation = conversation;
 
-        List<ProviderProfile> profiles = providerRegistry.getAllProfiles();
-        mainView.populateBrainProfiles(profiles, conversation.getActiveProfileId());
+        Set<String> readyProfileIds = new HashSet<>();
+        List<ProviderProfile> profiles = getSortedProfilesWithReadyIds(readyProfileIds);
+        mainView.populateBrainProfiles(profiles, conversation.getActiveProfileId(), readyProfileIds);
 
         ProviderProfile activeProf = providerRegistry.getProvider(conversation.getActiveProfileId()).getProfile();
         String model = conversation.getActiveModel().isBlank() ? activeProf.getDefaultModel() : conversation.getActiveModel();
@@ -358,6 +383,29 @@ public class ChatController {
                             handleExecuteContextCompression();
                         }
                     });
+                    if (appSettings.isPluginAgentLoopEnabled() && toolExecutionService.hasToolCall(fullText)) {
+                        toolExecutionService.executeFirstToolCall(fullText).thenAccept(optResult -> {
+                            if (optResult.isPresent()) {
+                                ToolResult tr = optResult.get();
+                                Platform.runLater(() -> {
+                                    String toolMsgContent = "### 🛠️ Araç Yürütme Sonucu: `" + tr.toolName() + "`\n" +
+                                        tr.output() + "\n\n*(Yürütme süresi: " + tr.executionTimeMs() + " ms)*";
+                                    ChatMessage toolMsg = ChatMessage.assistantMessage(
+                                        toolMsgContent,
+                                        activeConversation.getPersonaId(),
+                                        "aegisAI Araç Yöneticisi",
+                                        activeConversation.getActiveProfileId(),
+                                        activeConversation.getActiveModel(),
+                                        tr.executionTimeMs()
+                                    );
+                                    activeConversation.addMessage(toolMsg);
+                                    conversationRepository.save(activeConversation);
+                                    chatPane.getMessageItems().add(MessageViewModel.fromDomain(toolMsg));
+                                    chatPane.scrollToBottom();
+                                });
+                            }
+                        });
+                    }
                 }
 
                 @Override
@@ -398,7 +446,11 @@ public class ChatController {
             new SlashCommand("/stats", "/stats", "Token kullanımı, hafıza sayısı ve oturum istatistiklerini gösterir", "BİLGİ", args -> showStatsMessage()),
             new SlashCommand("/memory", "/memory", "Kalıcı hafıza ve iç ses panelini öne çıkarır", "HAFIZA", args -> focusMemoryTab()),
             new SlashCommand("/mcp", "/mcp", "Model Context Protocol (MCP) durumunu gösterir", "ARAÇLAR", args -> showMcpStatusMessage()),
-            new SlashCommand("/skill", "/skill", "Yüklü becerileri ve prompt kütüphanesini listeler", "ARAÇLAR", args -> showSkillsMessage())
+            new SlashCommand("/skill", "/skill", "Yüklü becerileri ve prompt kütüphanesini listeler", "ARAÇLAR", args -> showSkillsMessage()),
+            new SlashCommand("/calc", "/calc <ifade>", "Hassas matematiksel hesaplama motoru (örn: /calc 45345 * 9239)", "ARAÇLAR", this::handleSlashCalc),
+            new SlashCommand("/sysinfo", "/sysinfo", "Yerel CPU, RAM ve işletim sistemi telemetrisini raporlar", "ARAÇLAR", args -> handleSlashSysInfo()),
+            new SlashCommand("/find", "/find <kelime>", "Çalışma alanında dosya ismi araması yapar", "ARAÇLAR", this::handleSlashWorkspaceFind),
+            new SlashCommand("/search", "/search <sorgu>", "Canlı DuckDuckGo web araması yapar", "ARAÇLAR", this::handleSlashWebSearch)
         );
         chatPane.registerSlashCommands(list);
     }
@@ -505,10 +557,112 @@ public class ChatController {
                 showSkillsMessage();
                 return true;
             }
+            case "/calc", "/hesapla" -> {
+                handleSlashCalc(args);
+                return true;
+            }
+            case "/sysinfo", "/sistem" -> {
+                handleSlashSysInfo();
+                return true;
+            }
+            case "/find", "/ara" -> {
+                handleSlashWorkspaceFind(args);
+                return true;
+            }
+            case "/search", "/web" -> {
+                handleSlashWebSearch(args);
+                return true;
+            }
             default -> {
                 return false;
             }
         }
+    }
+
+    private void handleSlashCalc(String expr) {
+        if (expr.isBlank()) {
+            mainView.setConnectionStatus(false, false, "Kullanım: /calc <ifade> (örn: /calc 45345 * 9239)");
+            return;
+        }
+        toolRegistry.getTool("calculator").ifPresent(tool -> {
+            tool.execute(expr).thenAccept(res -> Platform.runLater(() -> {
+                MessageViewModel vm = new MessageViewModel(
+                    Role.ASSISTANT,
+                    "### 🧮 Hesaplama Sonucu\n" + res.output(),
+                    "",
+                    "Hesap Makinesi",
+                    "Yerel Araç",
+                    res.executionTimeMs(),
+                    List.of()
+                );
+                chatPane.getMessageItems().add(vm);
+                chatPane.scrollToBottom();
+            }));
+        });
+    }
+
+    private void handleSlashSysInfo() {
+        toolRegistry.getTool("system_info").ifPresent(tool -> {
+            tool.execute("").thenAccept(res -> Platform.runLater(() -> {
+                MessageViewModel vm = new MessageViewModel(
+                    Role.ASSISTANT,
+                    "### 💻 Sistem Telemetrisi\n" + res.output(),
+                    "",
+                    "Sistem Monitörü",
+                    "Yerel Araç",
+                    res.executionTimeMs(),
+                    List.of()
+                );
+                chatPane.getMessageItems().add(vm);
+                chatPane.scrollToBottom();
+            }));
+        });
+    }
+
+    private void handleSlashWorkspaceFind(String query) {
+        if (query.isBlank()) {
+            mainView.setConnectionStatus(false, false, "Kullanım: /find <dosya_adı>");
+            return;
+        }
+        toolRegistry.getTool("workspace_search").ifPresent(tool -> {
+            tool.execute(query).thenAccept(res -> Platform.runLater(() -> {
+                MessageViewModel vm = new MessageViewModel(
+                    Role.ASSISTANT,
+                    "### 🔍 Çalışma Alanı Arama Sonuçları: `" + query + "`\n" + res.output(),
+                    "",
+                    "Dosya Gezgini",
+                    "Yerel Araç",
+                    res.executionTimeMs(),
+                    List.of()
+                );
+                chatPane.getMessageItems().add(vm);
+                chatPane.scrollToBottom();
+            }));
+        });
+    }
+
+    private void handleSlashWebSearch(String query) {
+        if (query.isBlank()) {
+            mainView.setConnectionStatus(false, false, "Kullanım: /search <arama_ifadesi>");
+            return;
+        }
+        mainView.setConnectionStatus(true, false, "Web aranıyor: " + query + "...");
+        toolRegistry.getTool("web_search").ifPresent(tool -> {
+            tool.execute(query).thenAccept(res -> Platform.runLater(() -> {
+                mainView.setConnectionStatus(true, false, "Arama tamamlandı · " + res.executionTimeMs() + " ms");
+                MessageViewModel vm = new MessageViewModel(
+                    Role.ASSISTANT,
+                    "### 🌐 Web Arama Sonuçları: `" + query + "`\n" + res.output(),
+                    "",
+                    "Web Arama",
+                    "Yerel Araç",
+                    res.executionTimeMs(),
+                    List.of()
+                );
+                chatPane.getMessageItems().add(vm);
+                chatPane.scrollToBottom();
+            }));
+        });
     }
 
     public void handleExecuteContextCompression() {
@@ -554,7 +708,9 @@ public class ChatController {
         for (ProviderProfile prof : providerRegistry.getAllProfiles()) {
             if (prof.getId().equalsIgnoreCase(args) || prof.getDisplayName().toLowerCase().contains(args.toLowerCase())) {
                 handleBrainChanged(prof);
-                mainView.populateBrainProfiles(providerRegistry.getAllProfiles(), prof.getId());
+                Set<String> readyProfileIds = new HashSet<>();
+                List<ProviderProfile> sorted = getSortedProfilesWithReadyIds(readyProfileIds);
+                mainView.populateBrainProfiles(sorted, prof.getId(), readyProfileIds);
                 return;
             }
         }
@@ -930,7 +1086,9 @@ public class ChatController {
                 providerRegistry.reloadProviders();
                 applyAppSettings();
                 if (activeConversation != null) {
-                    mainView.populateBrainProfiles(providerRegistry.getAllProfiles(), activeConversation.getActiveProfileId());
+                    Set<String> readyProfileIds = new HashSet<>();
+                    List<ProviderProfile> sorted = getSortedProfilesWithReadyIds(readyProfileIds);
+                    mainView.populateBrainProfiles(sorted, activeConversation.getActiveProfileId(), readyProfileIds);
                     ProviderProfile activeProf = providerRegistry.getProvider(activeConversation.getActiveProfileId()).getProfile();
                     Set<String> models = new LinkedHashSet<>();
                     if (activeConversation.getActiveModel() != null && !activeConversation.getActiveModel().isBlank()) {
@@ -949,7 +1107,9 @@ public class ChatController {
                     if (selectedModel != null && !selectedModel.isBlank()) {
                         handleModelChanged(selectedModel);
                     }
-                    mainView.populateBrainProfiles(providerRegistry.getAllProfiles(), selectedProfile.getId());
+                    Set<String> readyProfileIds = new HashSet<>();
+                    List<ProviderProfile> sorted = getSortedProfilesWithReadyIds(readyProfileIds);
+                    mainView.populateBrainProfiles(sorted, selectedProfile.getId(), readyProfileIds);
                 }
             }
         ).showAndWait();

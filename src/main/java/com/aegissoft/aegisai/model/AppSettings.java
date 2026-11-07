@@ -8,9 +8,21 @@ public final class AppSettings {
     private boolean enableMarkdownRendering = true;
     private boolean showMessageTelemetry = true;
     private boolean showReasoningBlocks = true;
-    private boolean enterToSend = false;
+    private boolean enterToSend = true;
     private boolean maskPersonalFactsInCloud = false;
     private int uiFontSizePx = 13;
+
+    private boolean pluginSubagentEnabled = true;
+    private boolean pluginWebSearchEnabled = true;
+    private boolean pluginAgentLoopEnabled = true;
+    private boolean pluginShellEnabled = true;
+    private boolean pluginAgentTeamsEnabled = false;
+    private boolean pluginVoiceInputEnabled = false;
+    private boolean pluginAutoAuthReviewEnabled = false;
+    private boolean pluginDevToolsEnabled = false;
+    private boolean pluginReasoningTranslationEnabled = false;
+    private boolean pluginPersistentTerminalsEnabled = false;
+    private boolean pluginSessionSearchEnabled = false;
 
     private String defaultProfileId = ProviderPreset.OPENROUTER.getProfileId();
     private String defaultModel = ProviderPreset.OPENROUTER.getDefaultModel();
@@ -324,5 +336,93 @@ public final class AppSettings {
 
     public void setRedactSecretsInLogs(boolean redactSecretsInLogs) {
         this.redactSecretsInLogs = redactSecretsInLogs;
+    }
+
+    public boolean isPluginSubagentEnabled() {
+        return pluginSubagentEnabled;
+    }
+
+    public void setPluginSubagentEnabled(boolean pluginSubagentEnabled) {
+        this.pluginSubagentEnabled = pluginSubagentEnabled;
+    }
+
+    public boolean isPluginWebSearchEnabled() {
+        return pluginWebSearchEnabled;
+    }
+
+    public void setPluginWebSearchEnabled(boolean pluginWebSearchEnabled) {
+        this.pluginWebSearchEnabled = pluginWebSearchEnabled;
+    }
+
+    public boolean isPluginAgentLoopEnabled() {
+        return pluginAgentLoopEnabled;
+    }
+
+    public void setPluginAgentLoopEnabled(boolean pluginAgentLoopEnabled) {
+        this.pluginAgentLoopEnabled = pluginAgentLoopEnabled;
+    }
+
+    public boolean isPluginShellEnabled() {
+        return pluginShellEnabled;
+    }
+
+    public void setPluginShellEnabled(boolean pluginShellEnabled) {
+        this.pluginShellEnabled = pluginShellEnabled;
+    }
+
+    public boolean isPluginAgentTeamsEnabled() {
+        return pluginAgentTeamsEnabled;
+    }
+
+    public void setPluginAgentTeamsEnabled(boolean pluginAgentTeamsEnabled) {
+        this.pluginAgentTeamsEnabled = pluginAgentTeamsEnabled;
+    }
+
+    public boolean isPluginVoiceInputEnabled() {
+        return pluginVoiceInputEnabled;
+    }
+
+    public void setPluginVoiceInputEnabled(boolean pluginVoiceInputEnabled) {
+        this.pluginVoiceInputEnabled = pluginVoiceInputEnabled;
+    }
+
+    public boolean isPluginAutoAuthReviewEnabled() {
+        return pluginAutoAuthReviewEnabled;
+    }
+
+    public void setPluginAutoAuthReviewEnabled(boolean pluginAutoAuthReviewEnabled) {
+        this.pluginAutoAuthReviewEnabled = pluginAutoAuthReviewEnabled;
+    }
+
+    public boolean isPluginDevToolsEnabled() {
+        return pluginDevToolsEnabled;
+    }
+
+    public void setPluginDevToolsEnabled(boolean pluginDevToolsEnabled) {
+        this.pluginDevToolsEnabled = pluginDevToolsEnabled;
+    }
+
+    public boolean isPluginReasoningTranslationEnabled() {
+        return pluginReasoningTranslationEnabled;
+    }
+
+    public void setPluginReasoningTranslationEnabled(boolean pluginReasoningTranslationEnabled) {
+        this.pluginReasoningTranslationEnabled = pluginReasoningTranslationEnabled;
+    }
+
+    public boolean isPluginPersistentTerminalsEnabled() {
+        return pluginPersistentTerminalsEnabled;
+    }
+
+    public void setPluginPersistentTerminalsEnabled(boolean pluginPersistentTerminalsEnabled) {
+        this.pluginPersistentTerminalsEnabled = pluginPersistentTerminalsEnabled;
+    }
+
+    public boolean isPluginSessionSearchEnabled() {
+        return pluginSessionSearchEnabled;
+    }
+
+    public void setPluginSessionSearchEnabled(boolean pluginSessionSearchEnabled) {
+        this.pluginSessionSearchEnabled = pluginSessionSearchEnabled;
     }
 }

@@ -10,6 +10,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -251,13 +252,6 @@ public class MainView extends BorderPane {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button councilBtn = new Button("🏛 Konsey");
-        councilBtn.getStyleClass().add("m3-btn-tonal");
-        councilBtn.setMinWidth(Region.USE_PREF_SIZE);
-        councilBtn.setTooltip(new Tooltip("Çoklu Persona Tartışma Arenasını Aç"));
-        MotionEngine.attachTactilePhysics(councilBtn);
-        councilBtn.setOnAction(e -> onOpenCouncilRoom.run());
-
         Button innerVoiceBtn = new Button("🧠 İç Ses");
         innerVoiceBtn.getStyleClass().add("m3-btn-tonal");
         innerVoiceBtn.setMinWidth(Region.USE_PREF_SIZE);
@@ -266,16 +260,6 @@ public class MainView extends BorderPane {
         innerVoiceBtn.setOnAction(e -> {
             innerVoiceOpen = !innerVoiceOpen;
             setInnerVoiceVisible(innerVoiceOpen);
-        });
-
-        themeCombo.setItems(FXCollections.observableArrayList(ThemeManager.MaterialTheme.values()));
-        themeCombo.getSelectionModel().select(ThemeManager.MaterialTheme.CRIMSON_KRAKEN);
-        themeCombo.setPrefWidth(170);
-        themeCombo.setMinWidth(140);
-        themeCombo.setOnAction(e -> {
-            if (!updatingSelectors && themeCombo.getValue() != null) {
-                onThemeSelected.accept(themeCombo.getValue());
-            }
         });
 
         Button settingsBtn = new Button("⚙ Ayarlar");
@@ -290,9 +274,7 @@ public class MainView extends BorderPane {
             modelLbl, modelCombo, probeBtn,
             personaLbl, personaCombo,
             spacer,
-            councilBtn,
             innerVoiceBtn,
-            themeCombo,
             settingsBtn
         );
         return bar;
@@ -321,8 +303,53 @@ public class MainView extends BorderPane {
     }
 
     public void populateBrainProfiles(List<ProviderProfile> profiles, String selectedProfileId) {
+        populateBrainProfiles(profiles, selectedProfileId, java.util.Collections.emptySet());
+    }
+
+    public void populateBrainProfiles(List<ProviderProfile> profiles, String selectedProfileId, java.util.Set<String> readyProfileIds) {
         updatingSelectors = true;
         try {
+            brainCombo.setCellFactory(lv -> new ListCell<>() {
+                @Override
+                protected void updateItem(ProviderProfile item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || item == null) {
+                        setText(null);
+                        setGraphic(null);
+                    } else {
+                        boolean ready = readyProfileIds != null && readyProfileIds.contains(item.getId());
+                        Label dot = new Label(ready ? "●" : "○");
+                        dot.setStyle(ready ? "-fx-text-fill: -m3-success; -fx-font-size: 11px;" : "-fx-text-fill: -m3-text-muted; -fx-font-size: 11px;");
+                        Label name = new Label(item.getDisplayName() + (ready ? (item.isLocalEndpoint() ? " [Yerel]" : " [Hazır]") : ""));
+                        name.setStyle(ready ? "-fx-font-weight: 700; -fx-text-fill: -m3-text-primary;" : "-fx-text-fill: -m3-text-secondary;");
+                        HBox box = new HBox(6, dot, name);
+                        box.setAlignment(Pos.CENTER_LEFT);
+                        setGraphic(box);
+                        setText(null);
+                    }
+                }
+            });
+            brainCombo.setButtonCell(new ListCell<>() {
+                @Override
+                protected void updateItem(ProviderProfile item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || item == null) {
+                        setText(null);
+                        setGraphic(null);
+                    } else {
+                        boolean ready = readyProfileIds != null && readyProfileIds.contains(item.getId());
+                        Label dot = new Label(ready ? "●" : "○");
+                        dot.setStyle(ready ? "-fx-text-fill: -m3-success; -fx-font-size: 11px;" : "-fx-text-fill: -m3-text-muted; -fx-font-size: 11px;");
+                        Label name = new Label(item.getDisplayName());
+                        name.setStyle(ready ? "-fx-font-weight: 700; -fx-text-fill: -m3-text-primary;" : "-fx-text-fill: -m3-text-secondary;");
+                        HBox box = new HBox(6, dot, name);
+                        box.setAlignment(Pos.CENTER_LEFT);
+                        setGraphic(box);
+                        setText(null);
+                    }
+                }
+            });
+
             brainCombo.setItems(FXCollections.observableArrayList(profiles));
             for (ProviderProfile p : profiles) {
                 if (p.getId().equals(selectedProfileId)) {

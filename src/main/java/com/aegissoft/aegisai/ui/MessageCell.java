@@ -84,6 +84,12 @@ public class MessageCell extends ListCell<MessageViewModel> {
             header.getChildren().add(elapsed);
         }
 
+        Label timeLabel = new Label(boundVm.getFormattedTime());
+        timeLabel.getStyleClass().add("m3-label-muted");
+        timeLabel.setStyle("-fx-font-size: 10.5px; -fx-opacity: 0.72;");
+        timeLabel.setMinWidth(Region.USE_PREF_SIZE);
+        header.getChildren().add(timeLabel);
+
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
         header.getChildren().add(headerSpacer);

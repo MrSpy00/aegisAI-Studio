@@ -207,8 +207,8 @@ class SystemSecurityAndMechanicsAuditTest {
 
         Conversation conv = new Conversation("Telemetry Test", "persona-aegis-prime", "primary-local", "qwen-27b");
         conv.addMessage(new ChatMessage(Role.USER, "Test prompt"));
-        conv.addMessage(ChatMessage.assistantMessage("Response 1", "persona-aegis-prime", "Aegis Prime", "primary-local", "qwen-27b", 120L));
-        conv.addMessage(ChatMessage.assistantMessage("Response 2", "persona-aegis-prime", "Aegis Prime", "primary-local", "qwen-27b", 180L));
+        conv.addMessage(ChatMessage.assistantMessage("Response 1", "persona-aegis-prime", "aegisAI", "primary-local", "qwen-27b", 120L));
+        conv.addMessage(ChatMessage.assistantMessage("Response 2", "persona-aegis-prime", "aegisAI", "primary-local", "qwen-27b", 180L));
         convRepo.save(conv);
 
         StatsService statsService = new StatsService(convRepo);

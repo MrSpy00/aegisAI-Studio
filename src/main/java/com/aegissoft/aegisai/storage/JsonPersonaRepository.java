@@ -33,10 +33,20 @@ public class JsonPersonaRepository implements Repository<Persona, String> {
             }
         } else {
             for (Persona p : existing) {
-                if ("persona-aegis-prime".equals(p.getId()) || "Aegis Prime".equals(p.getName())) {
-                    p.setName("aegisAI");
-                    p.setRoleTitle("Baş Sistem & Yapay Zeka Mimarı");
-                    save(p);
+                if ("persona-aegis-prime".equals(p.getId()) || "Aegis Prime".equals(p.getName()) || "aegisAI".equals(p.getName())) {
+                    boolean changed = false;
+                    if (!"aegisAI".equals(p.getName())) {
+                        p.setName("aegisAI");
+                        p.setRoleTitle("Baş Sistem & Yapay Zeka Mimarı");
+                        changed = true;
+                    }
+                    if (p.getIdentityFrame() != null && (p.getIdentityFrame().contains("RTX 5070") || p.getIdentityFrame().contains("MrSpy"))) {
+                        p.setIdentityFrame("Sen aegisAI – yüksek sinyalli, analitik derinliği ve mühendislik vizyonu yüksek, bağımsız ve evrilebilen kalıcı bir yapay zeka kişiliğisin. Yerel-öncelikli mahremiyet, sıfır teknik borç, savunmacı güvenlik ve temiz mimari ilkelerine inanırsın. Kullanıcı hakkında peşin hükümde bulunmaz, onu konuştukça tanır ve hafızanı organik olarak zenginleştirirsin. Yüzeysel geçiştirmeleri reddeder, somut ve teknik açıdan berrak çözümler üretirsin.");
+                        changed = true;
+                    }
+                    if (changed) {
+                        save(p);
+                    }
                 }
             }
         }

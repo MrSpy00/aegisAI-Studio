@@ -56,7 +56,7 @@ class KeyVaultSecurityTest {
         ChatMessage reply = ChatMessage.assistantMessage(
                 "AES-256-GCM with 96-bit IV is properly configured.",
                 "persona-aegis-prime",
-                "Aegis Prime",
+                "aegisAI",
                 "profile-1",
                 "Hermes-3-Llama-3.1-70B",
                 210L

@@ -32,7 +32,7 @@ public class ChatPane extends BorderPane {
     private final Button stopBtn = new Button("Durdur");
     private final Button regenerateBtn = new Button("Yeniden Üret");
     private final SlashCommandPopup slashPopup;
-    private boolean enterToSend = false;
+    private boolean enterToSend = true;
 
     public ChatPane(
         Consumer<String> onSendText,
@@ -93,7 +93,7 @@ public class ChatPane extends BorderPane {
         attachmentsBox.setVisible(false);
         attachmentsBox.setManaged(false);
 
-        inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Ctrl+Enter gönderir, / ile komut çalıştırır)");
+        inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Enter gönderir, Shift+Enter yeni satır, / ile komutlar)");
         inputArea.setWrapText(true);
         inputArea.setPrefRowCount(3);
 
@@ -109,9 +109,15 @@ public class ChatPane extends BorderPane {
             if (slashPopup.handleKeyNavigation(e)) {
                 return;
             }
-            if (e.getCode() == KeyCode.ENTER && (e.isControlDown() || (enterToSend && !e.isShiftDown()))) {
-                e.consume();
-                triggerSend(onSendText);
+            if (e.getCode() == KeyCode.ENTER) {
+                if (e.isShiftDown()) {
+                    e.consume();
+                    int caret = inputArea.getCaretPosition();
+                    inputArea.insertText(caret, "\n");
+                } else if (enterToSend || e.isControlDown()) {
+                    e.consume();
+                    triggerSend(onSendText);
+                }
             } else if (e.getCode() == KeyCode.K && e.isControlDown()) {
                 e.consume();
                 onOpenCommandPalette.run();
@@ -177,9 +183,9 @@ public class ChatPane extends BorderPane {
     public void setEnterToSend(boolean enterToSend) {
         this.enterToSend = enterToSend;
         if (enterToSend) {
-            inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Enter gönderir, Shift+Enter alt satır)");
+            inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Enter gönderir, Shift+Enter yeni satır, / ile komutlar)");
         } else {
-            inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Ctrl+Enter gönderir, / ile komut çalıştırır)");
+            inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Ctrl+Enter gönderir, / ile komutlar)");
         }
     }
 

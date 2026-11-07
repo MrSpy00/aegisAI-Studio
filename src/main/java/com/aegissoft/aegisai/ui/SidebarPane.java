@@ -87,44 +87,12 @@ public class SidebarPane extends VBox {
         HBox convActions = new HBox(8, renameBtn, deleteBtn);
         convActions.setAlignment(Pos.CENTER_LEFT);
 
-        Label mgmtHeader = new Label("YÖNETİM & TAŞINABİLİRLİK");
-        mgmtHeader.getStyleClass().add("m3-section-header");
-        mgmtHeader.setPadding(new Insets(6, 0, 0, 0));
-
-        Button settingsBtn = new Button("⚙ Ayarlar & 42 Sağlayıcı Merkezi");
+        Button settingsBtn = new Button("⚙ Ayarlar & Sistem Merkezi");
         settingsBtn.getStyleClass().add("m3-btn-tonal");
         settingsBtn.setMaxWidth(Double.MAX_VALUE);
         settingsBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(settingsBtn);
         settingsBtn.setOnAction(e -> onOpenSettings.run());
-
-        Button profilesBtn = new Button("Beyin Profilleri & Kasa");
-        profilesBtn.getStyleClass().add("m3-btn-tonal");
-        profilesBtn.setMaxWidth(Double.MAX_VALUE);
-        profilesBtn.setMinWidth(Region.USE_PREF_SIZE);
-        MotionEngine.attachTactilePhysics(profilesBtn);
-        profilesBtn.setOnAction(e -> onOpenProfiles.run());
-
-        Button personasBtn = new Button("Persona Varlıkları");
-        personasBtn.getStyleClass().add("m3-btn-tonal");
-        personasBtn.setMaxWidth(Double.MAX_VALUE);
-        personasBtn.setMinWidth(Region.USE_PREF_SIZE);
-        MotionEngine.attachTactilePhysics(personasBtn);
-        personasBtn.setOnAction(e -> onOpenPersonas.run());
-
-        Button exportAegisBtn = new Button(".aegis Dışa Aktar");
-        exportAegisBtn.setMaxWidth(Double.MAX_VALUE);
-        exportAegisBtn.setMinWidth(Region.USE_PREF_SIZE);
-        HBox.setHgrow(exportAegisBtn, Priority.ALWAYS);
-        exportAegisBtn.setOnAction(e -> onExportPersonaCapsule.run());
-
-        Button importAegisBtn = new Button(".aegis İçe Al");
-        importAegisBtn.setMaxWidth(Double.MAX_VALUE);
-        importAegisBtn.setMinWidth(Region.USE_PREF_SIZE);
-        HBox.setHgrow(importAegisBtn, Priority.ALWAYS);
-        importAegisBtn.setOnAction(e -> onImportPersonaCapsule.run());
-
-        HBox capsuleRow = new HBox(8, exportAegisBtn, importAegisBtn);
 
         getChildren().addAll(
             newChatBtn,
@@ -132,11 +100,7 @@ public class SidebarPane extends VBox {
             convHeader,
             conversationListView,
             convActions,
-            mgmtHeader,
-            settingsBtn,
-            profilesBtn,
-            personasBtn,
-            capsuleRow
+            settingsBtn
         );
     }
 
