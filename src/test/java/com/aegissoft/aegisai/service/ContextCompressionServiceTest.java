@@ -73,25 +73,25 @@ class ContextCompressionServiceTest {
         ContextCompressionService service = new ContextCompressionService(memoryStore, convRepo);
 
         Conversation conv = new Conversation("Kompaksiyon Testi", "persona-aegis-ai", "test-brain", "test-model");
-        for (int i = 0; i < 10; i++) {
-            conv.addMessage(ChatMessage.userMessage("Mesaj #" + i + " teknik analiz ve mimari detay.", List.of()));
-            conv.addMessage(new ChatMessage(Role.ASSISTANT, "Asistan yanıtı #" + i + " detaylı açıklama."));
+        for (int i = 0; i < 15; i++) {
+            conv.addMessage(ChatMessage.userMessage("Kullanıcı Mesajı #" + i + " - aegisAI Studio mimarisinde kalıcı persona hafızası, sıfır mock ilkesi, 42 sağlayıcı protokolü ve çok katmanlı token tasarrufu analizi yürütülmektedir.", List.of()));
+            conv.addMessage(new ChatMessage(Role.ASSISTANT, "Asistan Yanıtı #" + i + " - Sistem kuralları başarıyla doğrulanmıştır. Her bir sağlayıcı OpenAI SSE, Anthropic SSE ve yerel modeller üzerinden çalışacak şekilde yapılandırılmıştır."));
         }
         convRepo.save(conv);
 
         int initialSize = conv.getMessages().size();
-        assertEquals(20, initialSize);
+        assertEquals(30, initialSize);
 
         ContextCompressionService.CompressionResult result = service.compress(conv, "persona-aegis-ai", null);
 
         assertTrue(result.success());
-        assertEquals(20, result.messagesBefore());
-        assertEquals(5, result.messagesAfter());
+        assertEquals(30, result.messagesBefore());
+        assertEquals(9, result.messagesAfter());
         assertTrue(result.tokensBefore() > result.tokensAfter());
         assertTrue(result.savingsPercentage() > 0.0);
 
         Conversation saved = convRepo.findById(conv.getId()).orElseThrow();
-        assertEquals(5, saved.getMessages().size());
+        assertEquals(9, saved.getMessages().size());
         assertEquals(Role.SYSTEM, saved.getMessages().get(0).getRole());
         assertTrue(saved.getMessages().get(0).getContent().contains("aegisAI Context Compaction Matrix"));
     }

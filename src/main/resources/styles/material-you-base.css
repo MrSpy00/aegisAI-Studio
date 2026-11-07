@@ -135,11 +135,10 @@
 .window-control-btn {
     -fx-background-color: transparent;
     -fx-text-fill: -m3-text-secondary;
-    -fx-background-radius: 8px;
-    -fx-border-radius: 8px;
-    -fx-padding: 4 11 4 11;
-    -fx-font-size: 12px;
-    -fx-font-weight: 700;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-padding: 5 10 5 10;
+    -fx-alignment: center;
     -fx-cursor: hand;
 }
 
@@ -148,20 +147,27 @@
     -fx-text-fill: -m3-text-primary;
 }
 
+.window-control-btn:hover SVGPath {
+    -fx-stroke: -m3-text-primary;
+}
+
 .window-close-btn {
     -fx-background-color: transparent;
     -fx-text-fill: -m3-text-secondary;
-    -fx-background-radius: 8px;
-    -fx-border-radius: 8px;
-    -fx-padding: 4 11 4 11;
-    -fx-font-size: 12px;
-    -fx-font-weight: 700;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-padding: 5 10 5 10;
+    -fx-alignment: center;
     -fx-cursor: hand;
 }
 
 .window-close-btn:hover {
-    -fx-background-color: #E11D48;
+    -fx-background-color: #E81123;
     -fx-text-fill: #FFFFFF;
+}
+
+.window-close-btn:hover SVGPath {
+    -fx-stroke: #FFFFFF;
 }
 
 .m3-top-bar, .m3-topbar {

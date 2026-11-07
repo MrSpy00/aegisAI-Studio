@@ -31,7 +31,6 @@ public class ChatPane extends BorderPane {
     private final Button sendBtn = new Button("Gönder");
     private final Button stopBtn = new Button("Durdur");
     private final Button regenerateBtn = new Button("Yeniden Üret");
-    private final Button compactBtn = new Button("Sıkıştır (/compress)");
     private final SlashCommandPopup slashPopup;
     private boolean enterToSend = false;
 
@@ -150,11 +149,6 @@ public class ChatPane extends BorderPane {
         regenerateBtn.setMinWidth(Region.USE_PREF_SIZE);
         regenerateBtn.setOnAction(e -> onRegenerateLast.run());
 
-        compactBtn.getStyleClass().add("m3-btn-tonal");
-        compactBtn.setMinWidth(Region.USE_PREF_SIZE);
-        MotionEngine.attachTactilePhysics(compactBtn);
-        compactBtn.setOnAction(e -> onSendText.accept("/compress"));
-
         Region actionSpacer = new Region();
         HBox.setHgrow(actionSpacer, Priority.ALWAYS);
 
@@ -169,7 +163,7 @@ public class ChatPane extends BorderPane {
         MotionEngine.attachTactilePhysics(sendBtn);
         sendBtn.setOnAction(e -> triggerSend(onSendText));
 
-        HBox actionRow = new HBox(8, attachBtn, clearAttachBtn, regenerateBtn, compactBtn, actionSpacer, stopBtn, sendBtn);
+        HBox actionRow = new HBox(8, attachBtn, clearAttachBtn, regenerateBtn, actionSpacer, stopBtn, sendBtn);
         actionRow.setAlignment(Pos.CENTER_LEFT);
 
         composerWrapper.getChildren().addAll(slashPopup, attachmentsBox, inputArea, actionRow);

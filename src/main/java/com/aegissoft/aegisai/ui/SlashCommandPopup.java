@@ -71,12 +71,18 @@ public class SlashCommandPopup extends VBox {
         if (commands != null) {
             allCommands.clear();
             allCommands.addAll(commands);
-            filter("");
+            filteredCommands.setAll(allCommands);
+            countBadge.setText(String.valueOf(allCommands.size()));
+            hide();
         }
     }
 
     public void filter(String query) {
-        String clean = query != null ? query.trim() : "";
+        if (query == null || !query.trim().startsWith("/")) {
+            hide();
+            return;
+        }
+        String clean = query.trim();
         List<SlashCommand> matched = new ArrayList<>();
         for (SlashCommand cmd : allCommands) {
             if (cmd.matches(clean)) {

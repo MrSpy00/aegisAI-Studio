@@ -13,7 +13,6 @@ import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -208,7 +207,7 @@ public class ProfileDialog {
             ProviderProfile sel = profileListView.getSelectionModel().getSelectedItem();
             if (sel != null) {
                 if (!providerRegistry.deleteProfile(sel.getId())) {
-                    new Alert(Alert.AlertType.WARNING, "Sistemde en az bir sağlayıcı profili bulunmalıdır.").showAndWait();
+                    MaterialDialog.showWarning(stage, "Profil Uyarısı", "Profil silinemez", "Sistemde en az bir sağlayıcı profili bulunmalıdır.");
                     return;
                 }
                 profileListView.setItems(FXCollections.observableArrayList(providerRegistry.getAllProfiles()));
@@ -266,9 +265,9 @@ public class ProfileDialog {
                 persistCurrentForm.run();
                 probeStatusLbl.setText("✓ Profil ve anahtar kaydedildi.");
             } catch (NumberFormatException nfe) {
-                new Alert(Alert.AlertType.ERROR, "Maksimum token alanı geçerli bir tam sayı olmalıdır.").showAndWait();
+                MaterialDialog.showError(stage, "Biçim Hatası", "Geçersiz Sayı", "Maksimum token alanı geçerli bir tam sayı olmalıdır.");
             } catch (IllegalArgumentException ex) {
-                new Alert(Alert.AlertType.ERROR, ex.getMessage()).showAndWait();
+                MaterialDialog.showError(stage, "Doğrulama Hatası", "Profil kaydedilemedi", ex.getMessage());
             }
         });
 
@@ -276,7 +275,7 @@ public class ProfileDialog {
             try {
                 persistCurrentForm.run();
             } catch (Exception ex) {
-                new Alert(Alert.AlertType.ERROR, ex.getMessage()).showAndWait();
+                MaterialDialog.showError(stage, "Doğrulama Hatası", "İşlem başarısız", ex.getMessage());
                 return;
             }
             ProviderProfile target = profileListView.getSelectionModel().getSelectedItem();

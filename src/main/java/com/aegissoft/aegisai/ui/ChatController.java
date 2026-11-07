@@ -32,8 +32,6 @@ import com.aegissoft.aegisai.storage.JsonPersonaRepository;
 import com.aegissoft.aegisai.storage.JsonProfileRepository;
 import com.aegissoft.aegisai.storage.JsonSettingsRepository;
 import javafx.application.Platform;
-import javafx.scene.control.Alert;
-import javafx.scene.control.TextInputDialog;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
@@ -808,14 +806,13 @@ public class ChatController {
                     updateBanner();
                 } else {
                     mainView.setConnectionStatus(false, false, "Bağlantı Hatası (" + result.latencyMs() + " ms)");
-                    Alert alert = new Alert(Alert.AlertType.WARNING);
-                    alert.setTitle("Sağlayıcı Bağlantı & Model Sorgulama Uyarısı");
-                    alert.setHeaderText(prof.getDisplayName() + " sunucusundan aktif modeller çekilemedi");
-                    alert.setContentText(
+                    MaterialDialog.showWarning(
+                        primaryStage,
+                        "Sağlayıcı Bağlantı & Model Sorgulama Uyarısı",
+                        prof.getDisplayName() + " sunucusundan aktif modeller çekilemedi",
                         result.statusSummary()
                         + "\n\n• API anahtarınızı veya yerel sunucu adresinizi (Base URL) yapılandırmak için üst çubuktan '⚙ Ayarlar' ekranını açabilirsiniz."
                     );
-                    alert.showAndWait();
                 }
             }));
     }
@@ -870,7 +867,7 @@ public class ChatController {
                 ExportService.CodeAttachment att = exportService.readCodeFileSafely(p);
                 pendingAttachments.add(att);
             } catch (StorageException ex) {
-                new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait();
+                MaterialDialog.showWarning(primaryStage, "Dosya Okuma Uyarısı", "Dosya içeriği aktarılamadı", ex.getMessage());
             }
         }
         chatPane.updateAttachmentChips(
@@ -890,10 +887,13 @@ public class ChatController {
         if (sel == null) {
             return;
         }
-        TextInputDialog dlg = new TextInputDialog(sel.getTitle());
-        dlg.setTitle("Sohbeti Yeniden Adlandır");
-        dlg.setHeaderText("Yeni sohbet başlığını girin:");
-        dlg.showAndWait().ifPresent(newTitle -> {
+        MaterialDialog.showTextInput(
+            primaryStage,
+            "Sohbeti Yeniden Adlandır",
+            "Yeni sohbet başlığını belirleyin:",
+            "Sohbet başlığı...",
+            sel.getTitle()
+        ).ifPresent(newTitle -> {
             if (!newTitle.isBlank()) {
                 sel.setTitle(newTitle.trim());
                 conversationRepository.save(sel);
@@ -1009,7 +1009,7 @@ public class ChatController {
                 exportService.exportToMarkdownFile(activeConversation, file.toPath());
                 mainView.setConnectionStatus(true, false, "Markdown dışa aktarıldı");
             } catch (StorageException e) {
-                new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+                MaterialDialog.showError(primaryStage, "Markdown Dışa Aktarma Hatası", "Dışa aktarma işlemi başarısız oldu", e.getMessage());
             }
         }
     }
@@ -1027,7 +1027,7 @@ public class ChatController {
                 exportService.exportToJsonFile(activeConversation, file.toPath());
                 mainView.setConnectionStatus(true, false, "JSON dışa aktarıldı");
             } catch (StorageException e) {
-                new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+                MaterialDialog.showError(primaryStage, "JSON Dışa Aktarma Hatası", "Dışa aktarma işlemi başarısız oldu", e.getMessage());
             }
         }
     }
@@ -1043,7 +1043,7 @@ public class ChatController {
                 personaPackService.exportPersonaPack(persona, file.toPath());
                 mainView.setConnectionStatus(true, false, ".aegis kapsülü dışa aktarıldı (Anahtarsız & SHA-256 doğrulamalı)");
             } catch (StorageException e) {
-                new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+                MaterialDialog.showError(primaryStage, "Persona Kapsülü Hatası", "Kapsül dışa aktarılamadı", e.getMessage());
             }
         }
     }
@@ -1059,7 +1059,7 @@ public class ChatController {
                 handlePersonaChanged(imported);
                 mainView.setConnectionStatus(true, false, "Persona içe aktarıldı: " + imported.getName());
             } catch (StorageException e) {
-                new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+                MaterialDialog.showError(primaryStage, "Persona Kapsülü Hatası", "Kapsül içe alınamadı", e.getMessage());
             }
         }
     }
@@ -1094,10 +1094,11 @@ public class ChatController {
     }
 
     private void showProviderErrorAlert(ProviderException ex) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Sağlayıcı (Beyin) İletişim Uyarısı");
-        alert.setHeaderText(ex.getMessage());
-        alert.setContentText(ex.getUserHint());
-        alert.showAndWait();
+        MaterialDialog.showError(
+            primaryStage,
+            "Sağlayıcı (Beyin) İletişim Uyarısı",
+            ex.getMessage(),
+            ex.getUserHint()
+        );
     }
 }

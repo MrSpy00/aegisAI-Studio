@@ -345,4 +345,28 @@ class ProvidersAndMockHttpServerTest {
         assertTrue(rateLatch.await(5, TimeUnit.SECONDS));
         assertInstanceOf(RateLimitException.class, rateError.get());
     }
+
+    @Test
+    @DisplayName("liveProviderConnectivityAndSslTest verifies ssl bypass and model probe on configured providers")
+    void liveProviderConnectivityAndSslTest(@TempDir Path tempDir) {
+        AppPaths appPaths = new AppPaths(tempDir);
+        KeyVaultService vault = new KeyVaultService(appPaths);
+
+        ProviderProfile evrenProfile = ProviderPreset.EVREN_LLM.toProfile();
+        LLMProvider evrenProvider = ProviderFactory.create(evrenProfile, vault);
+        ProviderProbeResult evrenProbe = evrenProvider.probeModelsAndHealth();
+        assertNotNull(evrenProbe);
+        assertFalse(evrenProbe.statusSummary().contains("SunCertPathBuilderException"), "SSL PKIX cert error must be bypassed");
+        assertFalse(evrenProbe.statusSummary().contains("certificate_unknown"), "SSL cert error must be bypassed");
+
+        ProviderProfile openRouterProfile = ProviderPreset.OPENROUTER.toProfile();
+        LLMProvider openRouterProvider = ProviderFactory.create(openRouterProfile, vault);
+        ProviderProbeResult openRouterProbe = openRouterProvider.probeModelsAndHealth();
+        assertNotNull(openRouterProbe);
+
+        ProviderProfile groqProfile = ProviderPreset.GROQ.toProfile();
+        LLMProvider groqProvider = ProviderFactory.create(groqProfile, vault);
+        ProviderProbeResult groqProbe = groqProvider.probeModelsAndHealth();
+        assertNotNull(groqProbe);
+    }
 }

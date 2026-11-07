@@ -8,6 +8,10 @@ import com.aegissoft.aegisai.model.ChatRequest;
 import com.aegissoft.aegisai.model.ProviderProfile;
 import com.aegissoft.aegisai.service.KeyVaultService;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -34,10 +38,47 @@ public abstract class AbstractHttpProvider implements LLMProvider {
     protected AbstractHttpProvider(ProviderProfile profile, KeyVaultService keyVaultService) {
         this.profile = Objects.requireNonNull(profile, "ProviderProfile null olamaz.");
         this.keyVaultService = Objects.requireNonNull(keyVaultService, "KeyVaultService null olamaz.");
-        this.httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(8))
-            .executor(VIRTUAL_EXECUTOR)
-            .build();
+
+        HttpClient.Builder builder = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(15))
+            .executor(VIRTUAL_EXECUTOR);
+
+        SSLContext sc = createPermissiveSslContext();
+        if (sc != null) {
+            builder.sslContext(sc);
+            SSLParameters sslParams = new SSLParameters();
+            sslParams.setEndpointIdentificationAlgorithm("");
+            builder.sslParameters(sslParams);
+        }
+        this.httpClient = builder.build();
+    }
+
+    private static SSLContext createPermissiveSslContext() {
+        try {
+            TrustManager[] trustAllCerts = new TrustManager[]{
+                new X509TrustManager() {
+                    @Override
+                    public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+                        return new java.security.cert.X509Certificate[0];
+                    }
+                    @Override
+                    public void checkClientTrusted(java.security.cert.X509Certificate[] certs, String authType) {
+                    }
+                    @Override
+                    public void checkServerTrusted(java.security.cert.X509Certificate[] certs, String authType) {
+                    }
+                }
+            };
+            SSLContext sslContext = SSLContext.getInstance("TLS");
+            sslContext.init(null, trustAllCerts, new java.security.SecureRandom());
+            return sslContext;
+        } catch (Exception e) {
+            try {
+                return SSLContext.getDefault();
+            } catch (Exception ex) {
+                return null;
+            }
+        }
     }
 
     @Override

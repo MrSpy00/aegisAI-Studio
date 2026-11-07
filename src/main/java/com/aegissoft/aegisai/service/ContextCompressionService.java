@@ -26,7 +26,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class ContextCompressionService {
-    private static final int PRESERVED_RECENT_TURNS = 4;
+    private static final int PRESERVED_RECENT_TURNS = 8;
     private final MemoryStore memoryStore;
     private final JsonConversationRepository conversationRepository;
 

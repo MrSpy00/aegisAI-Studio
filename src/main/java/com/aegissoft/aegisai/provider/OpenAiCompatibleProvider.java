@@ -37,11 +37,12 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
 
     @Override
     protected URI buildChatEndpointUri() {
-        String base = profile.getBaseUrl();
-        if (base.endsWith("/chat/completions")) {
-            return URI.create(base);
+        String base = profile.getBaseUrl().trim();
+        String clean = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+        if (clean.endsWith("/chat/completions")) {
+            return URI.create(clean);
         }
-        return URI.create(base + "/chat/completions");
+        return URI.create(clean + "/chat/completions");
     }
 
     @Override
@@ -150,7 +151,8 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
     public List<String> listModels() throws ProviderException {
         long startNs = System.nanoTime();
         try {
-            String base = profile.getBaseUrl();
+            String rawBase = profile.getBaseUrl().trim();
+            String base = rawBase.endsWith("/") ? rawBase.substring(0, rawBase.length() - 1) : rawBase;
             URI uri = URI.create(base.endsWith("/models") ? base : base + "/models");
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(uri)

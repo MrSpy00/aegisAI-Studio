@@ -109,7 +109,11 @@ public final class WindowChromeHelper {
             stage.setHeight(bounds.getHeight());
             customMaximized = true;
             if (maximizeBtn != null) {
-                maximizeBtn.setText("❐");
+                if (maximizeBtn.getGraphic() instanceof javafx.scene.shape.SVGPath path) {
+                    path.setContent("M 2.5 2.5 H 9.5 V 9.5 H 2.5 Z M 0.5 7.5 V 0.5 H 7.5");
+                } else {
+                    maximizeBtn.setText("❐");
+                }
             }
         } else {
             stage.setX(restoreX);
@@ -118,7 +122,11 @@ public final class WindowChromeHelper {
             stage.setHeight(Math.max(minHeight, restoreHeight));
             customMaximized = false;
             if (maximizeBtn != null) {
-                maximizeBtn.setText("□");
+                if (maximizeBtn.getGraphic() instanceof javafx.scene.shape.SVGPath path) {
+                    path.setContent("M 0.5 0.5 H 9.5 V 9.5 H 0.5 Z");
+                } else {
+                    maximizeBtn.setText("□");
+                }
             }
         }
     }

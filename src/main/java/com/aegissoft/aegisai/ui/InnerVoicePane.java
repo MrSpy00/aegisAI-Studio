@@ -12,7 +12,6 @@ import com.aegissoft.aegisai.service.StatsService;
 import com.aegissoft.aegisai.storage.JsonPersonaRepository;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -24,7 +23,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -496,18 +494,25 @@ public class InnerVoicePane extends BorderPane {
         if (activePersona == null) {
             return;
         }
-        TextInputDialog topicDlg = new TextInputDialog();
-        topicDlg.setTitle("Yeni Görüş Ekle");
-        topicDlg.setHeaderText("Görüş Konusu (Örn: Mikroservis vs Monolit)");
-        Optional<String> topicOpt = topicDlg.showAndWait();
+        var owner = getScene() != null ? getScene().getWindow() : null;
+        Optional<String> topicOpt = MaterialDialog.showTextInput(
+            owner,
+            "Yeni Görüş Ekle",
+            "Görüş Konusu Belirleyin:",
+            "Örn: Mikroservis vs Monolit, Güvenlik, vb.",
+            ""
+        );
         if (topicOpt.isEmpty() || topicOpt.get().isBlank()) {
             return;
         }
 
-        TextInputDialog stanceDlg = new TextInputDialog();
-        stanceDlg.setTitle("Görüş Duruşu");
-        stanceDlg.setHeaderText("Personanın bu konudaki duruşu:");
-        Optional<String> stanceOpt = stanceDlg.showAndWait();
+        Optional<String> stanceOpt = MaterialDialog.showTextInput(
+            owner,
+            "Görüş Duruşu",
+            "Personanın Bu Konudaki Duruşu & İlkesi:",
+            "Örn: Güvenlik asla konfora feda edilmemelidir.",
+            ""
+        );
         if (stanceOpt.isEmpty() || stanceOpt.get().isBlank()) {
             return;
         }
@@ -521,11 +526,14 @@ public class InnerVoicePane extends BorderPane {
         if (activePersona == null) {
             return;
         }
-        TextInputDialog dlg = new TextInputDialog();
-        dlg.setTitle("Kalıcı Hafızaya Yeni Anı Ekle");
-        dlg.setHeaderText("Personanın her beyinde hatırlayacağı bilgiyi yazın:");
-        dlg.setContentText("Anı:");
-        dlg.showAndWait().ifPresent(text -> {
+        var owner = getScene() != null ? getScene().getWindow() : null;
+        MaterialDialog.showTextInput(
+            owner,
+            "Kalıcı Hafızaya Yeni Anı Ekle",
+            "Personanın her beyinde hatırlayacağı kritik bilgiyi girin:",
+            "Anı / Teknik gerçek...",
+            ""
+        ).ifPresent(text -> {
             if (!text.isBlank()) {
                 MemoryEntry entry = new MemoryEntry(
                     activePersona.getId(),
@@ -542,15 +550,19 @@ public class InnerVoicePane extends BorderPane {
     }
 
     private void promptEditMemory() {
+        var owner = getScene() != null ? getScene().getWindow() : null;
         MemoryEntry sel = memoryListView.getSelectionModel().getSelectedItem();
         if (sel == null || activePersona == null) {
-            new Alert(Alert.AlertType.INFORMATION, "Düzenlemek için listeden bir anı seçin.").showAndWait();
+            MaterialDialog.showInfo(owner, "Anı Seçimi", "Lütfen bir anı seçin", "Düzenlemek için listeden bir anı kaydı seçmelisiniz.");
             return;
         }
-        TextInputDialog dlg = new TextInputDialog(sel.getContent());
-        dlg.setTitle("Anıyı Düzenle");
-        dlg.setHeaderText("Anı içeriğini güncelleyin:");
-        dlg.showAndWait().ifPresent(newText -> {
+        MaterialDialog.showTextInput(
+            owner,
+            "Anıyı Düzenle",
+            "Anı içeriğini güncelleyin:",
+            "Anı metni...",
+            sel.getContent()
+        ).ifPresent(newText -> {
             if (!newText.isBlank()) {
                 sel.setContent(newText.trim());
                 memoryStore.update(activePersona.getId(), sel);

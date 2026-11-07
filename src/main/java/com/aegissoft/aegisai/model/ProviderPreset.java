@@ -546,6 +546,10 @@ public enum ProviderPreset {
         return "profile-" + name().toLowerCase().replace('_', '-');
     }
 
+    public ProviderProfile toProfile() {
+        return toDefaultProfile(getProfileId());
+    }
+
     public ProviderProfile toDefaultProfile(String id) {
         return ProviderProfile.fromPreset(id != null ? id : getProfileId(), this);
     }

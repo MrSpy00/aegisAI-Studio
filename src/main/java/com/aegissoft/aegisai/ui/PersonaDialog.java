@@ -8,7 +8,6 @@ import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -143,7 +142,7 @@ public class PersonaDialog {
             Persona sel = personaListView.getSelectionModel().getSelectedItem();
             if (sel != null) {
                 if (personaRepository.findAll().size() <= 1) {
-                    new Alert(Alert.AlertType.WARNING, "Sistemde en az bir Persona varlığı bulunmalıdır.").showAndWait();
+                    MaterialDialog.showWarning(stage, "Persona Uyarısı", "Persona silinemez", "Sistemde en az bir Persona varlığı bulunmalıdır.");
                     return;
                 }
                 personaRepository.deleteById(sel.getId());
@@ -184,7 +183,7 @@ public class PersonaDialog {
                 personaListView.getSelectionModel().select(sel);
                 onPersonasChanged.run();
             } catch (IllegalArgumentException ex) {
-                new Alert(Alert.AlertType.ERROR, ex.getMessage()).showAndWait();
+                MaterialDialog.showError(stage, "Persona Kayıt Hatası", "Girdi doğrulanamadı", ex.getMessage());
             }
         });
 

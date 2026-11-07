@@ -23,8 +23,8 @@ public final class AppSettings {
 
     private String defaultPersonaId = "persona-aegis-ai";
     private boolean autoCompressEnabled = true;
-    private int autoCompressMessageThreshold = 16;
-    private int autoCompressTokenThreshold = 12000;
+    private int autoCompressMessageThreshold = 36;
+    private int autoCompressTokenThreshold = 36000;
     private boolean autonomousReflectionEnabled = true;
     private boolean autoMemoryExtractionEnabled = true;
     private int maxInjectedMemories = 8;

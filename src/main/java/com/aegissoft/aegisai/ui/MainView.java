@@ -18,6 +18,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 
 import java.util.ArrayList;
@@ -109,10 +110,16 @@ public class MainView extends BorderPane {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button minBtn = new Button("─");
+        Button minBtn = new Button();
         minBtn.getStyleClass().add("window-control-btn");
-        minBtn.setMinWidth(38);
-        minBtn.setPrefWidth(38);
+        SVGPath minIcon = new SVGPath();
+        minIcon.setContent("M 0 5 H 10");
+        minIcon.setStyle("-fx-stroke: -m3-text-secondary; -fx-stroke-width: 1.2px; -fx-fill: transparent;");
+        minBtn.setGraphic(minIcon);
+        minBtn.setMinWidth(42);
+        minBtn.setPrefWidth(42);
+        minBtn.setMinHeight(28);
+        minBtn.setPrefHeight(28);
         minBtn.setTooltip(new Tooltip("Simge Durumuna Küçült"));
         minBtn.setOnAction(e -> {
             if (primaryStage != null) {
@@ -120,10 +127,16 @@ public class MainView extends BorderPane {
             }
         });
 
-        Button maxRestoreBtn = new Button("□");
+        Button maxRestoreBtn = new Button();
         maxRestoreBtn.getStyleClass().add("window-control-btn");
-        maxRestoreBtn.setMinWidth(38);
-        maxRestoreBtn.setPrefWidth(38);
+        SVGPath maxIcon = new SVGPath();
+        maxIcon.setContent("M 0.5 0.5 H 9.5 V 9.5 H 0.5 Z");
+        maxIcon.setStyle("-fx-stroke: -m3-text-secondary; -fx-stroke-width: 1.2px; -fx-fill: transparent;");
+        maxRestoreBtn.setGraphic(maxIcon);
+        maxRestoreBtn.setMinWidth(42);
+        maxRestoreBtn.setPrefWidth(42);
+        maxRestoreBtn.setMinHeight(28);
+        maxRestoreBtn.setPrefHeight(28);
         maxRestoreBtn.setTooltip(new Tooltip("Ekranı Kapla / Geri Yükle"));
         maxRestoreBtn.setOnAction(e -> {
             if (windowChromeHelper != null) {
@@ -131,10 +144,16 @@ public class MainView extends BorderPane {
             }
         });
 
-        Button closeBtn = new Button("✕");
+        Button closeBtn = new Button();
         closeBtn.getStyleClass().addAll("window-control-btn", "window-close-btn");
-        closeBtn.setMinWidth(42);
-        closeBtn.setPrefWidth(42);
+        SVGPath closeIcon = new SVGPath();
+        closeIcon.setContent("M 0 0 L 9 9 M 9 0 L 0 9");
+        closeIcon.setStyle("-fx-stroke: -m3-text-secondary; -fx-stroke-width: 1.2px; -fx-fill: transparent;");
+        closeBtn.setGraphic(closeIcon);
+        closeBtn.setMinWidth(44);
+        closeBtn.setPrefWidth(44);
+        closeBtn.setMinHeight(28);
+        closeBtn.setPrefHeight(28);
         closeBtn.setTooltip(new Tooltip("Uygulamayı Kapat"));
         closeBtn.setOnAction(e -> {
             if (onWindowClosing != null) {
