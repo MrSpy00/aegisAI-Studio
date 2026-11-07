@@ -12,6 +12,7 @@
 [![Providers](https://img.shields.io/badge/Providers-42%20Live%20Endpoints-1565C0?style=for-the-badge)](src/main/java/com/aegissoft/aegisai/model/ProviderPreset.java)
 [![Design System](https://img.shields.io/badge/UI%2FUX-Material%20You%20(M3)-8E24AA?style=for-the-badge)](src/main/resources/styles/material-you-base.css)
 [![Security](https://img.shields.io/badge/Vault-AES--256--GCM%20Zero--Leak-2E7D32?style=for-the-badge)](src/main/java/com/aegissoft/aegisai/service/KeyVaultService.java)
+[![Tests](https://img.shields.io/badge/JUnit%205-34%20Passing%20(100%25)-2E7D32?style=for-the-badge&logo=junit5&logoColor=white)](src/test/java)
 [![aegisSoft](https://img.shields.io/badge/aegisSoft-aegissoft.com.tr-B71C1C?style=for-the-badge)](https://aegissoft.com.tr)
 [![GitHub](https://img.shields.io/badge/GitHub-MrSpy00-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/MrSpy00/aegisAI-Studio)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1E1A1D?style=for-the-badge)](LICENSE)
@@ -54,9 +55,14 @@ Geleneksel yapay zeka masaüstü ve web istemcilerinde bir "karakter" veya "asis
 | :--- | :--- | :--- |
 | **Canlı Beyin Nakli (Brain Swap)** | `ChatService.prepareContext()` + `PersonaPromptBuilder` | Aktif Persona'nın kimliğini, `Mood` vektörünü, `Opinion` listesini ve en alakalı anılarını birleştirerek herhangi bir `LLMProvider` beynine çalışma zamanında aktarır. |
 | **42 Gerçek Sağlayıcı & Canlı Model Sorgulama** | `ProviderPreset` + `LLMProvider.probeModelsAndHealth()` | Tek tıkla sunucu gecikmesini (`ms`) ölçer ve sağlayıcının `/v1/models`, `/v1beta/models` veya `/api/tags` uç noktasından gerçek aktif modelleri canlı olarak çeker. |
+| **Otonom Araç & Ajan Takımları Döngüsü** | `ToolRegistry` + `ToolExecutionService` | Canlı Web Arama (DuckDuckGo), Ajan Ekipleri (konsensüs), Alt Ajan Delege Etme, Yetki Denetimli Kabuk Komutları, Hesap Makinesi, Sistem Bilgisi ve Çalışma Alanı Arama araçlarını otomatik yürütür. |
+| **Canlı Akış Maskeleme & Tek Kabarcık Sentezi** | `ChatController` + `toolCallDetectedInStream` | Canlı akışta ham XML/fonksiyon etiketlerini kullanıcıya göstermeden maskeler, arka planda aracı çalıştırır ve doğrulanmış gerçek çıktıyla tek mesajda akıcı sentez üretir. |
+| **Pürüzsüz Otomatik Kaydırma (Auto-Scroll Lock)** | `ChatPane.scrollToBottom()` + `ScrollBar` | Uzun mesajlar akarken veya yeni mesaj eklendiğinde çift-darbeli (two-pulse) `ScrollBar` kilitlemesiyle sohbet ekranını sürekli en alt satırda tutar. |
+| **Büzüşme Önleyici Markdown Tablo Motoru** | `MarkdownRenderer.flushTable()` + `ColumnConstraints` | Tablo sütunlarının tek harf genişliğine çökmesini engelleyen katı sütun kısıtlamaları, başlık kartları ve yatay kaydırma (`ScrollPane`) desteği. |
+| **Vektörel SVG İkon Sistemi (`AegisIcons`)** | `AegisIcons` + JavaFX `SVGPath` | Tüm arayüz butonlarında sistem fontu bağımlılıklarını ortadan kaldıran, kırık kutu (`[]`) gliflerini sıfırlayan yüksek çözünürlüklü vektör SVG grafikleri. |
+| **70+ Yazılım Dilinde Kod ve Sohbet Aktarımı** | `ExportService` + `FileChooser` Filtreleri | C++, Rust, Go, Python, Java, TypeScript, Kotlin, Dart dahil 70'ten fazla dilde kanonik sözdizimi tespiti ve Markdown/JSON/TXT dışa aktarma. |
 | **Temaya Entegre Özel Pencere Çerçevesi** | `StageStyle.UNDECORATED` + `WindowChromeHelper` | Standart Windows başlık çubuğunu kaldırarak temayla bütünleşik özel başlık çubuğu (`─`, `□`/`❐`, `✕`), sürükleme, çift tıkla ekranı kaplama ve 8 yönlü kenar boyutlandırma sunar. |
 | **6 Kategorili Ayarlar Merkezi** | `SettingsDialog` + `AppSettings` + `AegisToggleSwitch` | Görünüm & Tema, 42 Sağlayıcı & Canlı Model Keşfi, Model & Üretim, Persona & Bilişsel Evrim, Güvenlik & Anahtar Kasası ve Depolama & Kısayollar kategorilerini tek merkezde toplar. |
-| **Zengin Markdown & Kod Hücresi Motoru** | `MarkdownRenderer` + `MessageCell` | Ham `###` veya `**` karakterleri yerine başlıkları, kalın/italik vurguları, satır içi kodları, tabloları, alıntıları ve tek tıkla kopyalanabilir kod bloklarını canlı JavaFX düğümlerine dönüştürür. |
 | **Hibrit Hafıza Arama Motoru** | `HybridMemoryRetriever` (`MemoryRetriever` Stratejisi) | BM25 benzeri kelime/kök örtüşmesi, anlamsal etiket eşleşmesi, önem ağırlığı (`[0.0 - 1.0]`), üstel zaman aşımı (recency decay) ve sabitlenmiş (pinned) anı önceliğini birleştirir. |
 | **Konsey Odası (Multi-Persona Council)** | `PersonaRoomService` + `PersonaRoomPane` | Birden fazla Persona'yı (*aegisAI*, *Prof. Ada*, *Sentinel*, *Hermes Polymath*) farklı beyinlerle aynı teknik problem etrafında çok turlu tartışmaya sokar. |
 | **Taşınabilir `.aegis` Kapsülleri** | `PersonaPackService` | Bir Persona'yı tüm hafızası, görüşleri ve evrim geçmişiyle birlikte **SHA-256** doğrulamalı `.aegis` dosyası olarak dışa/içe aktarır (**API anahtarları asla kapsüle dahil edilmez**). |
@@ -132,10 +138,18 @@ com.aegissoft.aegisai
 ### Yöntem 1 — Tek Tıkla Başlatma (`aegisAI-Studio.bat`)
 Proje kök dizinindeki **[`aegisAI-Studio.bat`](aegisAI-Studio.bat)** dosyasına çift tıklamanız yeterlidir.
 
-### Yöntem 2 — Taşınabilir Tek Dosya JAR (`Portable Fat-JAR`) Üretme ve Çalıştırma
+### Yöntem 2 — Taşınabilir Tek Dosya JAR (`Portable Fat-JAR`) ve Yerel EXE (`aegisAI-Studio.exe`) ile Başlatma
+Doğrudan proje kök dizinindeki derlenmiş taşınabilir çalıştırıcıları kullanabilirsiniz:
+```powershell
+# Yerel C# Windows Başlatıcı (Özel Kraken simgesiyle Java runtime'ı otomatik bulur ve başlatır)
+.\aegisAI-Studio.exe
+
+# veya doğrudan Taşınabilir Fat-JAR
+java -jar aegisai-studio-1.0.0-portable.jar
+```
+Yeniden derlemek için:
 ```powershell
 .\mvnw.cmd clean package
-java -jar target\aegisai-studio-1.0.0-portable.jar
 ```
 
 ### Yöntem 3 — Yerel Windows `.exe` Uygulaması Üretme (`jpackage`)
@@ -144,7 +158,7 @@ java -jar target\aegisai-studio-1.0.0-portable.jar
 powershell -ExecutionPolicy Bypass -File .\scripts\build-portable-exe.ps1
 ```
 
-### Yöntem 4 — Geliştirici Modunda Çalıştırma ve 19 Otomatik Denetim Testi
+### Yöntem 4 — Geliştirici Modunda Çalıştırma ve 34 Otomatik Denetim Testi
 ```powershell
 .\mvnw.cmd clean test
 .\mvnw.cmd javafx:run
@@ -177,6 +191,12 @@ Architected by **[MrSpy00](https://github.com/MrSpy00)** at **[aegisSoft (aegiss
 | :--- | :--- | :--- |
 | **Live Brain Transplant** | `ChatService.prepareContext()` + `PersonaPromptBuilder` | Decouples `Persona` state from `LLMProvider` execution; injects living identity, mood, opinions, and retrieved memories into any target model at runtime. |
 | **42 Real Providers & Live Model Discovery** | `ProviderPreset` + `LLMProvider.probeModelsAndHealth()` | Measures live endpoint latency (`ms`) and queries `/v1/models`, `/v1beta/models`, or `/api/tags` to populate the real active models served by each provider. |
+| **Autonomous Multi-Tool & Sub-Agent Loop** | `ToolRegistry` + `ToolExecutionService` | Automatically executes live DuckDuckGo web search, agent teams (consensus), subagent delegation, sandboxed shell commands, calculator, system info, and workspace search. |
+| **Live Stream Masking & Single-Bubble Synthesis** | `ChatController` + `toolCallDetectedInStream` | Intercepts raw tool/function call syntax in live SSE streams, executes the tool in the background, and generates a clean, single-bubble synthesis response with verified tool data. |
+| **Smooth Auto-Scroll Lock** | `ChatPane.scrollToBottom()` + `ScrollBar` | Enforces two-pulse `ScrollBar` bottom lock during high-speed token generation and cell additions, keeping the newest messages pinned into view. |
+| **Anti-Collapse Markdown Table Engine** | `MarkdownRenderer.flushTable()` + `ColumnConstraints` | Prevents table columns from squishing to single-character width using rigid column constraints, styled header cards, and horizontal `ScrollPane` containment. |
+| **High-DPI Vector SVG Icons (`AegisIcons`)** | `AegisIcons` + JavaFX `SVGPath` | Eliminates OS font-dependent emoji glyphs with crisp vector SVG paths, preventing broken square box (`[]`) tofu artifacts across all Windows versions. |
+| **70+ Language Code & Chat Export** | `ExportService` + `FileChooser` Filters | Canonical syntax detection across 70+ languages (C++, Rust, Go, Python, Java, TS, Kotlin, Dart) and Markdown/JSON/TXT export filters. |
 | **Custom Theme-Integrated Window Chrome** | `StageStyle.UNDECORATED` + `WindowChromeHelper` | Replaces the native OS titlebar with a theme-integrated header bar (`─`, `□`/`❐`, `✕`), window drag, double-click maximize/restore, and 8-edge resize. |
 | **6-Category Settings Center** | `SettingsDialog` + `AppSettings` + `AegisToggleSwitch` | Centralizes Appearance & Theme, 42 Providers & Live Model Probing, Generation Defaults, Persona & Cognitive Evolution, Security & Key Vault, and Storage & Shortcuts. |
 | **Rich Native Markdown Renderer** | `MarkdownRenderer` + `MessageCell` | Converts headings, bold/italic spans, inline code badges, tables, blockquotes, lists, and copyable fenced code blocks into styled JavaFX nodes. |
@@ -187,13 +207,13 @@ Architected by **[MrSpy00](https://github.com/MrSpy00)** at **[aegisSoft (aegiss
 
 ## 3. Build, Portable Packaging (`.jar` / `.exe`) & Automated Verification
 
-### 1. One-Click Windows Launch (`aegisAI-Studio.bat`)
-Double-click **[`aegisAI-Studio.bat`](aegisAI-Studio.bat)** in the project root.
+### 1. One-Click Windows Launch (`aegisAI-Studio.bat` / `aegisAI-Studio.exe`)
+Double-click **[`aegisAI-Studio.bat`](aegisAI-Studio.bat)** or **[`aegisAI-Studio.exe`](aegisAI-Studio.exe)** in the project root.
 
 ### 2. Build Portable Executable Fat-JAR
 ```powershell
 .\mvnw.cmd clean package
-java -jar target\aegisai-studio-1.0.0-portable.jar
+java -jar aegisai-studio-1.0.0-portable.jar
 ```
 
 ### 3. Build Native Windows `.exe` Application Bundle (`jpackage`)
@@ -201,7 +221,7 @@ java -jar target\aegisai-studio-1.0.0-portable.jar
 powershell -ExecutionPolicy Bypass -File .\scripts\build-portable-exe.ps1
 ```
 
-### 4. Run the 19 Automated JUnit 5 Verification & Security Audit Tests
+### 4. Run the 34 Automated JUnit 5 Verification & Security Audit Tests
 ```powershell
 .\mvnw.cmd clean test
 ```
