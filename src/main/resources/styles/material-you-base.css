@@ -1,0 +1,473 @@
+/*
+ * aegisAI Studio — Material You (Material Design 3) Tonal Surface & Fluid UI Stylesheet
+ * Strictly zero AI-slop, zero neon clutter, soft tonal hierarchy, pill/squircle geometry.
+ */
+
+.root {
+    -fx-font-family: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, sans-serif;
+    -fx-font-size: 13.5px;
+
+    /* Default Theme: Crimson Kraken (Material You Dark Warm Tonal) */
+    -m3-bg-canvas: #141112;
+    -m3-surface-lowest: #0F0C0D;
+    -m3-surface-low: #1D181A;
+    -m3-surface: #231D1F;
+    -m3-surface-high: #2D2528;
+    -m3-surface-highest: #382E32;
+
+    -m3-primary: #FFB3B0;
+    -m3-primary-strong: #E53935;
+    -m3-on-primary: #5F1216;
+    -m3-primary-container: #7D292B;
+    -m3-on-primary-container: #FFDAD8;
+
+    -m3-secondary-container: #423335;
+    -m3-on-secondary-container: #F5DDDF;
+
+    -m3-tertiary: #E6C087;
+    -m3-success: #81C995;
+    -m3-warning: #FDD663;
+    -m3-danger: #F28B82;
+
+    -m3-text-primary: #F5ECEE;
+    -m3-text-secondary: #D4C2C4;
+    -m3-text-muted: #9E8C8E;
+    -m3-outline: #524345;
+    -m3-outline-subtle: rgba(255, 218, 216, 0.10);
+
+    -fx-background-color: -m3-bg-canvas;
+}
+
+/* Theme 2: Alabaster Monet (Material You Soft Warm Light Tonal) */
+.root.theme-alabaster-monet {
+    -m3-bg-canvas: #FFF8F7;
+    -m3-surface-lowest: #FFFFFF;
+    -m3-surface-low: #F9F1F0;
+    -m3-surface: #F3EBEB;
+    -m3-surface-high: #EDE4E4;
+    -m3-surface-highest: #E6DCDD;
+
+    -m3-primary: #B3261E;
+    -m3-primary-strong: #C62828;
+    -m3-on-primary: #FFFFFF;
+    -m3-primary-container: #FFDAD6;
+    -m3-on-primary-container: #410002;
+
+    -m3-secondary-container: #FCD8D6;
+    -m3-on-secondary-container: #2C1514;
+
+    -m3-tertiary: #755A2F;
+    -m3-success: #1E8E3E;
+    -m3-warning: #E37400;
+    -m3-danger: #D93025;
+
+    -m3-text-primary: #221919;
+    -m3-text-secondary: #534343;
+    -m3-text-muted: #857372;
+    -m3-outline: #D8C2C0;
+    -m3-outline-subtle: rgba(179, 38, 30, 0.12);
+}
+
+/* Theme 3: Midnight Lavender (Material You Deep Iris Tonal) */
+.root.theme-midnight-lavender {
+    -m3-bg-canvas: #121318;
+    -m3-surface-lowest: #0D0E13;
+    -m3-surface-low: #1A1B22;
+    -m3-surface: #20222A;
+    -m3-surface-high: #2A2C36;
+    -m3-surface-highest: #353744;
+
+    -m3-primary: #C3C0FF;
+    -m3-primary-strong: #7C73E6;
+    -m3-on-primary: #272277;
+    -m3-primary-container: #3E3A8F;
+    -m3-on-primary-container: #E2DFFF;
+
+    -m3-secondary-container: #37384B;
+    -m3-on-secondary-container: #E0E0F9;
+
+    -m3-tertiary: #F0B6D5;
+    -m3-success: #81C995;
+    -m3-warning: #FDD663;
+    -m3-danger: #FFB4AB;
+
+    -m3-text-primary: #E5E1E9;
+    -m3-text-secondary: #C7C5D0;
+    -m3-text-muted: #908F9A;
+    -m3-outline: #46464F;
+    -m3-outline-subtle: rgba(195, 192, 255, 0.10);
+}
+
+/* Theme 4: Sage Forest (Material You Organic Emerald Tonal) */
+.root.theme-sage-forest {
+    -m3-bg-canvas: #101412;
+    -m3-surface-lowest: #0B0F0D;
+    -m3-surface-low: #171D1A;
+    -m3-surface: #1D2521;
+    -m3-surface-high: #26302B;
+    -m3-surface-highest: #313C36;
+
+    -m3-primary: #8BD6B2;
+    -m3-primary-strong: #26A671;
+    -m3-on-primary: #003823;
+    -m3-primary-container: #005235;
+    -m3-on-primary-container: #A6F2CD;
+
+    -m3-secondary-container: #2D3F36;
+    -m3-on-secondary-container: #CFE9D9;
+
+    -m3-tertiary: #A4CDDF;
+    -m3-success: #8BD6B2;
+    -m3-warning: #FDD663;
+    -m3-danger: #FFB4AB;
+
+    -m3-text-primary: #E0E4E0;
+    -m3-text-secondary: #BFC9C2;
+    -m3-text-muted: #89938D;
+    -m3-outline: #404944;
+    -m3-outline-subtle: rgba(139, 214, 178, 0.10);
+}
+
+/* Surface Containers */
+.m3-top-bar {
+    -fx-background-color: -m3-surface-low;
+    -fx-border-color: transparent transparent -m3-outline-subtle transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 10 18 10 18;
+}
+
+.m3-sidebar {
+    -fx-background-color: -m3-surface-low;
+    -fx-background-radius: 0 22 22 0;
+    -fx-border-color: transparent -m3-outline-subtle transparent transparent;
+    -fx-border-width: 0 1 0 0;
+    -fx-padding: 14;
+}
+
+.m3-drawer {
+    -fx-background-color: -m3-surface-low;
+    -fx-background-radius: 22 0 0 22;
+    -fx-border-color: transparent transparent transparent -m3-outline-subtle;
+    -fx-border-width: 0 0 0 1;
+    -fx-padding: 14;
+}
+
+.m3-card {
+    -fx-background-color: -m3-surface;
+    -fx-background-radius: 18;
+    -fx-border-color: -m3-outline-subtle;
+    -fx-border-radius: 18;
+    -fx-border-width: 1;
+    -fx-padding: 14;
+}
+
+.m3-card-elevated {
+    -fx-background-color: -m3-surface-high;
+    -fx-background-radius: 20;
+    -fx-border-color: -m3-outline-subtle;
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+    -fx-padding: 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 16, 0.0, 0, 4);
+}
+
+.m3-composer-pill {
+    -fx-background-color: -m3-surface-high;
+    -fx-background-radius: 24;
+    -fx-border-color: -m3-outline;
+    -fx-border-radius: 24;
+    -fx-border-width: 1;
+    -fx-padding: 10 14 10 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.22), 20, 0.0, 0, 6);
+}
+
+.m3-banner-pill {
+    -fx-background-color: -m3-secondary-container;
+    -fx-background-radius: 16;
+    -fx-padding: 8 14 8 14;
+}
+
+/* Message Bubbles */
+.m3-bubble-user {
+    -fx-background-color: -m3-primary-container;
+    -fx-background-radius: 22 22 6 22;
+    -fx-padding: 14 18 14 18;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.14), 10, 0.0, 0, 2);
+}
+
+.m3-bubble-assistant {
+    -fx-background-color: -m3-surface-high;
+    -fx-background-radius: 22 22 22 6;
+    -fx-border-color: -m3-outline-subtle;
+    -fx-border-radius: 22 22 22 6;
+    -fx-border-width: 1;
+    -fx-padding: 14 18 14 18;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.14), 12, 0.0, 0, 3);
+}
+
+.m3-code-card {
+    -fx-background-color: -m3-surface-lowest;
+    -fx-background-radius: 14;
+    -fx-border-color: -m3-outline;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 10 12 10 12;
+}
+
+.m3-reasoning-box {
+    -fx-background-color: -m3-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -m3-outline-subtle;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 8 12 8 12;
+}
+
+/* Typography */
+.label {
+    -fx-text-fill: -m3-text-primary;
+}
+
+.m3-title-lg {
+    -fx-font-size: 16.5px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -m3-text-primary;
+}
+
+.m3-title-md {
+    -fx-font-size: 14px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -m3-text-primary;
+}
+
+.m3-section-header {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -m3-primary;
+}
+
+.m3-text-secondary {
+    -fx-text-fill: -m3-text-secondary;
+    -fx-font-size: 12.5px;
+}
+
+.m3-text-muted {
+    -fx-text-fill: -m3-text-muted;
+    -fx-font-size: 11.5px;
+}
+
+.m3-mono {
+    -fx-font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+    -fx-font-size: 12.5px;
+}
+
+/* Buttons (M3 Pill Geometry) */
+.button {
+    -fx-background-color: -m3-surface-highest;
+    -fx-text-fill: -m3-text-primary;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-padding: 7 15 7 15;
+    -fx-font-weight: 600;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: -m3-secondary-container;
+    -fx-text-fill: -m3-on-secondary-container;
+}
+
+.m3-btn-filled {
+    -fx-background-color: -m3-primary-strong;
+    -fx-text-fill: #FFFFFF;
+    -fx-background-radius: 999;
+    -fx-padding: 8 18 8 18;
+    -fx-font-weight: 700;
+    -fx-effect: dropshadow(gaussian, rgba(229, 57, 53, 0.28), 12, 0.0, 0, 3);
+}
+
+.m3-btn-filled:hover {
+    -fx-background-color: -m3-primary;
+    -fx-text-fill: -m3-on-primary;
+}
+
+.m3-btn-tonal {
+    -fx-background-color: -m3-primary-container;
+    -fx-text-fill: -m3-on-primary-container;
+    -fx-background-radius: 999;
+    -fx-padding: 7 15 7 15;
+    -fx-font-weight: 600;
+}
+
+.m3-btn-tonal:hover {
+    -fx-background-color: -m3-primary;
+    -fx-text-fill: -m3-on-primary;
+}
+
+.m3-btn-danger {
+    -fx-background-color: rgba(242, 139, 130, 0.16);
+    -fx-text-fill: -m3-danger;
+    -fx-background-radius: 999;
+}
+
+.m3-btn-danger:hover {
+    -fx-background-color: -m3-danger;
+    -fx-text-fill: #2B0908;
+}
+
+/* Inputs, ComboBoxes, TextAreas */
+.text-field, .password-field {
+    -fx-background-color: -m3-surface-high;
+    -fx-text-fill: -m3-text-primary;
+    -fx-prompt-text-fill: -m3-text-muted;
+    -fx-background-radius: 14;
+    -fx-border-color: -m3-outline-subtle;
+    -fx-border-radius: 14;
+    -fx-padding: 8 12 8 12;
+}
+
+.text-field:focused, .password-field:focused {
+    -fx-border-color: -m3-primary;
+    -fx-border-width: 1.5;
+}
+
+.text-area {
+    -fx-background-color: transparent;
+    -fx-text-fill: -m3-text-primary;
+    -fx-prompt-text-fill: -m3-text-muted;
+    -fx-border-color: transparent;
+}
+
+.text-area .content {
+    -fx-background-color: transparent;
+    -fx-background-radius: 12;
+}
+
+.text-area:focused .content {
+    -fx-background-color: transparent;
+}
+
+.combo-box-base {
+    -fx-background-color: -m3-surface-high;
+    -fx-background-radius: 999;
+    -fx-border-color: -m3-outline-subtle;
+    -fx-border-radius: 999;
+    -fx-padding: 2 8 2 8;
+    -fx-cursor: hand;
+}
+
+.combo-box-base:hover {
+    -fx-border-color: -m3-primary;
+}
+
+.combo-box .list-cell {
+    -fx-text-fill: -m3-text-primary;
+    -fx-background-color: transparent;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: -m3-surface-high;
+    -fx-background-radius: 16;
+    -fx-border-color: -m3-outline;
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.32), 20, 0, 0, 6);
+}
+
+.combo-box-popup .list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -m3-text-primary;
+    -fx-padding: 8 14 8 14;
+    -fx-background-radius: 10;
+}
+
+.combo-box-popup .list-view .list-cell:hover,
+.combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: -m3-primary-container;
+    -fx-text-fill: -m3-on-primary-container;
+}
+
+/* ListView */
+.list-view {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 4;
+}
+
+.list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -m3-text-primary;
+    -fx-background-radius: 14;
+    -fx-padding: 6 8 6 8;
+}
+
+.m3-nav-list .list-cell:filled:hover {
+    -fx-background-color: -m3-surface-high;
+}
+
+.m3-nav-list .list-cell:filled:selected {
+    -fx-background-color: -m3-primary-container;
+    -fx-text-fill: -m3-on-primary-container;
+    -fx-font-weight: 700;
+}
+
+/* ProgressBar (Soft M3 Tonal Track) */
+.progress-bar {
+    -fx-pref-height: 9px;
+}
+
+.progress-bar > .track {
+    -fx-background-color: -m3-surface-highest;
+    -fx-background-radius: 999;
+}
+
+.progress-bar > .bar {
+    -fx-background-color: linear-gradient(to right, -m3-primary-strong, -m3-primary);
+    -fx-background-radius: 999;
+    -fx-background-insets: 0;
+}
+
+/* TabPane */
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: -m3-surface;
+    -fx-background-radius: 999;
+    -fx-padding: 6 14 6 14;
+    -fx-background-insets: 2 4 2 4;
+    -fx-cursor: hand;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: -m3-primary-container;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: -m3-text-secondary;
+    -fx-font-weight: 600;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: -m3-on-primary-container;
+    -fx-font-weight: 700;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+/* ScrollBars (Minimal Smooth Pill) */
+.scroll-bar:vertical, .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical .thumb, .scroll-bar:horizontal .thumb {
+    -fx-background-color: -m3-outline;
+    -fx-background-radius: 999;
+}
+
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}

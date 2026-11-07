@@ -1,0 +1,195 @@
+package com.aegissoft.aegisai.service;
+
+import com.aegissoft.aegisai.exception.StorageException;
+import com.aegissoft.aegisai.model.KeySourceType;
+import com.aegissoft.aegisai.model.ProviderProfile;
+import com.aegissoft.aegisai.storage.AppPaths;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+import javax.crypto.Cipher;
+import javax.crypto.SecretKey;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.lang.reflect.Type;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.security.spec.KeySpec;
+import java.util.Base64;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Zero-Leakage API Key Manager.
+ * Guarantees that API keys are NEVER written to conversation logs, persona files, or .aegis capsules.
+ * Supports:
+ * 1. Environment Variables (ENV_VAR)
+ * 2. Volatile Session RAM (SESSION_MEMORY)
+ * 3. AES-256-GCM + PBKDF2WithHmacSHA256 Encrypted Local Vault (ENCRYPTED_VAULT)
+ */
+public class KeyVaultService {
+    private static final int SALT_LENGTH = 16;
+    private static final int IV_LENGTH = 12;
+    private static final int GCM_TAG_BITS = 128;
+    private static final int PBKDF2_ITERATIONS = 65536;
+    private static final int KEY_BITS = 256;
+    private static final Type MAP_TYPE = new TypeToken<Map<String, String>>() {}.getType();
+
+    private final AppPaths appPaths;
+    private final Gson gson = new Gson();
+    private final Map<String, String> sessionKeys = new ConcurrentHashMap<>();
+    private final Map<String, String> unlockedVaultKeys = new ConcurrentHashMap<>();
+    private char[] masterPassphrase = "aegis-local-default-vault-key".toCharArray();
+
+    public KeyVaultService(AppPaths appPaths) {
+        this.appPaths = Objects.requireNonNull(appPaths, "AppPaths null olamaz.");
+    }
+
+    public void setMasterPassphrase(String passphrase) throws StorageException {
+        if (passphrase == null || passphrase.isBlank()) {
+            throw new IllegalArgumentException("Ana parola boş olamaz.");
+        }
+        this.masterPassphrase = passphrase.toCharArray();
+        loadFromEncryptedVault();
+    }
+
+    public void putSessionKey(String profileId, String apiKey) {
+        if (profileId == null || profileId.isBlank()) {
+            return;
+        }
+        if (apiKey == null || apiKey.isBlank()) {
+            sessionKeys.remove(profileId);
+        } else {
+            sessionKeys.put(profileId, apiKey.trim());
+        }
+    }
+
+    public void putVaultKey(String profileId, String apiKey) throws StorageException {
+        Objects.requireNonNull(profileId, "Profil ID null olamaz.");
+        if (apiKey == null || apiKey.isBlank()) {
+            unlockedVaultKeys.remove(profileId);
+        } else {
+            unlockedVaultKeys.put(profileId, apiKey.trim());
+        }
+        flushEncryptedVault();
+    }
+
+    public Optional<String> resolveKey(ProviderProfile profile) {
+        if (profile == null) {
+            return Optional.empty();
+        }
+        KeySourceType source = profile.getKeySourceType();
+        return switch (source) {
+            case NONE -> Optional.empty();
+            case ENV_VAR -> {
+                String envName = profile.getEnvVarName();
+                if (envName == null || envName.isBlank()) {
+                    yield Optional.empty();
+                }
+                String val = System.getenv(envName);
+                if (val != null && !val.isBlank()) {
+                    yield Optional.of(val.trim());
+                }
+                String propVal = System.getProperty(envName);
+                yield (propVal != null && !propVal.isBlank()) ? Optional.of(propVal.trim()) : Optional.empty();
+            }
+            case SESSION_MEMORY -> Optional.ofNullable(sessionKeys.get(profile.getId()))
+                .filter(s -> !s.isBlank());
+            case ENCRYPTED_VAULT -> {
+                if (unlockedVaultKeys.isEmpty() && Files.exists(appPaths.getVaultFile())) {
+                    try {
+                        loadFromEncryptedVault();
+                    } catch (StorageException ignored) {
+                    }
+                }
+                yield Optional.ofNullable(unlockedVaultKeys.get(profile.getId()))
+                    .filter(s -> !s.isBlank());
+            }
+        };
+    }
+
+    public synchronized void flushEncryptedVault() throws StorageException {
+        try {
+            String plaintextJson = gson.toJson(unlockedVaultKeys);
+            byte[] encrypted = encryptBytes(plaintextJson.getBytes(StandardCharsets.UTF_8), masterPassphrase);
+            String encoded = Base64.getEncoder().encodeToString(encrypted);
+            Files.writeString(appPaths.getVaultFile(), encoded, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new StorageException("AES-256-GCM anahtar kasası şifrelenemedi.", e);
+        }
+    }
+
+    public synchronized void loadFromEncryptedVault() throws StorageException {
+        Path vaultFile = appPaths.getVaultFile();
+        if (!Files.exists(vaultFile)) {
+            return;
+        }
+        try {
+            String encoded = Files.readString(vaultFile, StandardCharsets.UTF_8).trim();
+            if (encoded.isEmpty()) {
+                return;
+            }
+            byte[] cipherBytes = Base64.getDecoder().decode(encoded);
+            byte[] decrypted = decryptBytes(cipherBytes, masterPassphrase);
+            String json = new String(decrypted, StandardCharsets.UTF_8);
+            Map<String, String> loaded = gson.fromJson(json, MAP_TYPE);
+            unlockedVaultKeys.clear();
+            if (loaded != null) {
+                unlockedVaultKeys.putAll(loaded);
+            }
+        } catch (Exception e) {
+            throw new StorageException("Şifreli kasa açılamadı (Parola hatalı veya dosya bozuk).", e);
+        }
+    }
+
+    public static byte[] encryptBytes(byte[] plaintext, char[] passphrase) throws Exception {
+        SecureRandom random = new SecureRandom();
+        byte[] salt = new byte[SALT_LENGTH];
+        byte[] iv = new byte[IV_LENGTH];
+        random.nextBytes(salt);
+        random.nextBytes(iv);
+
+        SecretKey key = deriveKey(passphrase, salt);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(GCM_TAG_BITS, iv));
+        byte[] cipherText = cipher.doFinal(plaintext);
+
+        ByteBuffer buffer = ByteBuffer.allocate(SALT_LENGTH + IV_LENGTH + cipherText.length);
+        buffer.put(salt);
+        buffer.put(iv);
+        buffer.put(cipherText);
+        return buffer.array();
+    }
+
+    public static byte[] decryptBytes(byte[] packedCipherData, char[] passphrase) throws Exception {
+        if (packedCipherData == null || packedCipherData.length <= SALT_LENGTH + IV_LENGTH) {
+            throw new IllegalArgumentException("Şifreli veri paketi geçersiz.");
+        }
+        ByteBuffer buffer = ByteBuffer.wrap(packedCipherData);
+        byte[] salt = new byte[SALT_LENGTH];
+        byte[] iv = new byte[IV_LENGTH];
+        buffer.get(salt);
+        buffer.get(iv);
+        byte[] cipherText = new byte[buffer.remaining()];
+        buffer.get(cipherText);
+
+        SecretKey key = deriveKey(passphrase, salt);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(GCM_TAG_BITS, iv));
+        return cipher.doFinal(cipherText);
+    }
+
+    private static SecretKey deriveKey(char[] passphrase, byte[] salt) throws Exception {
+        SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+        KeySpec spec = new PBEKeySpec(passphrase, salt, PBKDF2_ITERATIONS, KEY_BITS);
+        byte[] raw = factory.generateSecret(spec).getEncoded();
+        return new SecretKeySpec(raw, "AES");
+    }
+}

@@ -1,0 +1,136 @@
+package com.aegissoft.aegisai.storage;
+
+import com.aegissoft.aegisai.model.Persona;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+/**
+ * Persists living Persona entities as individual JSON files under ~/.aegisai/personas/.
+ * Automatically seeds built-in personas on first launch and gracefully handles corrupted files.
+ */
+public class JsonPersonaRepository implements Repository<Persona, String> {
+    private final AppPaths appPaths;
+    private final Gson gson;
+
+    public JsonPersonaRepository(AppPaths appPaths) {
+        this.appPaths = Objects.requireNonNull(appPaths, "AppPaths null olamaz.");
+        this.gson = new GsonBuilder().setPrettyPrinting().create();
+        ensureSeedPersonas();
+    }
+
+    private synchronized void ensureSeedPersonas() {
+        List<Persona> existing = findAllInternal();
+        if (existing.isEmpty()) {
+            for (Persona seed : Persona.createDefaultSeedPersonas()) {
+                save(seed);
+            }
+        }
+    }
+
+    @Override
+    public synchronized void save(Persona persona) {
+        Objects.requireNonNull(persona, "Persona null olamaz.");
+        Path file = appPaths.getPersonasDir().resolve(sanitize(persona.getId()) + ".json");
+        try {
+            Files.writeString(file, gson.toJson(persona), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException("Persona diske kaydedilemedi: " + persona.getId(), e);
+        }
+    }
+
+    @Override
+    public synchronized Optional<Persona> findById(String id) {
+        if (id == null || id.isBlank()) {
+            return Optional.empty();
+        }
+        Path file = appPaths.getPersonasDir().resolve(sanitize(id) + ".json");
+        if (!Files.exists(file)) {
+            return Optional.empty();
+        }
+        return readSafely(file);
+    }
+
+    @Override
+    public synchronized List<Persona> findAll() {
+        List<Persona> list = findAllInternal();
+        if (list.isEmpty()) {
+            for (Persona seed : Persona.createDefaultSeedPersonas()) {
+                save(seed);
+                list.add(seed);
+            }
+        }
+        list.sort(Comparator.comparing(Persona::getName));
+        return list;
+    }
+
+    @Override
+    public synchronized boolean deleteById(String id) {
+        if (id == null || id.isBlank()) {
+            return false;
+        }
+        Path file = appPaths.getPersonasDir().resolve(sanitize(id) + ".json");
+        try {
+            return Files.deleteIfExists(file);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Resets a seed persona back to its clean factory state.
+     */
+    public synchronized Persona resetToFactoryIfSeed(String personaId) {
+        for (Persona seed : Persona.createDefaultSeedPersonas()) {
+            if (seed.getId().equals(personaId)) {
+                save(seed);
+                return seed;
+            }
+        }
+        return findById(personaId).orElseGet(() -> {
+            Persona fallback = Persona.createDefaultSeedPersonas().get(0);
+            save(fallback);
+            return fallback;
+        });
+    }
+
+    private List<Persona> findAllInternal() {
+        List<Persona> list = new ArrayList<>();
+        try (Stream<Path> files = Files.list(appPaths.getPersonasDir())) {
+            files.filter(p -> p.getFileName().toString().endsWith(".json"))
+                .forEach(p -> readSafely(p).ifPresent(list::add));
+        } catch (IOException ignored) {
+        }
+        return list;
+    }
+
+    private Optional<Persona> readSafely(Path file) {
+        try {
+            String raw = Files.readString(file, StandardCharsets.UTF_8);
+            if (raw == null || raw.isBlank()) {
+                return Optional.empty();
+            }
+            Persona persona = gson.fromJson(raw, Persona.class);
+            if (persona == null || persona.getId() == null || persona.getName() == null) {
+                return Optional.empty();
+            }
+            return Optional.of(persona);
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    private static String sanitize(String id) {
+        return id.replaceAll("[^a-zA-Z0-9._-]", "_");
+    }
+}

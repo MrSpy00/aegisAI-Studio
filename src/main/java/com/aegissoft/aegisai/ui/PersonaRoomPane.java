@@ -1,0 +1,224 @@
+package com.aegissoft.aegisai.ui;
+
+import com.aegissoft.aegisai.exception.ProviderException;
+import com.aegissoft.aegisai.model.Persona;
+import com.aegissoft.aegisai.model.ProviderProfile;
+import com.aegissoft.aegisai.model.Role;
+import com.aegissoft.aegisai.persona.PersonaRoomService;
+import com.aegissoft.aegisai.provider.LLMProvider;
+import com.aegissoft.aegisai.provider.StreamListener;
+import com.aegissoft.aegisai.service.ProviderRegistry;
+import com.aegissoft.aegisai.storage.JsonPersonaRepository;
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+
+import java.util.List;
+
+/**
+ * Multi-Persona Council / Debate Arena Dialog (PersonaRoomPane).
+ * Demonstrates two distinct Personas—each bound to its own independent LLMProvider ("Brain")—
+ * debating a topic turn-by-turn while retaining their individual identities and memories.
+ */
+public class PersonaRoomPane {
+    private final PersonaRoomService roomService;
+    private final JsonPersonaRepository personaRepository;
+    private final ProviderRegistry providerRegistry;
+
+    private int currentTurnIndex = 0;
+
+    public PersonaRoomPane(
+        PersonaRoomService roomService,
+        JsonPersonaRepository personaRepository,
+        ProviderRegistry providerRegistry
+    ) {
+        this.roomService = roomService;
+        this.personaRepository = personaRepository;
+        this.providerRegistry = providerRegistry;
+    }
+
+    public void show(Stage owner, ThemeManager.MaterialTheme activeTheme) {
+        Stage stage = new Stage();
+        stage.initOwner(owner);
+        stage.initModality(Modality.NONE);
+        stage.setTitle("Çoklu Persona Konsey Odası (Farklı Beyinlerle Tartışma Arenası)");
+
+        BorderPane root = new BorderPane();
+        root.setPadding(new Insets(16));
+        root.setPrefSize(920, 620);
+
+        List<Persona> personas = personaRepository.findAll();
+        List<ProviderProfile> profiles = providerRegistry.getAllProfiles();
+
+        ComboBox<Persona> personaACombo = new ComboBox<>(FXCollections.observableArrayList(personas));
+        ComboBox<ProviderProfile> brainACombo = new ComboBox<>(FXCollections.observableArrayList(profiles));
+
+        ComboBox<Persona> personaBCombo = new ComboBox<>(FXCollections.observableArrayList(personas));
+        ComboBox<ProviderProfile> brainBCombo = new ComboBox<>(FXCollections.observableArrayList(profiles));
+
+        if (!personas.isEmpty()) {
+            personaACombo.getSelectionModel().select(0);
+            personaBCombo.getSelectionModel().select(personas.size() > 1 ? 1 : 0);
+        }
+        if (!profiles.isEmpty()) {
+            brainACombo.getSelectionModel().select(0);
+            brainBCombo.getSelectionModel().select(0);
+        }
+
+        HBox participantsBar = new HBox(
+            12,
+            new Label("1. Konsey Üyesi:"), personaACombo, new Label("Beyin:"), brainACombo,
+            new Label("   2. Konsey Üyesi:"), personaBCombo, new Label("Beyin:"), brainBCombo
+        );
+        participantsBar.setAlignment(Pos.CENTER_LEFT);
+        participantsBar.getStyleClass().add("m3-card");
+
+        TextField topicField = new TextField(
+            "Bir yapay zeka uygulamasında 'Persona' neden yalnızca bir system prompt olmamalı, diskte yaşayan kalıcı bir varlık olmalıdır?"
+        );
+        HBox.setHgrow(topicField, Priority.ALWAYS);
+
+        ObservableList<MessageViewModel> roomMessages = FXCollections.observableArrayList();
+        ListView<MessageViewModel> transcriptView = new ListView<>(roomMessages);
+        transcriptView.setCellFactory(lv -> new MessageCell());
+
+        Button startTopicBtn = new Button("Konuyu Başlat / Sıfırla");
+        startTopicBtn.getStyleClass().add("m3-btn-tonal");
+
+        Button nextTurnBtn = new Button("Sıradaki Konsey Üyesi Konuşsun");
+        nextTurnBtn.getStyleClass().add("m3-btn-filled");
+        MotionEngine.attachTactilePhysics(nextTurnBtn);
+
+        HBox topicBar = new HBox(10, new Label("Konu:"), topicField, startTopicBtn, nextTurnBtn);
+        topicBar.setAlignment(Pos.CENTER_LEFT);
+
+        VBox topSection = new VBox(10, participantsBar, topicBar);
+        topSection.setPadding(new Insets(0, 0, 12, 0));
+
+        TextField interjectField = new TextField();
+        interjectField.setPromptText("Moderatör olarak tartışmaya müdahale edin veya soru ekleyin...");
+        HBox.setHgrow(interjectField, Priority.ALWAYS);
+        Button interjectBtn = new Button("Araya Gir");
+
+        HBox bottomBar = new HBox(10, interjectField, interjectBtn);
+        bottomBar.setAlignment(Pos.CENTER_LEFT);
+        bottomBar.setPadding(new Insets(10, 0, 0, 0));
+
+        Runnable resetTopic = () -> {
+            currentTurnIndex = 0;
+            roomMessages.clear();
+            String topic = topicField.getText().trim();
+            roomService.startTopic(topic);
+            roomMessages.add(new MessageViewModel(
+                Role.USER,
+                topic,
+                "",
+                "Moderatör (Konsey Gündemi)",
+                "",
+                0L,
+                List.of()
+            ));
+        };
+
+        startTopicBtn.setOnAction(e -> resetTopic.run());
+
+        interjectBtn.setOnAction(e -> {
+            String text = interjectField.getText().trim();
+            if (!text.isEmpty()) {
+                roomService.addUserInterjection(text);
+                roomMessages.add(new MessageViewModel(Role.USER, text, "", "Moderatör", "", 0L, List.of()));
+                interjectField.clear();
+            }
+        });
+
+        nextTurnBtn.setOnAction(e -> {
+            if (roomMessages.isEmpty()) {
+                resetTopic.run();
+            }
+            boolean turnA = (currentTurnIndex % 2 == 0);
+            currentTurnIndex++;
+
+            Persona speaker = turnA ? personaACombo.getValue() : personaBCombo.getValue();
+            ProviderProfile profile = turnA ? brainACombo.getValue() : brainBCombo.getValue();
+            if (speaker == null || profile == null) {
+                return;
+            }
+            LLMProvider brain = providerRegistry.getProvider(profile.getId());
+            PersonaRoomService.CouncilParticipant participant = new PersonaRoomService.CouncilParticipant(
+                speaker,
+                brain,
+                profile.getDefaultModel()
+            );
+
+            MessageViewModel vm = new MessageViewModel(
+                Role.COUNCIL_MEMBER,
+                "",
+                "",
+                speaker.getName() + " (" + speaker.getRoleTitle() + ")",
+                "Beyin: " + profile.getDisplayName() + " · " + profile.getDefaultModel(),
+                0L,
+                List.of()
+            );
+            vm.streamingProperty().set(true);
+            roomMessages.add(vm);
+            transcriptView.scrollTo(roomMessages.size() - 1);
+            nextTurnBtn.setDisable(true);
+
+            roomService.executeParticipantTurn(participant, new StreamListener() {
+                @Override
+                public void onToken(String token) {
+                    Platform.runLater(() -> vm.appendToken(token));
+                }
+
+                @Override
+                public void onReasoningToken(String thinkingToken) {
+                    Platform.runLater(() -> vm.appendReasoningToken(thinkingToken));
+                }
+
+                @Override
+                public void onComplete(String fullText, long elapsedMs) {
+                    Platform.runLater(() -> {
+                        vm.streamingProperty().set(false);
+                        vm.elapsedMsProperty().set(elapsedMs);
+                        nextTurnBtn.setDisable(false);
+                    });
+                }
+
+                @Override
+                public void onError(ProviderException exception) {
+                    Platform.runLater(() -> {
+                        vm.streamingProperty().set(false);
+                        vm.appendToken("\n[Hata: " + exception.getMessage() + "]");
+                        nextTurnBtn.setDisable(false);
+                    });
+                }
+            });
+        });
+
+        resetTopic.run();
+
+        root.setTop(topSection);
+        root.setCenter(transcriptView);
+        root.setBottom(bottomBar);
+
+        Scene scene = new Scene(root);
+        scene.getStylesheets().add(getClass().getResource("/styles/material-you-base.css").toExternalForm());
+        ThemeManager.applyTheme(root, activeTheme);
+        stage.setScene(scene);
+        stage.show();
+    }
+}
