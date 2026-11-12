@@ -121,17 +121,17 @@ public final class SettingsDialog {
         VBox leftNav = buildNavigationSidebar();
         rootPane.setLeft(leftNav);
 
-        contentArea.setPadding(new Insets(16));
+        contentArea.setPadding(new Insets(12));
         rootPane.setCenter(contentArea);
 
         HBox footerBar = buildFooterBar();
         rootPane.setBottom(footerBar);
 
-        WindowChromeHelper chromeHelper = new WindowChromeHelper(dialogStage, 980, 680);
+        WindowChromeHelper chromeHelper = new WindowChromeHelper(dialogStage, 920, 620);
         chromeHelper.attachHeaderDrag(titleBar, null);
         chromeHelper.attachEdgeResize(rootPane);
 
-        Scene scene = new Scene(rootPane, 1180, 780);
+        Scene scene = new Scene(rootPane, 1080, 720);
         String css = Objects.requireNonNull(getClass().getResource("/styles/material-you-base.css")).toExternalForm();
         scene.getStylesheets().add(css);
         dialogStage.setScene(scene);
@@ -177,10 +177,10 @@ public final class SettingsDialog {
     }
 
     private VBox buildNavigationSidebar() {
-        VBox nav = new VBox(8);
-        nav.setPrefWidth(275);
-        nav.setMinWidth(275);
-        nav.setPadding(new Insets(16, 12, 16, 16));
+        VBox nav = new VBox(4);
+        nav.setPrefWidth(225);
+        nav.setMinWidth(215);
+        nav.setPadding(new Insets(12, 10, 12, 12));
         nav.setStyle("-fx-background-color: -m3-surface-low; -fx-border-color: transparent -m3-outline-subtle transparent transparent; -fx-border-width: 0 1 0 0;");
 
         Label navHeader = new Label("AYAR KATEGORİLERİ");

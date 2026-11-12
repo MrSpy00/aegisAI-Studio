@@ -9,6 +9,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -32,13 +33,13 @@ public class ChatPane extends BorderPane {
     private final Label brainTransplantBanner = new Label();
     private final FlowPane attachmentsBox = new FlowPane(6, 6);
     private final TextArea inputArea = new TextArea();
-    private final Label counterLabel = new Label("0 karakter · ~0 token");
+    private final Label counterLabel = new Label("0 krk · ~0 tok");
     private final Button clearAttachBtn = new Button("Ekleri Temizle");
     private final Button sendBtn = new Button("Gönder");
     private final Button stopBtn = new Button("Durdur");
-    private final Button regenerateBtn = new Button("Yeniden Üret");
+    private final Button regenerateBtn = new Button("Yeniden");
     private final Button scrollToBottomFab = new Button("En alta in");
-    private final VBox emptyStateBox = new VBox(10);
+    private final VBox emptyStateBox = new VBox(12);
     private final VBox dropOverlay = new VBox(8);
     private final SlashCommandPopup slashPopup;
     private Consumer<Integer> onRemoveAttachmentIndex;
@@ -57,34 +58,44 @@ public class ChatPane extends BorderPane {
         Runnable onExportJson,
         Runnable onOpenCommandPalette
     ) {
-        setPadding(new Insets(12, 16, 14, 16));
+        setPadding(new Insets(6, 16, 12, 16));
 
-        HBox bannerBox = new HBox(10);
-        bannerBox.getStyleClass().add("m3-banner-pill");
+        HBox bannerBox = new HBox(6);
+        bannerBox.getStyleClass().add("m3-context-strip");
         bannerBox.setAlignment(Pos.CENTER_LEFT);
 
-        brainTransplantBanner.getStyleClass().add("m3-banner-text");
+        javafx.scene.shape.Circle ctxDot = new javafx.scene.shape.Circle(3.5);
+        ctxDot.getStyleClass().add("m3-status-ready");
+
+        brainTransplantBanner.getStyleClass().add("m3-text-muted");
+        brainTransplantBanner.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
         HBox.setHgrow(brainTransplantBanner, Priority.ALWAYS);
 
         Region bannerSpacer = new Region();
         HBox.setHgrow(bannerSpacer, Priority.ALWAYS);
 
-        Button exportMdBtn = new Button("MD Dışa Aktar");
-        exportMdBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.EXPORT, 0.72, "m3-icon-primary"));
+        Button exportMdBtn = new Button("MD");
+        exportMdBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.EXPORT, 0.54));
+        exportMdBtn.getStyleClass().add("m3-btn-ghost");
         exportMdBtn.setMinWidth(Region.USE_PREF_SIZE);
+        exportMdBtn.setTooltip(new Tooltip("Sohbeti Markdown olarak dışa aktar"));
         exportMdBtn.setOnAction(e -> onExportMarkdown.run());
 
-        Button exportJsonBtn = new Button("JSON Dışa Aktar");
-        exportJsonBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.EXPORT, 0.72, "m3-icon-primary"));
+        Button exportJsonBtn = new Button("JSON");
+        exportJsonBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.EXPORT, 0.54));
+        exportJsonBtn.getStyleClass().add("m3-btn-ghost");
         exportJsonBtn.setMinWidth(Region.USE_PREF_SIZE);
+        exportJsonBtn.setTooltip(new Tooltip("Sohbeti JSON olarak dışa aktar"));
         exportJsonBtn.setOnAction(e -> onExportJson.run());
 
-        Button cmdPaletteBtn = new Button("Komutlar (Ctrl+K)");
-        cmdPaletteBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.COMMAND, 0.72, "m3-icon-primary"));
+        Button cmdPaletteBtn = new Button("Komutlar");
+        cmdPaletteBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.COMMAND, 0.54));
+        cmdPaletteBtn.getStyleClass().add("m3-btn-ghost");
         cmdPaletteBtn.setMinWidth(Region.USE_PREF_SIZE);
+        cmdPaletteBtn.setTooltip(new Tooltip("Hızlı Komut Paleti (Ctrl+K)"));
         cmdPaletteBtn.setOnAction(e -> onOpenCommandPalette.run());
 
-        bannerBox.getChildren().addAll(brainTransplantBanner, bannerSpacer, exportMdBtn, exportJsonBtn, cmdPaletteBtn);
+        bannerBox.getChildren().addAll(ctxDot, brainTransplantBanner, bannerSpacer, exportMdBtn, exportJsonBtn, cmdPaletteBtn);
         setTop(bannerBox);
 
         messageListView.setCellFactory(lv -> new MessageCell());
@@ -92,19 +103,77 @@ public class ChatPane extends BorderPane {
 
         emptyStateBox.getStyleClass().add("m3-empty-state");
         emptyStateBox.setAlignment(Pos.CENTER);
-        emptyStateBox.setMaxWidth(480);
+        emptyStateBox.setMaxWidth(600);
         emptyStateBox.setMaxHeight(Region.USE_PREF_SIZE);
-        emptyStateBox.setMouseTransparent(true);
-        Label emptyTitle = new Label("Yeni bir sohbete hazır");
-        emptyTitle.getStyleClass().add("m3-title-large");
+        emptyStateBox.setPickOnBounds(false);
+
+        Label emptyTitle = new Label("Bugün ne üzerinde çalışalım?");
+        emptyTitle.getStyleClass().add("m3-hero-title");
+
         Label emptySubtitle = new Label(
-            "Aşağıdan mesaj yazın, kod dosyası sürükleyip bırakın veya '/' ile hızlı komutları açın. "
-            + "Model değişse bile seçili kişinin kimliği ve hafızası korunur."
+            "Mesaj yazın, dosya sürükleyin veya '/' ile araçları çağırın. Model değişse de seçili kişiliğin hafızası korunur."
         );
         emptySubtitle.setWrapText(true);
-        emptySubtitle.setAlignment(Pos.CENTER);
-        emptySubtitle.getStyleClass().add("m3-label-muted");
-        emptyStateBox.getChildren().addAll(new KrakenLogoView(40), emptyTitle, emptySubtitle);
+        emptySubtitle.setMaxWidth(470);
+        emptySubtitle.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        emptySubtitle.getStyleClass().add("m3-hero-subtitle");
+
+        javafx.scene.layout.GridPane starterGrid = new javafx.scene.layout.GridPane();
+        starterGrid.setHgap(8);
+        starterGrid.setVgap(8);
+        starterGrid.setAlignment(Pos.CENTER);
+        starterGrid.setMaxWidth(560);
+        VBox.setMargin(starterGrid, new Insets(8, 0, 0, 0));
+
+        Button chipAudit = createStarterChip(
+            AegisIcons.SHIELD,
+            "Kod & Güvenlik Denetimi",
+            "Mimari riskleri, zafiyetleri ve iyileştirmeleri incele",
+            () -> {
+                inputArea.setText("Bu kodu veya tasarımı güvenlik, mimari ve performans açısından ayrıntılı incele: ");
+                inputArea.requestFocus();
+                inputArea.positionCaret(inputArea.getText().length());
+            }
+        );
+        Button chipArch = createStarterChip(
+            AegisIcons.SPARKLES,
+            "Mimari Tasarım Tartış",
+            "Sistem bileşenlerini ve tradeoff'ları planla",
+            () -> {
+                inputArea.setText("Şu sistem mimarisi için en temiz yaklaşımı seçenekleriyle tartışalım: ");
+                inputArea.requestFocus();
+                inputArea.positionCaret(inputArea.getText().length());
+            }
+        );
+        Button chipSlash = createStarterChip(
+            AegisIcons.TERMINAL,
+            "Hızlı Komutları Aç (/)",
+            "Dosya okuma, arama ve persona araçları",
+            () -> {
+                inputArea.setText("/");
+                inputArea.requestFocus();
+                inputArea.positionCaret(1);
+            }
+        );
+        Button chipCmd = createStarterChip(
+            AegisIcons.COMMAND,
+            "Komut Paleti (Ctrl+K)",
+            "Tüm eylemler, konsey, ayarlar ve kısayollar",
+            onOpenCommandPalette
+        );
+
+        javafx.scene.layout.ColumnConstraints c1 = new javafx.scene.layout.ColumnConstraints();
+        c1.setPercentWidth(50);
+        javafx.scene.layout.ColumnConstraints c2 = new javafx.scene.layout.ColumnConstraints();
+        c2.setPercentWidth(50);
+        starterGrid.getColumnConstraints().addAll(c1, c2);
+
+        starterGrid.add(chipAudit, 0, 0);
+        starterGrid.add(chipArch, 1, 0);
+        starterGrid.add(chipSlash, 0, 1);
+        starterGrid.add(chipCmd, 1, 1);
+
+        emptyStateBox.getChildren().addAll(new KrakenLogoView(38), emptyTitle, emptySubtitle, starterGrid);
 
         dropOverlay.getStyleClass().add("m3-drop-overlay");
         dropOverlay.setAlignment(Pos.CENTER);
@@ -114,21 +183,21 @@ public class ChatPane extends BorderPane {
         Label dropTitle = new Label("Dosyaları bağlama eklemek için bırakın");
         dropTitle.getStyleClass().add("m3-title-large");
         dropOverlay.getChildren().addAll(
-            AegisIcons.styledIcon(AegisIcons.ATTACHMENT, 1.4, "m3-icon-primary"),
+            AegisIcons.styledIcon(AegisIcons.ATTACHMENT, 1.15, "m3-icon-primary"),
             dropTitle
         );
 
         scrollToBottomFab.getStyleClass().add("m3-scroll-bottom-fab");
-        scrollToBottomFab.setGraphic(AegisIcons.styledIcon(AegisIcons.ARROW_DOWN, 0.72, "m3-icon-primary"));
+        scrollToBottomFab.setGraphic(AegisIcons.styledIcon(AegisIcons.ARROW_DOWN, 0.62, "m3-icon-primary"));
         scrollToBottomFab.setVisible(false);
         scrollToBottomFab.setManaged(false);
         StackPane.setAlignment(scrollToBottomFab, Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(scrollToBottomFab, new Insets(0, 18, 16, 0));
+        StackPane.setMargin(scrollToBottomFab, new Insets(0, 14, 12, 0));
         MotionEngine.attachTactilePhysics(scrollToBottomFab);
         scrollToBottomFab.setOnAction(e -> forceScrollToBottom());
 
         StackPane centerStack = new StackPane(messageListView, emptyStateBox, dropOverlay, scrollToBottomFab);
-        BorderPane.setMargin(centerStack, new Insets(10, 0, 10, 0));
+        BorderPane.setMargin(centerStack, new Insets(6, 0, 8, 0));
         setCenter(centerStack);
 
         messageItems.addListener((javafx.collections.ListChangeListener<MessageViewModel>) change -> {
@@ -137,8 +206,9 @@ public class ChatPane extends BorderPane {
         });
         updateEmptyStateVisibility();
 
-        VBox composerWrapper = new VBox(8);
+        VBox composerWrapper = new VBox(6);
         composerWrapper.getStyleClass().add("m3-composer-pill");
+        composerWrapper.setMaxWidth(820);
 
         this.slashPopup = new SlashCommandPopup(cmd -> {
             if (cmd.syntax() != null && cmd.syntax().contains("<")) {
@@ -154,9 +224,11 @@ public class ChatPane extends BorderPane {
         attachmentsBox.setVisible(false);
         attachmentsBox.setManaged(false);
 
-        inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Enter gönderir, Shift+Enter yeni satır, / ile komutlar)");
+        inputArea.setPromptText("Mesajınızı yazın veya dosya sürükleyin... (/ ile komutlar)");
         inputArea.setWrapText(true);
-        inputArea.setPrefRowCount(3);
+        inputArea.setPrefRowCount(2);
+        inputArea.setMinHeight(44);
+        inputArea.setMaxHeight(140);
         inputArea.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
             if (Boolean.TRUE.equals(isFocused)) {
                 if (!composerWrapper.getStyleClass().contains("m3-composer-pill-focused")) {
@@ -172,7 +244,7 @@ public class ChatPane extends BorderPane {
         inputArea.textProperty().addListener((obs, oldVal, newVal) -> {
             int chars = newVal != null ? newVal.length() : 0;
             int estTokens = (chars + 3) / 4;
-            counterLabel.setText(String.format("%d karakter · ~%d token", chars, estTokens));
+            counterLabel.setText(String.format("%d krk · ~%d tok", chars, estTokens));
             if (newVal != null && newVal.startsWith("/")) {
                 slashPopup.filter(newVal);
             } else {
@@ -227,44 +299,73 @@ public class ChatPane extends BorderPane {
             event.consume();
         });
 
-        Button attachBtn = new Button("Kod / Dosya Ekle");
-        attachBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.ATTACHMENT, 0.75, "m3-icon-primary"));
-        attachBtn.getStyleClass().add("m3-btn-tonal");
+        Button attachBtn = new Button("Dosya Ekle");
+        attachBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.ATTACHMENT, 0.58, "m3-icon-primary"));
+        attachBtn.getStyleClass().add("m3-btn-ghost");
         attachBtn.setMinWidth(Region.USE_PREF_SIZE);
+        attachBtn.setTooltip(new Tooltip("Kaynak kod veya metin dosyası ekle"));
         MotionEngine.attachTactilePhysics(attachBtn);
         attachBtn.setOnAction(e -> onChooseAttachment.run());
 
-        clearAttachBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.TRASH, 0.72, "m3-icon-danger"));
+        clearAttachBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.TRASH, 0.56, "m3-icon-danger"));
+        clearAttachBtn.getStyleClass().add("m3-btn-ghost");
         clearAttachBtn.setMinWidth(Region.USE_PREF_SIZE);
-        clearAttachBtn.setDisable(true);
+        clearAttachBtn.setVisible(false);
+        clearAttachBtn.setManaged(false);
         clearAttachBtn.setOnAction(e -> onClearAttachments.run());
 
-        regenerateBtn.setText("Yeniden Üret");
-        regenerateBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.REFRESH, 0.72, "m3-icon-primary"));
+        regenerateBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.REFRESH, 0.56));
+        regenerateBtn.getStyleClass().add("m3-btn-ghost");
         regenerateBtn.setMinWidth(Region.USE_PREF_SIZE);
+        regenerateBtn.setTooltip(new Tooltip("Son asistan yanıtını yeniden üret"));
         regenerateBtn.setOnAction(e -> onRegenerateLast.run());
 
         Region actionSpacer = new Region();
         HBox.setHgrow(actionSpacer, Priority.ALWAYS);
 
-        stopBtn.setGraphic(AegisIcons.filledIcon(AegisIcons.STOP, 0.75, "#FFFFFF"));
+        stopBtn.setGraphic(AegisIcons.filledIcon(AegisIcons.STOP, 0.62, "#FFFFFF"));
         stopBtn.getStyleClass().add("m3-btn-danger");
         stopBtn.setMinWidth(Region.USE_PREF_SIZE);
-        stopBtn.setDisable(true);
+        stopBtn.setVisible(false);
+        stopBtn.setManaged(false);
         MotionEngine.attachTactilePhysics(stopBtn);
         stopBtn.setOnAction(e -> onStopStream.run());
 
-        sendBtn.setGraphic(AegisIcons.filledIcon(AegisIcons.SEND, 0.75, "#FFFFFF"));
+        sendBtn.setGraphic(AegisIcons.filledIcon(AegisIcons.SEND, 0.62, "#FFFFFF"));
         sendBtn.getStyleClass().add("m3-btn-filled");
         sendBtn.setMinWidth(Region.USE_PREF_SIZE);
         MotionEngine.attachTactilePhysics(sendBtn);
         sendBtn.setOnAction(e -> triggerSend(onSendText));
 
-        HBox actionRow = new HBox(8, attachBtn, clearAttachBtn, regenerateBtn, actionSpacer, counterLabel, stopBtn, sendBtn);
+        HBox actionRow = new HBox(4, attachBtn, clearAttachBtn, regenerateBtn, actionSpacer, counterLabel, stopBtn, sendBtn);
         actionRow.setAlignment(Pos.CENTER_LEFT);
 
         composerWrapper.getChildren().addAll(slashPopup, attachmentsBox, inputArea, actionRow);
-        setBottom(composerWrapper);
+
+        HBox composerHost = new HBox(composerWrapper);
+        composerHost.setAlignment(Pos.CENTER);
+        HBox.setHgrow(composerWrapper, Priority.ALWAYS);
+        setBottom(composerHost);
+    }
+
+    private Button createStarterChip(String iconPath, String title, String subtitle, Runnable action) {
+        Label titleLbl = new Label(title);
+        titleLbl.setStyle("-fx-font-weight: 700; -fx-font-size: 11.5px;");
+        Label subLbl = new Label(subtitle);
+        subLbl.getStyleClass().add("m3-starter-sub");
+        subLbl.setWrapText(true);
+
+        VBox textCol = new VBox(2, titleLbl, subLbl);
+        HBox row = new HBox(8, AegisIcons.styledIcon(iconPath, 0.64, "m3-icon-primary"), textCol);
+        row.setAlignment(Pos.CENTER_LEFT);
+
+        Button chip = new Button();
+        chip.getStyleClass().add("m3-starter-chip");
+        chip.setGraphic(row);
+        chip.setMaxWidth(Double.MAX_VALUE);
+        MotionEngine.attachTactilePhysics(chip);
+        chip.setOnAction(e -> action.run());
+        return chip;
     }
 
     private void attachScrollObserver() {
@@ -316,9 +417,9 @@ public class ChatPane extends BorderPane {
     public void setEnterToSend(boolean enterToSend) {
         this.enterToSend = enterToSend;
         if (enterToSend) {
-            inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Enter gönderir, Shift+Enter yeni satır, / ile komutlar)");
+            inputArea.setPromptText("Mesajınızı yazın veya dosya sürükleyin... (/ ile komutlar)");
         } else {
-            inputArea.setPromptText("Mesajınızı yazın veya kaynak kod dosyasını buraya sürükleyin... (Ctrl+Enter gönderir, / ile komutlar)");
+            inputArea.setPromptText("Mesajınızı yazın veya dosya sürükleyin... (Ctrl+Enter gönderir, / ile komutlar)");
         }
     }
 
@@ -363,14 +464,18 @@ public class ChatPane extends BorderPane {
 
     public void setStreamingState(boolean streaming) {
         sendBtn.setDisable(streaming);
+        sendBtn.setVisible(!streaming);
+        sendBtn.setManaged(!streaming);
         regenerateBtn.setDisable(streaming);
         stopBtn.setDisable(!streaming);
+        stopBtn.setVisible(streaming);
+        stopBtn.setManaged(streaming);
     }
 
     public void updateBrainTransplantBanner(String personaName, int generation, String brainName, String modelName, boolean isLocal) {
-        String privacyBadge = isLocal ? "[Yerel Beyin · Tam Mahremiyet]" : "[Bulut Beyin · Sistem Bağlamı Aktarılır]";
+        String privacyBadge = isLocal ? "Yerel · Tam Mahremiyet" : "Bulut · Maskeli Bağlam";
         brainTransplantBanner.setText(String.format(
-            "Aktif Kişi: %s (Nesil #%d)  •  Takılı Beyin: %s (%s)  %s",
+            "%s (#%d)  ·  %s / %s  ·  %s",
             personaName, generation, brainName, modelName, privacyBadge
         ));
     }
@@ -385,9 +490,13 @@ public class ChatPane extends BorderPane {
             attachmentsBox.setVisible(false);
             attachmentsBox.setManaged(false);
             clearAttachBtn.setDisable(true);
+            clearAttachBtn.setVisible(false);
+            clearAttachBtn.setManaged(false);
             return;
         }
         clearAttachBtn.setDisable(false);
+        clearAttachBtn.setVisible(true);
+        clearAttachBtn.setManaged(true);
         for (int i = 0; i < fileBadges.size(); i++) {
             final int index = i;
             String badge = fileBadges.get(i);

@@ -34,7 +34,7 @@ public class App extends Application {
         this.controller = new ChatController(stage);
         MainView root = controller.getMainView();
 
-        Scene scene = new Scene(root, 1480, 900);
+        Scene scene = new Scene(root, 1380, 860);
         String stylesheet = Objects.requireNonNull(
             getClass().getResource("/styles/material-you-base.css"),
             "Material You stylesheet bulunamadı"
@@ -68,8 +68,8 @@ public class App extends Application {
         );
 
         stage.setTitle("aegisAI Studio — Kalıcı Persona Varlığı & Çoklu Beyin Çalışma İstasyonu");
-        stage.setMinWidth(1160);
-        stage.setMinHeight(720);
+        stage.setMinWidth(1080);
+        stage.setMinHeight(680);
         stage.setScene(scene);
         stage.setOnCloseRequest(e -> controller.onApplicationStopping());
         stage.show();

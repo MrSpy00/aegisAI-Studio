@@ -42,13 +42,13 @@ public class SidebarPane extends VBox {
         Runnable onExportPersonaCapsule,
         Runnable onImportPersonaCapsule
     ) {
-        super(10);
+        super(7);
         getStyleClass().add("m3-sidebar");
-        setPrefWidth(275);
-        setMinWidth(250);
+        setPrefWidth(252);
+        setMinWidth(228);
 
-        Button newChatBtn = new Button("Yeni Sohbet Başlat");
-        newChatBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.PLUS, 0.75, "m3-icon-on-primary"));
+        Button newChatBtn = new Button("Yeni Sohbet");
+        newChatBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.PLUS, 0.62, "m3-icon-on-primary"));
         newChatBtn.getStyleClass().add("m3-btn-filled");
         newChatBtn.setMaxWidth(Double.MAX_VALUE);
         newChatBtn.setMinWidth(Region.USE_PREF_SIZE);
@@ -58,16 +58,41 @@ public class SidebarPane extends VBox {
         searchField.setPromptText("Sohbetlerde ara...");
         searchField.textProperty().addListener((obs, oldV, q) -> applyFilter(q));
 
-        Label convHeader = new Label("SOHBET GEÇMİŞİ");
+        Button renameBtn = new Button();
+        renameBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.EDIT, 0.56));
+        renameBtn.getStyleClass().add("m3-btn-icon");
+        renameBtn.setMinSize(24, 24);
+        renameBtn.setPrefSize(24, 24);
+        renameBtn.setTooltip(new Tooltip("Seçili Sohbeti Yeniden Adlandır"));
+        renameBtn.setDisable(true);
+        renameBtn.setOnAction(e -> onRenameSelected.run());
+
+        Button deleteBtn = new Button();
+        deleteBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.TRASH, 0.56, "m3-icon-danger"));
+        deleteBtn.getStyleClass().add("m3-btn-icon");
+        deleteBtn.setMinSize(24, 24);
+        deleteBtn.setPrefSize(24, 24);
+        deleteBtn.setTooltip(new Tooltip("Seçili Sohbeti Sil"));
+        deleteBtn.setDisable(true);
+        deleteBtn.setOnAction(e -> confirmAndDelete(getSelectedConversation(), onDeleteSelected));
+
+        Label convHeader = new Label("SOHBETLER");
         convHeader.getStyleClass().add("m3-section-header");
+
+        Region convHeaderSpacer = new Region();
+        HBox.setHgrow(convHeaderSpacer, Priority.ALWAYS);
+
+        HBox convHeaderBar = new HBox(4, convHeader, convHeaderSpacer, renameBtn, deleteBtn);
+        convHeaderBar.setAlignment(Pos.CENTER_LEFT);
+        convHeaderBar.setPadding(new Insets(2, 2, 0, 2));
 
         VBox placeholderBox = new VBox(6);
         placeholderBox.setAlignment(Pos.CENTER);
-        placeholderBox.setPadding(new Insets(18));
-        Label placeholderText = new Label("Henüz eşleşen sohbet yok");
+        placeholderBox.setPadding(new Insets(16));
+        Label placeholderText = new Label("Eşleşen sohbet yok");
         placeholderText.getStyleClass().add("m3-label-muted");
         placeholderBox.getChildren().addAll(
-            AegisIcons.styledIcon(AegisIcons.MESSAGE, 1.0, "m3-icon-muted"),
+            AegisIcons.styledIcon(AegisIcons.MESSAGE, 0.9, "m3-icon-muted"),
             placeholderText
         );
         conversationListView.setPlaceholder(placeholderBox);
@@ -84,34 +109,26 @@ public class SidebarPane extends VBox {
                     return;
                 }
 
-                HBox row = new HBox(8);
+                HBox row = new HBox(7);
                 row.setAlignment(Pos.CENTER_LEFT);
-                row.setPadding(new Insets(3, 4, 3, 4));
+                row.setPadding(new Insets(2, 2, 2, 2));
 
-                SVGPath msgIcon = AegisIcons.styledIcon(AegisIcons.MESSAGE, 0.62, "m3-icon-muted");
+                SVGPath msgIcon = AegisIcons.styledIcon(AegisIcons.MESSAGE, 0.56, "m3-icon-muted");
 
-                VBox textBox = new VBox(2);
+                VBox textBox = new VBox(1);
                 HBox.setHgrow(textBox, Priority.ALWAYS);
 
                 Label titleLabel = new Label(item.getTitle());
                 titleLabel.getStyleClass().add("m3-conv-title");
-                titleLabel.setMaxWidth(160);
+                titleLabel.setMaxWidth(185);
                 titleLabel.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
 
-                HBox metaRow = new HBox(6);
-                metaRow.setAlignment(Pos.CENTER_LEFT);
-
                 int msgCount = item.getMessages() != null ? item.getMessages().size() : 0;
-                Label countBadge = new Label(msgCount + " msj");
-                countBadge.getStyleClass().add("m3-conv-badge");
-
                 String timeStr = formatTime(item.getUpdatedAtEpochMs());
-                Label timeLabel = new Label(timeStr);
-                timeLabel.getStyleClass().add("m3-conv-subtitle");
+                Label metaLabel = new Label(msgCount + " msj · " + timeStr);
+                metaLabel.getStyleClass().add("m3-conv-subtitle");
 
-                metaRow.getChildren().addAll(countBadge, timeLabel);
-                textBox.getChildren().addAll(titleLabel, metaRow);
-
+                textBox.getChildren().addAll(titleLabel, metaLabel);
                 row.getChildren().addAll(msgIcon, textBox);
 
                 ContextMenu menu = new ContextMenu();
@@ -158,21 +175,6 @@ public class SidebarPane extends VBox {
         });
         VBox.setVgrow(conversationListView, Priority.ALWAYS);
 
-        Button renameBtn = new Button("Adlandır");
-        renameBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.EDIT, 0.68));
-        renameBtn.setMaxWidth(Double.MAX_VALUE);
-        renameBtn.setMinWidth(Region.USE_PREF_SIZE);
-        HBox.setHgrow(renameBtn, Priority.ALWAYS);
-        renameBtn.setDisable(true);
-        renameBtn.setOnAction(e -> onRenameSelected.run());
-
-        Button deleteBtn = new Button("Sil");
-        deleteBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.TRASH, 0.68, "m3-icon-on-primary"));
-        deleteBtn.getStyleClass().add("m3-btn-danger");
-        deleteBtn.setMinWidth(Region.USE_PREF_SIZE);
-        deleteBtn.setDisable(true);
-        deleteBtn.setOnAction(e -> confirmAndDelete(getSelectedConversation(), onDeleteSelected));
-
         conversationListView.getSelectionModel().selectedItemProperty().addListener((obs, oldC, selected) -> {
             boolean hasSel = selected != null;
             renameBtn.setDisable(!hasSel);
@@ -182,14 +184,8 @@ public class SidebarPane extends VBox {
             }
         });
 
-        HBox convActions = new HBox(8, renameBtn, deleteBtn);
-        convActions.setAlignment(Pos.CENTER_LEFT);
-
-        Label studioHeader = new Label("HIZLI ARAÇLAR");
-        studioHeader.getStyleClass().add("m3-section-header");
-
         Button profilesQuickBtn = new Button("Profiller");
-        profilesQuickBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.PLUG, 0.68, "m3-icon-primary"));
+        profilesQuickBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.PLUG, 0.58, "m3-icon-primary"));
         profilesQuickBtn.getStyleClass().add("m3-btn-outlined");
         profilesQuickBtn.setMaxWidth(Double.MAX_VALUE);
         profilesQuickBtn.setTooltip(new Tooltip("Sağlayıcı ve API profillerini yönet"));
@@ -197,53 +193,49 @@ public class SidebarPane extends VBox {
         profilesQuickBtn.setOnAction(e -> onOpenProfiles.run());
 
         Button personasQuickBtn = new Button("Kişilikler");
-        personasQuickBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.BRAIN, 0.68, "m3-icon-primary"));
+        personasQuickBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.BRAIN, 0.58, "m3-icon-primary"));
         personasQuickBtn.getStyleClass().add("m3-btn-outlined");
         personasQuickBtn.setMaxWidth(Double.MAX_VALUE);
         personasQuickBtn.setTooltip(new Tooltip("Persona ve sistem karakterlerini düzenle"));
         HBox.setHgrow(personasQuickBtn, Priority.ALWAYS);
         personasQuickBtn.setOnAction(e -> onOpenPersonas.run());
 
-        HBox studioRow = new HBox(8, profilesQuickBtn, personasQuickBtn);
+        HBox studioRow = new HBox(6, profilesQuickBtn, personasQuickBtn);
         studioRow.setAlignment(Pos.CENTER_LEFT);
 
         Button exportCapsuleBtn = new Button("Kapsül Ver");
-        exportCapsuleBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.EXPORT, 0.68));
-        exportCapsuleBtn.getStyleClass().add("m3-btn-outlined");
-        exportCapsuleBtn.setMaxWidth(Double.MAX_VALUE);
+        exportCapsuleBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.EXPORT, 0.56));
+        exportCapsuleBtn.getStyleClass().add("m3-btn-ghost");
         exportCapsuleBtn.setTooltip(new Tooltip("Kişilik hafıza kapsülünü dışa aktar (.aegis-persona.json)"));
-        HBox.setHgrow(exportCapsuleBtn, Priority.ALWAYS);
         exportCapsuleBtn.setOnAction(e -> onExportPersonaCapsule.run());
 
-        Button importCapsuleBtn = new Button("Kapsül Al");
-        importCapsuleBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.IMPORT, 0.68));
-        importCapsuleBtn.getStyleClass().add("m3-btn-outlined");
-        importCapsuleBtn.setMaxWidth(Double.MAX_VALUE);
+        Button importCapsuleBtn = new Button("Al");
+        importCapsuleBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.IMPORT, 0.56));
+        importCapsuleBtn.getStyleClass().add("m3-btn-ghost");
         importCapsuleBtn.setTooltip(new Tooltip("Kişilik hafıza kapsülünü içe aktar"));
-        HBox.setHgrow(importCapsuleBtn, Priority.ALWAYS);
         importCapsuleBtn.setOnAction(e -> onImportPersonaCapsule.run());
 
-        HBox capsuleRow = new HBox(8, exportCapsuleBtn, importCapsuleBtn);
-        capsuleRow.setAlignment(Pos.CENTER_LEFT);
+        Region dockSpacer = new Region();
+        HBox.setHgrow(dockSpacer, Priority.ALWAYS);
 
-        Button settingsBtn = new Button("Ayarlar & Sistem Merkezi");
-        settingsBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SETTINGS, 0.78, "m3-icon-primary"));
-        settingsBtn.getStyleClass().add("m3-btn-tonal");
-        settingsBtn.setMaxWidth(Double.MAX_VALUE);
-        settingsBtn.setMinWidth(Region.USE_PREF_SIZE);
-        MotionEngine.attachTactilePhysics(settingsBtn);
+        Button settingsBtn = new Button("Ayarlar");
+        settingsBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SETTINGS, 0.58, "m3-icon-primary"));
+        settingsBtn.getStyleClass().add("m3-btn-ghost");
+        settingsBtn.setTooltip(new Tooltip("Sistem, Sağlayıcı & Kriptografik Kasa Ayarları (Ctrl+,)"));
         settingsBtn.setOnAction(e -> onOpenSettings.run());
+
+        HBox utilityRow = new HBox(2, exportCapsuleBtn, importCapsuleBtn, dockSpacer, settingsBtn);
+        utilityRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox bottomDock = new VBox(5, studioRow, utilityRow);
+        bottomDock.getStyleClass().add("m3-sidebar-dock");
 
         getChildren().addAll(
             newChatBtn,
             searchField,
-            convHeader,
+            convHeaderBar,
             conversationListView,
-            convActions,
-            studioHeader,
-            studioRow,
-            capsuleRow,
-            settingsBtn
+            bottomDock
         );
     }
 

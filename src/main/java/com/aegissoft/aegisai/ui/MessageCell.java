@@ -30,15 +30,16 @@ public class MessageCell extends ListCell<MessageViewModel> {
 
     private final VBox bodyContainer = new VBox();
     private final VBox reasoningContainer = new VBox();
-    private final FlowPane attachRow = new FlowPane(6, 6);
-    private final VBox bubble = new VBox(8);
-    private final HBox row = new HBox(8);
-    private final HBox header = new HBox(8);
+    private final FlowPane attachRow = new FlowPane(5, 5);
+    private final VBox bubble = new VBox(6);
+    private final HBox lane = new HBox();
+    private final HBox row = new HBox();
+    private final HBox header = new HBox(6);
 
-    private final HBox liveBadge = new HBox(5);
+    private final HBox liveBadge = new HBox(4);
     private final Label elapsedLabel = new Label();
     private final Label timeLabel = new Label();
-    private final Button copyAllBtn = new Button("Yanıtı Kopyala");
+    private final Button copyAllBtn = new Button("Kopyala");
 
     private final PauseTransition streamRenderThrottle = new PauseTransition(STREAM_RENDER_INTERVAL);
     private final PauseTransition copyResetTimer = new PauseTransition(COPY_FEEDBACK_DURATION);
@@ -87,30 +88,34 @@ public class MessageCell extends ListCell<MessageViewModel> {
     };
 
     public MessageCell() {
-        row.setPadding(new Insets(6, 12, 6, 12));
-        bubble.setMaxWidth(840);
+        row.setPadding(new Insets(4, 8, 4, 8));
+        row.setAlignment(Pos.CENTER);
+        lane.setMaxWidth(820);
+        HBox.setHgrow(lane, Priority.ALWAYS);
         header.setAlignment(Pos.CENTER_LEFT);
         attachRow.setAlignment(Pos.CENTER_LEFT);
 
-        Circle liveDot = new Circle(3.5);
+        Circle liveDot = new Circle(3.0);
         liveDot.getStyleClass().add("m3-status-ready");
-        Label liveText = new Label("Canlı Akış");
+        Label liveText = new Label("Akış");
         liveText.getStyleClass().add("m3-label-success");
+        liveText.setStyle("-fx-font-size: 10.5px;");
         liveDot.setManaged(true);
         liveBadge.setAlignment(Pos.CENTER_LEFT);
         liveBadge.setMinWidth(Region.USE_PREF_SIZE);
         liveBadge.getChildren().addAll(liveDot, liveText);
 
         elapsedLabel.getStyleClass().add("m3-label-muted");
+        elapsedLabel.setStyle("-fx-font-size: 10.5px;");
         elapsedLabel.setMinWidth(Region.USE_PREF_SIZE);
 
         timeLabel.getStyleClass().add("m3-label-muted");
-        timeLabel.setStyle("-fx-font-size: 10.5px; -fx-opacity: 0.72;");
+        timeLabel.setStyle("-fx-font-size: 10px; -fx-opacity: 0.70;");
         timeLabel.setMinWidth(Region.USE_PREF_SIZE);
 
-        copyAllBtn.getStyleClass().add("m3-btn-tonal");
+        copyAllBtn.getStyleClass().add("m3-btn-ghost");
         copyAllBtn.setMinWidth(Region.USE_PREF_SIZE);
-        copyAllBtn.setStyle("-fx-font-size: 10.5px; -fx-padding: 3 10 3 10;");
+        copyAllBtn.setStyle("-fx-font-size: 10.5px; -fx-padding: 2 7 2 7;");
         resetCopyButton();
         copyAllBtn.setOnAction(e -> {
             if (boundVm == null || boundVm.getContent().isBlank()) return;
@@ -118,7 +123,7 @@ public class MessageCell extends ListCell<MessageViewModel> {
             cc.putString(boundVm.getContent());
             Clipboard.getSystemClipboard().setContent(cc);
             copyAllBtn.setText("Kopyalandı");
-            copyAllBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.CHECK, 0.70, "m3-icon-success"));
+            copyAllBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.CHECK, 0.56, "m3-icon-success"));
             copyResetTimer.playFromStart();
         });
 
@@ -138,8 +143,8 @@ public class MessageCell extends ListCell<MessageViewModel> {
     }
 
     private void resetCopyButton() {
-        copyAllBtn.setText("Yanıtı Kopyala");
-        copyAllBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.COPY, 0.66));
+        copyAllBtn.setText("Kopyala");
+        copyAllBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.COPY, 0.56));
     }
 
     private void scheduleCoalescedRender() {
@@ -185,7 +190,8 @@ public class MessageCell extends ListCell<MessageViewModel> {
 
     private void initializeSkeleton() {
         boolean isUser = boundVm.getRole() == Role.USER;
-        row.setAlignment(isUser ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        lane.setAlignment(isUser ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        bubble.setMaxWidth(isUser ? 620 : 800);
 
         bubble.getStyleClass().removeAll("m3-user-bubble", "m3-assistant-bubble");
         bubble.getStyleClass().add(isUser ? "m3-user-bubble" : "m3-assistant-bubble");
@@ -240,7 +246,8 @@ public class MessageCell extends ListCell<MessageViewModel> {
 
         bubble.getChildren().add(bodyContainer);
 
-        row.getChildren().setAll(bubble);
+        lane.getChildren().setAll(bubble);
+        row.getChildren().setAll(lane);
         setText(null);
         setGraphic(row);
         setStyle("-fx-background-color: transparent;");
@@ -289,17 +296,17 @@ public class MessageCell extends ListCell<MessageViewModel> {
 
     private Node buildAvatar(Role role) {
         if (role == Role.USER) {
-            SVGPath userIcon = AegisIcons.styledIcon(AegisIcons.USER_AVATAR, 0.65);
+            SVGPath userIcon = AegisIcons.styledIcon(AegisIcons.USER_AVATAR, 0.56);
             StackPane sp = new StackPane(userIcon);
             sp.getStyleClass().addAll("msg-avatar", "msg-avatar-user");
             return sp;
         } else if (role == Role.COUNCIL_MEMBER) {
-            SVGPath councilIcon = AegisIcons.styledIcon(AegisIcons.COUNCIL, 0.65, "m3-icon-tertiary");
+            SVGPath councilIcon = AegisIcons.styledIcon(AegisIcons.COUNCIL, 0.56, "m3-icon-tertiary");
             StackPane sp = new StackPane(councilIcon);
             sp.getStyleClass().addAll("msg-avatar", "msg-avatar-ai");
             return sp;
         } else {
-            return new KrakenLogoView(22);
+            return new KrakenLogoView(20);
         }
     }
 

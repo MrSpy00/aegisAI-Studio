@@ -83,8 +83,8 @@ public class InnerVoicePane extends BorderPane {
         this.onTriggerReflection = onTriggerReflection;
 
         getStyleClass().add("m3-drawer");
-        setPrefWidth(375);
-        setMinWidth(335);
+        setPrefWidth(336);
+        setMinWidth(316);
 
         buildLayout();
     }
@@ -106,20 +106,20 @@ public class InnerVoicePane extends BorderPane {
     }
 
     private void buildLayout() {
-        HBox topHeader = new HBox(8);
+        HBox topHeader = new HBox(6);
         topHeader.setAlignment(Pos.CENTER_LEFT);
-        topHeader.setPadding(new Insets(0, 0, 10, 0));
+        topHeader.setPadding(new Insets(0, 0, 8, 0));
 
-        VBox titleBox = new VBox(2);
-        personaHeaderLabel.getStyleClass().add("m3-title-lg");
-        personaSubLabel.getStyleClass().add("m3-text-secondary");
+        VBox titleBox = new VBox(1);
+        personaHeaderLabel.getStyleClass().add("m3-title-md");
+        personaSubLabel.getStyleClass().add("m3-text-muted");
         titleBox.getChildren().addAll(personaHeaderLabel, personaSubLabel);
         HBox.setHgrow(titleBox, Priority.ALWAYS);
 
         Button closeBtn = new Button();
-        closeBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.CLOSE, 0.72));
+        closeBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.CLOSE, 0.56));
         closeBtn.getStyleClass().add("m3-close-btn");
-        closeBtn.setTooltip(new Tooltip("İç Ses Panelini Kapat"));
+        closeBtn.setTooltip(new Tooltip("İç Ses Panelini Kapat (F9)"));
         closeBtn.setOnAction(e -> {
             if (onClose != null) {
                 onClose.run();
@@ -133,26 +133,26 @@ public class InnerVoicePane extends BorderPane {
         TabPane tabPane = new TabPane();
         tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
-        Tab mindTab = new Tab("İç Ses & Hafıza", buildMindTab());
-        Tab journalTab = new Tab("Günlük & Evrim", buildJournalAndSnapshotTab());
-        Tab statsTab = new Tab("Telemetri & Matris", buildTelemetryAndMatrixTab());
+        Tab mindTab = new Tab("İç Ses", buildMindTab());
+        Tab journalTab = new Tab("Günlük", buildJournalAndSnapshotTab());
+        Tab statsTab = new Tab("Telemetri", buildTelemetryAndMatrixTab());
 
         tabPane.getTabs().addAll(mindTab, journalTab, statsTab);
         setCenter(tabPane);
     }
 
     private ScrollPane buildMindTab() {
-        VBox content = new VBox(12);
-        content.setPadding(new Insets(10, 4, 10, 4));
+        VBox content = new VBox(8);
+        content.setPadding(new Insets(6, 2, 6, 2));
 
-        VBox moodCard = new VBox(8);
+        VBox moodCard = new VBox(6);
         moodCard.getStyleClass().add("m3-card");
-        Label moodTitle = new Label("CANLI RUH HALİ VE İLİŞKİSEL GÜVEN (MOOD)");
+        Label moodTitle = new Label("CANLI RUH HALİ");
         moodTitle.getStyleClass().add("m3-section-header");
 
         GridPane moodGrid = new GridPane();
-        moodGrid.setHgap(10);
-        moodGrid.setVgap(7);
+        moodGrid.setHgap(8);
+        moodGrid.setVgap(5);
 
         valenceBar.setMaxWidth(Double.MAX_VALUE);
         energyBar.setMaxWidth(Double.MAX_VALUE);
@@ -163,23 +163,38 @@ public class InnerVoicePane extends BorderPane {
         GridPane.setHgrow(trustBar, Priority.ALWAYS);
         GridPane.setHgrow(curiosityBar, Priority.ALWAYS);
 
-        moodGrid.add(new Label("Olumluluk:"), 0, 0);
+        Label lVal = new Label("Olumluluk");
+        lVal.getStyleClass().add("m3-text-secondary");
+        Label lEn = new Label("Enerji");
+        lEn.getStyleClass().add("m3-text-secondary");
+        Label lTr = new Label("Güven");
+        lTr.getStyleClass().add("m3-text-secondary");
+        Label lCu = new Label("Merak");
+        lCu.getStyleClass().add("m3-text-secondary");
+
+        valenceValLbl.getStyleClass().add("m3-text-muted");
+        energyValLbl.getStyleClass().add("m3-text-muted");
+        trustValLbl.getStyleClass().add("m3-text-muted");
+        curiosityValLbl.getStyleClass().add("m3-text-muted");
+
+        moodGrid.add(lVal, 0, 0);
         moodGrid.add(valenceBar, 1, 0);
         moodGrid.add(valenceValLbl, 2, 0);
 
-        moodGrid.add(new Label("Zihinsel Enerji:"), 0, 1);
+        moodGrid.add(lEn, 0, 1);
         moodGrid.add(energyBar, 1, 1);
         moodGrid.add(energyValLbl, 2, 1);
 
-        moodGrid.add(new Label("İlişkisel Güven:"), 0, 2);
+        moodGrid.add(lTr, 0, 2);
         moodGrid.add(trustBar, 1, 2);
         moodGrid.add(trustValLbl, 2, 2);
 
-        moodGrid.add(new Label("Analitik Merak:"), 0, 3);
+        moodGrid.add(lCu, 0, 3);
         moodGrid.add(curiosityBar, 1, 3);
         moodGrid.add(curiosityValLbl, 2, 3);
 
         Button relaxMoodBtn = new Button("Dengele");
+        relaxMoodBtn.getStyleClass().add("m3-btn-ghost");
         relaxMoodBtn.setMinWidth(Region.USE_PREF_SIZE);
         relaxMoodBtn.setOnAction(e -> {
             if (activePersona != null) {
@@ -189,22 +204,25 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        Button reflectNowBtn = new Button("Şimdi Yansıt (Reflect)");
+        Button reflectNowBtn = new Button("Yansıt");
+        reflectNowBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SPARKLES, 0.56, "m3-icon-primary"));
         reflectNowBtn.getStyleClass().add("m3-btn-tonal");
         reflectNowBtn.setMinWidth(Region.USE_PREF_SIZE);
+        reflectNowBtn.setTooltip(new Tooltip("Sohbetten yansıma & hafıza özeti üret"));
         MotionEngine.attachTactilePhysics(reflectNowBtn);
         reflectNowBtn.setOnAction(e -> onTriggerReflection.run());
 
-        HBox moodBtnRow = new HBox(8, relaxMoodBtn, new Region(), reflectNowBtn);
+        HBox moodBtnRow = new HBox(6, relaxMoodBtn, new Region(), reflectNowBtn);
         HBox.setHgrow(moodBtnRow.getChildren().get(1), Priority.ALWAYS);
         moodCard.getChildren().addAll(moodTitle, moodGrid, moodBtnRow);
 
-        VBox opinionCard = new VBox(8);
+        VBox opinionCard = new VBox(6);
         opinionCard.getStyleClass().add("m3-card");
-        Label opTitle = new Label("EVRİLEN GÖRÜŞLER (OPINIONS)");
+        Label opTitle = new Label("EVRİLEN GÖRÜŞLER");
         opTitle.getStyleClass().add("m3-section-header");
 
-        opinionListView.setPrefHeight(130);
+        opinionListView.setPrefHeight(150);
+        opinionListView.setMinHeight(110);
         opinionListView.getStyleClass().add("m3-nav-list");
         Label opEmpty = new Label("Henüz kayıtlı görüş yok");
         opEmpty.getStyleClass().add("m3-label-muted");
@@ -219,33 +237,32 @@ public class InnerVoicePane extends BorderPane {
                     return;
                 }
 
-                VBox box = new VBox(3);
-                box.setPadding(new Insets(2, 4, 2, 4));
+                VBox box = new VBox(4);
+                box.getStyleClass().add("m3-opinion-card");
+                box.prefWidthProperty().bind(lv.widthProperty().subtract(20));
 
                 HBox header = new HBox(6);
                 header.setAlignment(Pos.CENTER_LEFT);
 
                 Label topicLbl = new Label(item.getTopic());
-                topicLbl.setStyle("-fx-font-weight: 700; -fx-font-size: 12px;");
-
-                Label stanceLbl = new Label("→ " + item.getStance());
-                stanceLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: -m3-text-secondary;");
-                HBox.setHgrow(stanceLbl, Priority.ALWAYS);
-
-                header.getChildren().addAll(topicLbl, stanceLbl);
-
-                HBox confRow = new HBox(6);
-                confRow.setAlignment(Pos.CENTER_LEFT);
-
-                ProgressBar bar = new ProgressBar(item.getConfidence());
-                bar.setPrefWidth(85);
-                bar.setMaxHeight(6);
+                topicLbl.setStyle("-fx-font-weight: 700; -fx-font-size: 11.5px;");
+                topicLbl.setWrapText(true);
+                HBox.setHgrow(topicLbl, Priority.ALWAYS);
 
                 Label confLbl = new Label("%" + (int) Math.round(item.getConfidence() * 100));
-                confLbl.setStyle("-fx-font-size: 10px; -fx-text-fill: -m3-primary; -fx-font-weight: 700;");
+                confLbl.getStyleClass().add("m3-opinion-pct");
+                confLbl.setMinWidth(Region.USE_PREF_SIZE);
 
-                confRow.getChildren().addAll(new Label("Güven:"), bar, confLbl);
-                box.getChildren().addAll(header, confRow);
+                header.getChildren().addAll(topicLbl, confLbl);
+
+                Label stanceLbl = new Label(item.getStance());
+                stanceLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: -m3-text-secondary;");
+                stanceLbl.setWrapText(true);
+
+                ProgressBar bar = new ProgressBar(item.getConfidence());
+                bar.setMaxWidth(Double.MAX_VALUE);
+
+                box.getChildren().addAll(header, stanceLbl, bar);
 
                 if (item.getRationale() != null && !item.getRationale().isBlank()) {
                     Label ratLbl = new Label(item.getRationale());
@@ -259,12 +276,14 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        Button addOpinionBtn = new Button("+ Görüş Ekle");
+        Button addOpinionBtn = new Button("+ Görüş");
+        addOpinionBtn.getStyleClass().add("m3-btn-ghost");
         addOpinionBtn.setMinWidth(Region.USE_PREF_SIZE);
         addOpinionBtn.setOnAction(e -> promptAddOpinion());
 
         Button removeOpinionBtn = new Button("Sil");
-        removeOpinionBtn.getStyleClass().add("m3-btn-danger");
+        removeOpinionBtn.getStyleClass().add("m3-btn-ghost");
+        removeOpinionBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.TRASH, 0.54, "m3-icon-danger"));
         removeOpinionBtn.setMinWidth(Region.USE_PREF_SIZE);
         removeOpinionBtn.setOnAction(e -> {
             Opinion sel = opinionListView.getSelectionModel().getSelectedItem();
@@ -278,28 +297,36 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        HBox opActions = new HBox(8, addOpinionBtn, removeOpinionBtn);
+        HBox opActions = new HBox(4, addOpinionBtn, removeOpinionBtn);
         opinionCard.getChildren().addAll(opTitle, opinionListView, opActions);
 
-        VBox memCard = new VBox(8);
+        VBox memCard = new VBox(6);
         memCard.getStyleClass().add("m3-card");
-        Label memTitle = new Label("KALICI ÇOK KATMANLI HAFIZA (MEMORY STORE)");
+        VBox.setVgrow(memCard, Priority.ALWAYS);
+        Label memTitle = new Label("KALICI HAFIZA");
         memTitle.getStyleClass().add("m3-section-header");
 
-        memorySearchField.setPromptText("Anılarda ara...");
+        memorySearchField.setPromptText("Anı ara...");
         memorySearchField.textProperty().addListener((obs, oldV, q) -> refreshMemoriesList());
+        HBox.setHgrow(memorySearchField, Priority.ALWAYS);
 
-        memoryFilterCombo.getItems().add("Tüm Anı Katmanları");
+        memoryFilterCombo.getItems().add("Tüm Katmanlar");
         for (MemoryType mt : MemoryType.values()) {
             memoryFilterCombo.getItems().add(mt.name() + " — " + mt.getTitle());
         }
         memoryFilterCombo.getSelectionModel().selectFirst();
-        memoryFilterCombo.setMaxWidth(Double.MAX_VALUE);
+        memoryFilterCombo.setPrefWidth(124);
+        memoryFilterCombo.setMinWidth(110);
         memoryFilterCombo.setOnAction(e -> refreshMemoriesList());
 
-        memoryListView.setPrefHeight(210);
+        HBox memFilterRow = new HBox(6, memorySearchField, memoryFilterCombo);
+        memFilterRow.setAlignment(Pos.CENTER_LEFT);
+
+        memoryListView.setPrefHeight(240);
+        memoryListView.setMinHeight(160);
+        VBox.setVgrow(memoryListView, Priority.ALWAYS);
         memoryListView.getStyleClass().add("m3-nav-list");
-        Label memEmpty = new Label("Eşleşen anı kaydı bulunamadı");
+        Label memEmpty = new Label("Eşleşen anı kaydı yok");
         memEmpty.getStyleClass().add("m3-label-muted");
         memoryListView.setPlaceholder(memEmpty);
         memoryListView.setCellFactory(lv -> new ListCell<>() {
@@ -311,11 +338,11 @@ public class InnerVoicePane extends BorderPane {
                     setGraphic(null);
                     return;
                 }
-                VBox card = new VBox(5);
+                VBox card = new VBox(4);
                 card.getStyleClass().add("m3-memory-card");
-                card.prefWidthProperty().bind(lv.widthProperty().subtract(26));
+                card.prefWidthProperty().bind(lv.widthProperty().subtract(20));
 
-                HBox meta = new HBox(6);
+                HBox meta = new HBox(5);
                 meta.setAlignment(Pos.CENTER_LEFT);
 
                 Label typeBadge = new Label(item.getType().getTitle());
@@ -323,7 +350,7 @@ public class InnerVoicePane extends BorderPane {
                 meta.getChildren().add(typeBadge);
 
                 if (item.isPinned()) {
-                    meta.getChildren().add(AegisIcons.styledIcon(AegisIcons.PIN, 0.58, "m3-icon-primary"));
+                    meta.getChildren().add(AegisIcons.styledIcon(AegisIcons.PIN, 0.52, "m3-icon-primary"));
                 }
 
                 Region spacer = new Region();
@@ -337,12 +364,12 @@ public class InnerVoicePane extends BorderPane {
                 Label contentLbl = new Label(item.getContent());
                 contentLbl.setWrapText(true);
                 contentLbl.getStyleClass().add("m3-text-primary");
-                contentLbl.setStyle("-fx-font-size: 12px;");
+                contentLbl.setStyle("-fx-font-size: 11.5px;");
 
                 card.getChildren().addAll(meta, contentLbl);
 
                 if (item.getTags() != null && !item.getTags().isEmpty()) {
-                    FlowPane tagsRow = new FlowPane(4, 4);
+                    FlowPane tagsRow = new FlowPane(4, 3);
                     for (String tag : item.getTags()) {
                         if (tag == null || tag.isBlank()) continue;
                         Label tagChip = new Label("#" + tag.trim());
@@ -365,10 +392,12 @@ public class InnerVoicePane extends BorderPane {
         addMemBtn.setOnAction(e -> promptAddMemory());
 
         Button editMemBtn = new Button("Düzenle");
+        editMemBtn.getStyleClass().add("m3-btn-ghost");
         editMemBtn.setMinWidth(Region.USE_PREF_SIZE);
         editMemBtn.setOnAction(e -> promptEditMemory());
 
         Button pinMemBtn = new Button("Sabitle");
+        pinMemBtn.getStyleClass().add("m3-btn-ghost");
         pinMemBtn.setMinWidth(Region.USE_PREF_SIZE);
         pinMemBtn.setOnAction(e -> {
             MemoryEntry sel = memoryListView.getSelectionModel().getSelectedItem();
@@ -379,9 +408,10 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        Button delMemBtn = new Button("Sil");
-        delMemBtn.getStyleClass().add("m3-btn-danger");
-        delMemBtn.setMinWidth(Region.USE_PREF_SIZE);
+        Button delMemBtn = new Button();
+        delMemBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.TRASH, 0.56, "m3-icon-danger"));
+        delMemBtn.getStyleClass().add("m3-btn-icon");
+        delMemBtn.setTooltip(new Tooltip("Seçili Anıyı Sil"));
         delMemBtn.setOnAction(e -> {
             MemoryEntry sel = memoryListView.getSelectionModel().getSelectedItem();
             if (sel != null && activePersona != null) {
@@ -390,9 +420,13 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        HBox memBtnRow1 = new HBox(6, addMemBtn, editMemBtn, pinMemBtn, delMemBtn);
+        HBox memBtnRow1 = new HBox(4, addMemBtn, editMemBtn, pinMemBtn, new Region(), delMemBtn);
+        HBox.setHgrow(memBtnRow1.getChildren().get(3), Priority.ALWAYS);
+        memBtnRow1.setAlignment(Pos.CENTER_LEFT);
 
         Button clearMemBtn = new Button("Hafızayı Temizle");
+        clearMemBtn.getStyleClass().add("m3-btn-ghost");
+        clearMemBtn.setStyle("-fx-font-size: 11px;");
         clearMemBtn.setMinWidth(Region.USE_PREF_SIZE);
         clearMemBtn.setOnAction(e -> {
             if (activePersona == null) return;
@@ -409,7 +443,9 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        Button resetPersonaBtn = new Button("Fabrika Ayarına Sıfırla");
+        Button resetPersonaBtn = new Button("Fabrika Ayarı");
+        resetPersonaBtn.getStyleClass().add("m3-btn-ghost");
+        resetPersonaBtn.setStyle("-fx-font-size: 11px;");
         resetPersonaBtn.setMinWidth(Region.USE_PREF_SIZE);
         resetPersonaBtn.setOnAction(e -> {
             if (activePersona == null) return;
@@ -426,7 +462,7 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        HBox memBtnRow2 = new HBox(6, clearMemBtn, resetPersonaBtn);
+        HBox memBtnRow2 = new HBox(4, clearMemBtn, resetPersonaBtn);
 
         cloudPrivacyCheck.setSelected(promptBuilder.isMaskPersonalFactsForCloud());
         cloudPrivacyCheck.setOnAction(e -> {
@@ -438,7 +474,7 @@ public class InnerVoicePane extends BorderPane {
             refreshMatrixPreview();
         });
 
-        memCard.getChildren().addAll(memTitle, memorySearchField, memoryFilterCombo, memoryListView, memBtnRow1, memBtnRow2, cloudPrivacyCheck);
+        memCard.getChildren().addAll(memTitle, memFilterRow, memoryListView, memBtnRow1, memBtnRow2, cloudPrivacyCheck);
 
         content.getChildren().addAll(moodCard, opinionCard, memCard);
         ScrollPane sp = new ScrollPane(content);
@@ -447,19 +483,22 @@ public class InnerVoicePane extends BorderPane {
     }
 
     private VBox buildJournalAndSnapshotTab() {
-        VBox box = new VBox(12);
-        box.setPadding(new Insets(10, 4, 10, 4));
+        VBox box = new VBox(8);
+        box.setPadding(new Insets(6, 2, 6, 2));
 
-        VBox journalCard = new VBox(8);
+        VBox journalCard = new VBox(6);
         journalCard.getStyleClass().add("m3-card");
-        Label jTitle = new Label("YANSIMA GÜNLÜĞÜ (REFLECTION JOURNAL)");
+        Label jTitle = new Label("YANSIMA GÜNLÜĞÜ");
         jTitle.getStyleClass().add("m3-section-header");
-        journalListView.setPrefHeight(220);
+        journalListView.setPrefHeight(240);
+        VBox.setVgrow(journalCard, Priority.ALWAYS);
+        VBox.setVgrow(journalListView, Priority.ALWAYS);
         journalListView.setCellFactory(lv -> new ListCell<>() {
             private final Label label = new Label();
             {
                 label.setWrapText(true);
-                label.prefWidthProperty().bind(lv.widthProperty().subtract(28));
+                label.setStyle("-fx-font-size: 11.5px;");
+                label.prefWidthProperty().bind(lv.widthProperty().subtract(22));
             }
             @Override
             protected void updateItem(String item, boolean empty) {
@@ -476,13 +515,14 @@ public class InnerVoicePane extends BorderPane {
         });
         journalCard.getChildren().addAll(jTitle, journalListView);
 
-        VBox snapCard = new VBox(8);
+        VBox snapCard = new VBox(6);
         snapCard.getStyleClass().add("m3-card");
-        Label sTitle = new Label("ZAMAN YOLCULUĞU (SNAPSHOT ROLLBACK)");
+        Label sTitle = new Label("ZAMAN YOLCULUĞU (SNAPSHOT)");
         sTitle.getStyleClass().add("m3-section-header");
         snapshotCombo.setMaxWidth(Double.MAX_VALUE);
 
         Button takeSnapBtn = new Button("Anlık Görüntü Al");
+        takeSnapBtn.getStyleClass().add("m3-btn-ghost");
         takeSnapBtn.setMinWidth(Region.USE_PREF_SIZE);
         takeSnapBtn.setOnAction(e -> {
             if (activePersona != null) {
@@ -492,7 +532,7 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        Button restoreSnapBtn = new Button("Seçili Duruma Geri Dön");
+        Button restoreSnapBtn = new Button("Geri Yükle");
         restoreSnapBtn.getStyleClass().add("m3-btn-tonal");
         restoreSnapBtn.setMinWidth(Region.USE_PREF_SIZE);
         restoreSnapBtn.setOnAction(e -> {
@@ -513,7 +553,8 @@ public class InnerVoicePane extends BorderPane {
             }
         });
 
-        HBox snapBtns = new HBox(8, takeSnapBtn, restoreSnapBtn);
+        HBox snapBtns = new HBox(6, takeSnapBtn, new Region(), restoreSnapBtn);
+        HBox.setHgrow(snapBtns.getChildren().get(1), Priority.ALWAYS);
         snapCard.getChildren().addAll(sTitle, snapshotCombo, snapBtns);
 
         box.getChildren().addAll(journalCard, snapCard);
@@ -521,23 +562,25 @@ public class InnerVoicePane extends BorderPane {
     }
 
     private VBox buildTelemetryAndMatrixTab() {
-        VBox box = new VBox(12);
-        box.setPadding(new Insets(10, 4, 10, 4));
+        VBox box = new VBox(8);
+        box.setPadding(new Insets(6, 2, 6, 2));
 
-        VBox telemetryCard = new VBox(8);
+        VBox telemetryCard = new VBox(6);
         telemetryCard.getStyleClass().add("m3-card");
-        Label tTitle = new Label("BEYİN (SAĞLAYICI) TELEMETRİSİ");
+        Label tTitle = new Label("BEYİN TELEMETRİSİ");
         tTitle.getStyleClass().add("m3-section-header");
         telemetryCard.getChildren().addAll(tTitle, statsBox);
 
-        VBox matrixCard = new VBox(8);
+        VBox matrixCard = new VBox(6);
         matrixCard.getStyleClass().add("m3-card");
-        Label mTitle = new Label("DERLENEN SİSTEM BAĞLAMI (<aegis_persona_matrix>)");
+        Label mTitle = new Label("DERLENEN BAĞLAM (<aegis_persona_matrix>)");
         mTitle.getStyleClass().add("m3-section-header");
         matrixPreviewArea.setEditable(false);
         matrixPreviewArea.setWrapText(true);
         matrixPreviewArea.setPrefRowCount(12);
         matrixPreviewArea.getStyleClass().add("m3-mono");
+        matrixPreviewArea.setStyle("-fx-font-size: 11px;");
+        VBox.setVgrow(matrixPreviewArea, Priority.ALWAYS);
         matrixCard.getChildren().addAll(mTitle, matrixPreviewArea);
         VBox.setVgrow(matrixCard, Priority.ALWAYS);
 

@@ -28,16 +28,20 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class MainView extends BorderPane {
+    private static final double SIDEBAR_WIDTH = 252;
+    private static final double INSPECTOR_WIDTH = 336;
+
     private final SidebarPane sidebarPane;
     private final InnerVoicePane innerVoicePane;
     private final ComboBox<ProviderProfile> brainCombo = new ComboBox<>();
     private final ComboBox<String> modelCombo = new ComboBox<>();
     private final ComboBox<Persona> personaCombo = new ComboBox<>();
-    private final Circle statusDot = new Circle(5.0);
+    private final Circle statusDot = new Circle(4.0);
     private final Label statusLabel = new Label("Hazır");
     private final Timeline breathingPulse;
     private WindowChromeHelper windowChromeHelper;
 
+    private final Button sidebarToggleBtn = new Button();
     private final Button innerVoiceBtn = new Button("İç Ses");
     private final List<String> cachedModelNames = new ArrayList<>();
 
@@ -98,22 +102,22 @@ public class MainView extends BorderPane {
         Stage primaryStage,
         Runnable onWindowClosing
     ) {
-        HBox bar = new HBox(10);
+        HBox bar = new HBox(8);
         bar.getStyleClass().add("window-titlebar");
         bar.setAlignment(Pos.CENTER_LEFT);
-        bar.setPadding(new Insets(6, 10, 6, 12));
+        bar.setPadding(new Insets(4, 8, 4, 12));
 
-        KrakenLogoView logo = new KrakenLogoView(22);
+        KrakenLogoView logo = new KrakenLogoView(18);
         Label appTitle = new Label("aegisAI Studio");
-        appTitle.getStyleClass().add("window-title-text");
+        appTitle.getStyleClass().add("m3-title-md");
         appTitle.setMinWidth(Region.USE_PREF_SIZE);
 
         HBox statusPill = new HBox(6, statusDot, statusLabel);
         statusPill.setAlignment(Pos.CENTER_LEFT);
-        statusPill.setPadding(new Insets(2, 8, 2, 8));
-        statusPill.getStyleClass().add("m3-banner-pill");
-        statusLabel.setMinWidth(60);
-        statusLabel.setMaxWidth(300);
+        statusPill.getStyleClass().add("m3-status-chip");
+        statusLabel.setStyle("-fx-font-size: 11px;");
+        statusLabel.setMinWidth(48);
+        statusLabel.setMaxWidth(280);
         statusLabel.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
         HBox.setHgrow(statusPill, Priority.NEVER);
 
@@ -123,12 +127,12 @@ public class MainView extends BorderPane {
         Button minBtn = new Button();
         minBtn.getStyleClass().add("window-control-btn");
         SVGPath minIcon = new SVGPath();
-        minIcon.setContent("M 0 5 H 10");
+        minIcon.setContent("M 0 4 H 9");
         minBtn.setGraphic(minIcon);
-        minBtn.setMinWidth(42);
-        minBtn.setPrefWidth(42);
-        minBtn.setMinHeight(28);
-        minBtn.setPrefHeight(28);
+        minBtn.setMinWidth(36);
+        minBtn.setPrefWidth(36);
+        minBtn.setMinHeight(24);
+        minBtn.setPrefHeight(24);
         minBtn.setTooltip(new Tooltip("Simge Durumuna Küçült"));
         minBtn.setOnAction(e -> {
             if (primaryStage != null) {
@@ -139,12 +143,12 @@ public class MainView extends BorderPane {
         Button maxRestoreBtn = new Button();
         maxRestoreBtn.getStyleClass().add("window-control-btn");
         SVGPath maxIcon = new SVGPath();
-        maxIcon.setContent("M 0.5 0.5 H 9.5 V 9.5 H 0.5 Z");
+        maxIcon.setContent("M 0.5 0.5 H 8.5 V 8.5 H 0.5 Z");
         maxRestoreBtn.setGraphic(maxIcon);
-        maxRestoreBtn.setMinWidth(42);
-        maxRestoreBtn.setPrefWidth(42);
-        maxRestoreBtn.setMinHeight(28);
-        maxRestoreBtn.setPrefHeight(28);
+        maxRestoreBtn.setMinWidth(36);
+        maxRestoreBtn.setPrefWidth(36);
+        maxRestoreBtn.setMinHeight(24);
+        maxRestoreBtn.setPrefHeight(24);
         maxRestoreBtn.setTooltip(new Tooltip("Ekranı Kapla / Geri Yükle"));
         maxRestoreBtn.setOnAction(e -> {
             if (windowChromeHelper != null) {
@@ -155,12 +159,12 @@ public class MainView extends BorderPane {
         Button closeBtn = new Button();
         closeBtn.getStyleClass().addAll("window-control-btn", "window-close-btn");
         SVGPath closeIcon = new SVGPath();
-        closeIcon.setContent("M 0 0 L 9 9 M 9 0 L 0 9");
+        closeIcon.setContent("M 0 0 L 8 8 M 8 0 L 0 8");
         closeBtn.setGraphic(closeIcon);
-        closeBtn.setMinWidth(44);
-        closeBtn.setPrefWidth(44);
-        closeBtn.setMinHeight(28);
-        closeBtn.setPrefHeight(28);
+        closeBtn.setMinWidth(38);
+        closeBtn.setPrefWidth(38);
+        closeBtn.setMinHeight(24);
+        closeBtn.setPrefHeight(24);
         closeBtn.setTooltip(new Tooltip("Uygulamayı Kapat"));
         closeBtn.setOnAction(e -> {
             if (onWindowClosing != null) {
@@ -191,6 +195,12 @@ public class MainView extends BorderPane {
         return bar;
     }
 
+    private Region createToolbarSeparator() {
+        Region sep = new Region();
+        sep.getStyleClass().add("m3-toolbar-sep");
+        return sep;
+    }
+
     private HBox buildControlBar(
         Consumer<ProviderProfile> onBrainSelected,
         Consumer<String> onModelSelected,
@@ -201,41 +211,41 @@ public class MainView extends BorderPane {
         Runnable onOpenCommandPalette,
         Consumer<ThemeManager.MaterialTheme> onThemeSelected
     ) {
-        HBox bar = new HBox(8);
+        HBox bar = new HBox(6);
         bar.getStyleClass().add("m3-top-bar");
         bar.setAlignment(Pos.CENTER_LEFT);
-        bar.setPadding(new Insets(6, 12, 6, 12));
+        bar.setPadding(new Insets(5, 10, 5, 10));
 
-        Button sidebarToggleBtn = new Button();
-        sidebarToggleBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SIDEBAR_TOGGLE, 0.75));
-        sidebarToggleBtn.getStyleClass().add("m3-btn-tonal");
-        sidebarToggleBtn.setMinWidth(Region.USE_PREF_SIZE);
+        sidebarToggleBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SIDEBAR_TOGGLE, 0.64));
+        sidebarToggleBtn.getStyleClass().add("m3-btn-ghost-active");
+        sidebarToggleBtn.setMinWidth(28);
+        sidebarToggleBtn.setPrefWidth(28);
+        sidebarToggleBtn.setMinHeight(28);
+        sidebarToggleBtn.setPrefHeight(28);
+        sidebarToggleBtn.setPadding(Insets.EMPTY);
         sidebarToggleBtn.setTooltip(new Tooltip("Kenar Çubuğunu Aç/Kapat (Ctrl+B)"));
         MotionEngine.attachTactilePhysics(sidebarToggleBtn);
         sidebarToggleBtn.setOnAction(e -> toggleSidebar());
 
-        Label brainLbl = new Label("Beyin:");
-        brainLbl.setMinWidth(Region.USE_PREF_SIZE);
-
-        brainCombo.setPrefWidth(210);
-        brainCombo.setMinWidth(160);
+        brainCombo.setPrefWidth(180);
+        brainCombo.setMinWidth(140);
+        brainCombo.setTooltip(new Tooltip("Aktif Beyin (Yapay Zeka Sağlayıcısı)"));
         brainCombo.setOnAction(e -> {
             if (!updatingSelectors && brainCombo.getValue() != null) {
                 onBrainSelected.accept(brainCombo.getValue());
             }
         });
 
-        Label modelLbl = new Label("Model:");
-        modelLbl.setMinWidth(Region.USE_PREF_SIZE);
-
         modelCombo.setEditable(true);
-        modelCombo.setPrefWidth(210);
+        modelCombo.setPrefWidth(200);
         modelCombo.setMinWidth(150);
+        modelCombo.setTooltip(new Tooltip("Aktif Model (Seçin veya yazarak filtreleyin)"));
         modelCombo.setOnAction(e -> {
             if (!updatingSelectors && modelCombo.getValue() != null) {
                 onModelSelected.accept(modelCombo.getValue());
             }
         });
+        modelCombo.getEditor().setPromptText("Model seçin...");
         modelCombo.getEditor().textProperty().addListener((obs, oldVal, newVal) -> {
             if (updatingSelectors || filteringModel || !modelCombo.getEditor().isFocused()) {
                 return;
@@ -281,18 +291,16 @@ public class MainView extends BorderPane {
         });
 
         Button probeBtn = new Button("Test");
-        probeBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SPARKLES, 0.72, "m3-icon-primary"));
-        probeBtn.getStyleClass().add("m3-btn-tonal");
+        probeBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SPARKLES, 0.60, "m3-icon-primary"));
+        probeBtn.getStyleClass().add("m3-btn-outlined");
         probeBtn.setMinWidth(Region.USE_PREF_SIZE);
-        probeBtn.setTooltip(new Tooltip("Aktif sağlayıcı bağlantısını test et ve gerçek aktif modelleri çek"));
+        probeBtn.setTooltip(new Tooltip("Bağlantıyı test et ve güncel modelleri çek"));
         MotionEngine.attachTactilePhysics(probeBtn);
         probeBtn.setOnAction(e -> onProbeModelsAndHealth.run());
 
-        Label personaLbl = new Label("Persona:");
-        personaLbl.setMinWidth(Region.USE_PREF_SIZE);
-
-        personaCombo.setPrefWidth(170);
+        personaCombo.setPrefWidth(165);
         personaCombo.setMinWidth(130);
+        personaCombo.setTooltip(new Tooltip("Aktif Persona Kişiliği"));
         personaCombo.setOnAction(e -> {
             if (!updatingSelectors && personaCombo.getValue() != null) {
                 onPersonaSelected.accept(personaCombo.getValue());
@@ -302,42 +310,45 @@ public class MainView extends BorderPane {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button cmdPaletteBtn = new Button();
-        cmdPaletteBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SEARCH, 0.72));
-        cmdPaletteBtn.getStyleClass().add("m3-btn-tonal");
+        Button cmdPaletteBtn = new Button("Ctrl+K");
+        cmdPaletteBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SEARCH, 0.60));
+        cmdPaletteBtn.getStyleClass().add("m3-btn-ghost");
         cmdPaletteBtn.setMinWidth(Region.USE_PREF_SIZE);
-        cmdPaletteBtn.setTooltip(new Tooltip("Komut Paleti (Ctrl+K)"));
+        cmdPaletteBtn.setTooltip(new Tooltip("Hızlı Komut Paleti (Ctrl+K)"));
         MotionEngine.attachTactilePhysics(cmdPaletteBtn);
         cmdPaletteBtn.setOnAction(e -> onOpenCommandPalette.run());
 
         Button councilBtn = new Button("Konsey");
-        councilBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.COUNCIL, 0.75, "m3-icon-tertiary"));
-        councilBtn.getStyleClass().add("m3-btn-tonal");
+        councilBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.COUNCIL, 0.62, "m3-icon-tertiary"));
+        councilBtn.getStyleClass().add("m3-btn-ghost");
         councilBtn.setMinWidth(Region.USE_PREF_SIZE);
         councilBtn.setTooltip(new Tooltip("Çoklu Persona Konsey Odası"));
         MotionEngine.attachTactilePhysics(councilBtn);
         councilBtn.setOnAction(e -> onOpenCouncilRoom.run());
 
-        innerVoiceBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.BRAIN, 0.78, "m3-icon-primary"));
-        innerVoiceBtn.getStyleClass().add("m3-btn-tonal");
+        innerVoiceBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.BRAIN, 0.62, "m3-icon-primary"));
+        innerVoiceBtn.getStyleClass().add("m3-btn-ghost-active");
         innerVoiceBtn.setMinWidth(Region.USE_PREF_SIZE);
-        innerVoiceBtn.setTooltip(new Tooltip("İç Ses, Ruh Hali ve Hafıza Panelini Aç/Kapat"));
+        innerVoiceBtn.setTooltip(new Tooltip("İç Ses & Hafıza Panelini Aç/Kapat (F9)"));
         MotionEngine.attachTactilePhysics(innerVoiceBtn);
         innerVoiceBtn.setOnAction(e -> toggleInnerVoice());
 
         Button settingsBtn = new Button("Ayarlar");
-        settingsBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SETTINGS, 0.78, "m3-icon-primary"));
-        settingsBtn.getStyleClass().add("m3-btn-tonal");
+        settingsBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SETTINGS, 0.62));
+        settingsBtn.getStyleClass().add("m3-btn-ghost");
         settingsBtn.setMinWidth(Region.USE_PREF_SIZE);
-        settingsBtn.setTooltip(new Tooltip("Sistem, Sağlayıcı ve Kriptografik Kasa Ayarları (Ctrl+,)"));
+        settingsBtn.setTooltip(new Tooltip("Ayarlar & Sistem Kontrol Merkezi (Ctrl+,)"));
         MotionEngine.attachTactilePhysics(settingsBtn);
         settingsBtn.setOnAction(e -> onOpenSettings.run());
 
         bar.getChildren().addAll(
             sidebarToggleBtn,
-            brainLbl, brainCombo,
-            modelLbl, modelCombo, probeBtn,
-            personaLbl, personaCombo,
+            createToolbarSeparator(),
+            brainCombo,
+            modelCombo,
+            probeBtn,
+            createToolbarSeparator(),
+            personaCombo,
             spacer,
             cmdPaletteBtn,
             councilBtn,
@@ -357,21 +368,23 @@ public class MainView extends BorderPane {
 
     private void setSidebarVisible(boolean visible, boolean animate) {
         this.sidebarOpen = visible;
+        sidebarToggleBtn.getStyleClass().removeAll("m3-btn-ghost", "m3-btn-ghost-active");
+        sidebarToggleBtn.getStyleClass().add(visible ? "m3-btn-ghost-active" : "m3-btn-ghost");
         if (visible) {
             setLeft(sidebarPane);
             if (animate) {
                 sidebarPane.setPrefWidth(0);
                 sidebarPane.setOpacity(0);
-                MotionEngine.animateDrawerWidth(sidebarPane, true, 275);
+                MotionEngine.animateDrawerWidth(sidebarPane, true, SIDEBAR_WIDTH);
             } else {
-                sidebarPane.setPrefWidth(275);
+                sidebarPane.setPrefWidth(SIDEBAR_WIDTH);
                 sidebarPane.setOpacity(1.0);
                 sidebarPane.setVisible(true);
                 sidebarPane.setManaged(true);
             }
         } else {
             if (animate) {
-                MotionEngine.animateDrawerWidth(sidebarPane, false, 275);
+                MotionEngine.animateDrawerWidth(sidebarPane, false, SIDEBAR_WIDTH);
             } else {
                 sidebarPane.setVisible(false);
                 sidebarPane.setManaged(false);
@@ -390,30 +403,30 @@ public class MainView extends BorderPane {
 
     private void setInnerVoiceVisible(boolean visible, boolean animate) {
         this.innerVoiceOpen = visible;
+        innerVoiceBtn.getStyleClass().removeAll("m3-btn-ghost", "m3-btn-ghost-active");
+        innerVoiceBtn.getStyleClass().add(visible ? "m3-btn-ghost-active" : "m3-btn-ghost");
         if (visible) {
             setRight(innerVoicePane);
             if (animate) {
                 innerVoicePane.setPrefWidth(0);
                 innerVoicePane.setOpacity(0);
-                MotionEngine.animateDrawerWidth(innerVoicePane, true, 375);
+                MotionEngine.animateDrawerWidth(innerVoicePane, true, INSPECTOR_WIDTH);
             } else {
-                innerVoicePane.setPrefWidth(375);
+                innerVoicePane.setPrefWidth(INSPECTOR_WIDTH);
                 innerVoicePane.setOpacity(1.0);
                 innerVoicePane.setVisible(true);
                 innerVoicePane.setManaged(true);
             }
-            innerVoiceBtn.setOpacity(1.0);
-            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Gizle"));
+            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Gizle (F9)"));
         } else {
             if (animate) {
-                MotionEngine.animateDrawerWidth(innerVoicePane, false, 375);
+                MotionEngine.animateDrawerWidth(innerVoicePane, false, INSPECTOR_WIDTH);
             } else {
                 innerVoicePane.setVisible(false);
                 innerVoicePane.setManaged(false);
                 setRight(null);
             }
-            innerVoiceBtn.setOpacity(0.65);
-            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Aç"));
+            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Aç (F9)"));
         }
     }
 
