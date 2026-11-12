@@ -38,7 +38,7 @@ public final class SubagentTool implements Tool {
             }
 
             long elapsed = System.currentTimeMillis() - start;
-            String resultText = "### 🤖 Alt Ajan İncelemesi: [" + personaTarget + "]\n" +
+            String resultText = "### Alt Ajan İncelemesi: [" + personaTarget + "]\n" +
                 "**Görev:** " + task + "\n" +
                 "**Durum:** Görev alt ajan tarafından başarıyla analiz edildi ve doğrulanmış bağlam ana ajan döngüsüne sağlandı.";
 

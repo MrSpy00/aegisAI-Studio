@@ -30,6 +30,10 @@ import java.util.concurrent.Executors;
 
 public abstract class AbstractHttpProvider implements LLMProvider {
     protected static final ExecutorService VIRTUAL_EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
+    private static volatile boolean strictTlsVerification = true;
+
+    private static volatile HttpClient sharedStrictClient;
+    private static volatile HttpClient sharedPermissiveClient;
 
     protected final ProviderProfile profile;
     protected final KeyVaultService keyVaultService;
@@ -38,19 +42,56 @@ public abstract class AbstractHttpProvider implements LLMProvider {
     protected AbstractHttpProvider(ProviderProfile profile, KeyVaultService keyVaultService) {
         this.profile = Objects.requireNonNull(profile, "ProviderProfile null olamaz.");
         this.keyVaultService = Objects.requireNonNull(keyVaultService, "KeyVaultService null olamaz.");
+        this.httpClient = activeHttpClient();
+    }
 
-        HttpClient.Builder builder = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(15))
-            .executor(VIRTUAL_EXECUTOR);
+    public static void setStrictTlsVerification(boolean strict) {
+        strictTlsVerification = strict;
+    }
 
-        SSLContext sc = createPermissiveSslContext();
-        if (sc != null) {
-            builder.sslContext(sc);
-            SSLParameters sslParams = new SSLParameters();
-            sslParams.setEndpointIdentificationAlgorithm("");
-            builder.sslParameters(sslParams);
+    public static boolean isStrictTlsVerification() {
+        return strictTlsVerification;
+    }
+
+    protected HttpClient activeHttpClient() {
+        boolean allowCustomCert = !strictTlsVerification
+            || profile.isLocalEndpoint()
+            || (profile.getBaseUrl() != null && profile.getBaseUrl().toLowerCase(java.util.Locale.ROOT).contains("evren-llmapi.ssyz.org.tr"));
+        return resolveHttpClient(!allowCustomCert);
+    }
+
+    private static HttpClient resolveHttpClient(boolean strict) {
+        if (strict) {
+            if (sharedStrictClient == null) {
+                synchronized (AbstractHttpProvider.class) {
+                    if (sharedStrictClient == null) {
+                        sharedStrictClient = HttpClient.newBuilder()
+                            .connectTimeout(Duration.ofSeconds(15))
+                            .executor(VIRTUAL_EXECUTOR)
+                            .build();
+                    }
+                }
+            }
+            return sharedStrictClient;
         }
-        this.httpClient = builder.build();
+        if (sharedPermissiveClient == null) {
+            synchronized (AbstractHttpProvider.class) {
+                if (sharedPermissiveClient == null) {
+                    HttpClient.Builder builder = HttpClient.newBuilder()
+                        .connectTimeout(Duration.ofSeconds(15))
+                        .executor(VIRTUAL_EXECUTOR);
+                    SSLContext sc = createPermissiveSslContext();
+                    if (sc != null) {
+                        builder.sslContext(sc);
+                        SSLParameters sslParams = new SSLParameters();
+                        sslParams.setEndpointIdentificationAlgorithm("");
+                        builder.sslParameters(sslParams);
+                    }
+                    sharedPermissiveClient = builder.build();
+                }
+            }
+        }
+        return sharedPermissiveClient;
     }
 
     private static SSLContext createPermissiveSslContext() {
@@ -107,9 +148,10 @@ public abstract class AbstractHttpProvider implements LLMProvider {
                 URI endpoint = buildChatEndpointUri();
                 String jsonBody = buildRequestBody(request);
 
+                int timeoutSec = Math.max(10, profile.getTimeoutSeconds());
                 HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
                     .uri(endpoint)
-                    .timeout(Duration.ofSeconds(90))
+                    .timeout(Duration.ofSeconds(timeoutSec))
                     .header("Content-Type", "application/json")
                     .header("Accept", "text/event-stream, application/x-ndjson, application/json");
 
@@ -121,7 +163,7 @@ public abstract class AbstractHttpProvider implements LLMProvider {
                     .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8))
                     .build();
 
-                HttpResponse<InputStream> response = httpClient.send(
+                HttpResponse<InputStream> response = activeHttpClient().send(
                     httpRequest,
                     HttpResponse.BodyHandlers.ofInputStream()
                 );
@@ -135,10 +177,38 @@ public abstract class AbstractHttpProvider implements LLMProvider {
                 InputStream bodyStream = response.body();
                 session.attachStream(bodyStream);
 
+                final java.util.concurrent.atomic.AtomicBoolean streamErrored = new java.util.concurrent.atomic.AtomicBoolean(false);
+                StreamListener errorTrackingListener = new StreamListener() {
+                    @Override
+                    public void onToken(String token) {
+                        listener.onToken(token);
+                    }
+
+                    @Override
+                    public void onReasoningToken(String thinkingToken) {
+                        listener.onReasoningToken(thinkingToken);
+                    }
+
+                    @Override
+                    public void onComplete(String fullText, long elapsedMs) {
+                        if (!streamErrored.get()) {
+                            listener.onComplete(fullText, elapsedMs);
+                        }
+                    }
+
+                    @Override
+                    public void onError(ProviderException exception) {
+                        streamErrored.set(true);
+                        listener.onError(exception);
+                        future.completeExceptionally(exception);
+                    }
+                };
+
+                ThinkingTagDemuxer demuxer = new ThinkingTagDemuxer(errorTrackingListener, accumulated);
                 try (BufferedReader reader = new BufferedReader(new InputStreamReader(bodyStream, StandardCharsets.UTF_8))) {
                     String line;
-                    while (!session.isCancelled() && (line = reader.readLine()) != null) {
-                        boolean done = parseStreamLine(line, listener, accumulated);
+                    while (!session.isCancelled() && !streamErrored.get() && (line = reader.readLine()) != null) {
+                        boolean done = parseStreamLine(line, demuxer, accumulated);
                         if (done) {
                             break;
                         }
@@ -146,12 +216,14 @@ public abstract class AbstractHttpProvider implements LLMProvider {
                 }
 
                 long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
-                listener.onComplete(accumulated.toString(), elapsedMs);
-                future.complete(null);
+                if (!streamErrored.get()) {
+                    demuxer.onComplete(accumulated.toString(), elapsedMs);
+                    future.complete(null);
+                }
             } catch (ProviderException pe) {
                 if (session.isCancelled()) {
                     long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
-                    listener.onComplete(accumulated.toString(), elapsedMs);
+                    listener.onComplete(ThinkingTagDemuxer.cleanThinkTags(accumulated.toString()), elapsedMs);
                     future.complete(null);
                 } else {
                     listener.onError(pe);
@@ -160,7 +232,7 @@ public abstract class AbstractHttpProvider implements LLMProvider {
             } catch (Exception ex) {
                 if (session.isCancelled()) {
                     long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
-                    listener.onComplete(accumulated.toString(), elapsedMs);
+                    listener.onComplete(ThinkingTagDemuxer.cleanThinkTags(accumulated.toString()), elapsedMs);
                     future.complete(null);
                 } else {
                     ConnectionException ce = new ConnectionException(

@@ -29,9 +29,7 @@ public class SlashCommandPopup extends VBox {
     public SlashCommandPopup(Consumer<SlashCommand> onCommandSelected) {
         this.onCommandSelected = Objects.requireNonNull(onCommandSelected, "onCommandSelected null olamaz.");
 
-        getStyleClass().add("slash-popup-container");
-        setStyle("-fx-background-color: -m3-surface-high; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 16, 0.2, 0, 4);");
-        setPadding(new Insets(10, 12, 10, 12));
+        getStyleClass().addAll("slash-popup-container", "m3-slash-popup");
         setSpacing(8);
         setMaxHeight(260);
         setPrefHeight(230);
@@ -41,16 +39,18 @@ public class SlashCommandPopup extends VBox {
         HBox header = new HBox(8);
         header.setAlignment(Pos.CENTER_LEFT);
 
-        Label title = new Label("⚡ Hızlı Komutlar & Slash Menüsü");
-        title.setStyle("-fx-font-weight: bold; -fx-text-fill: -m3-primary; -fx-font-size: 13px;");
+        Label title = new Label("Hızlı Komutlar & Slash Menüsü");
+        title.setGraphic(AegisIcons.styledIcon(AegisIcons.ZAP, 0.62, "m3-icon-primary"));
+        title.setGraphicTextGap(6);
+        title.getStyleClass().add("m3-slash-header");
 
-        countBadge.setStyle("-fx-background-color: -m3-primary; -fx-text-fill: -m3-surface-low; -fx-background-radius: 10px; -fx-padding: 1 7 1 7; -fx-font-size: 11px; -fx-font-weight: bold;");
+        countBadge.getStyleClass().add("m3-badge-pill");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Label hint = new Label("↑↓ Gezin · Enter/Tab Çalıştır · Esc Kapat");
-        hint.setStyle("-fx-text-fill: -m3-outline; -fx-font-size: 11px;");
+        hint.getStyleClass().add("m3-label-muted");
 
         header.getChildren().addAll(title, countBadge, spacer, hint);
 
@@ -175,20 +175,22 @@ public class SlashCommandPopup extends VBox {
                 row.setPadding(new Insets(5, 8, 5, 8));
 
                 Label cmdLabel = new Label(item.command());
-                cmdLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: -m3-primary; -fx-font-family: 'Consolas', 'Courier New', monospace; -fx-font-size: 13px; -fx-background-color: -m3-surface-low; -fx-background-radius: 6px; -fx-padding: 2 6 2 6;");
+                cmdLabel.getStyleClass().add("m3-slash-name");
+                cmdLabel.setStyle("-fx-font-family: 'JetBrains Mono', 'Consolas', monospace; -fx-background-color: -m3-surface-low; -fx-background-radius: 6px; -fx-padding: 3 8 3 8;");
 
                 VBox details = new VBox(2);
                 Label desc = new Label(item.description());
-                desc.setStyle("-fx-text-fill: -m3-text-secondary; -fx-font-size: 12px;");
+                desc.getStyleClass().add("m3-text-secondary");
+                desc.setStyle("-fx-font-size: 12px;");
 
                 Label syntax = new Label(item.syntax() != null && !item.syntax().isBlank() ? item.syntax() : item.command());
-                syntax.setStyle("-fx-text-fill: -m3-outline; -fx-font-size: 11px; -fx-font-family: 'Consolas', monospace;");
+                syntax.getStyleClass().add("m3-slash-syntax");
 
                 details.getChildren().addAll(desc, syntax);
                 HBox.setHgrow(details, Priority.ALWAYS);
 
                 Label catLabel = new Label(item.category());
-                catLabel.setStyle("-fx-text-fill: -m3-outline; -fx-font-size: 10px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 8px; -fx-padding: 1 5 1 5;");
+                catLabel.getStyleClass().add("m3-slash-category");
 
                 row.getChildren().addAll(cmdLabel, details, catLabel);
                 setGraphic(row);

@@ -17,7 +17,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
@@ -34,8 +33,7 @@ public class MainView extends BorderPane {
     private final ComboBox<ProviderProfile> brainCombo = new ComboBox<>();
     private final ComboBox<String> modelCombo = new ComboBox<>();
     private final ComboBox<Persona> personaCombo = new ComboBox<>();
-    private final ComboBox<ThemeManager.MaterialTheme> themeCombo = new ComboBox<>();
-    private final Circle statusDot = new Circle(5.0, Color.web("#81C995"));
+    private final Circle statusDot = new Circle(5.0);
     private final Label statusLabel = new Label("Hazır");
     private final Timeline breathingPulse;
     private WindowChromeHelper windowChromeHelper;
@@ -44,6 +42,7 @@ public class MainView extends BorderPane {
     private final List<String> cachedModelNames = new ArrayList<>();
 
     private boolean innerVoiceOpen = true;
+    private boolean sidebarOpen = true;
     private boolean updatingSelectors = false;
     private boolean filteringModel = false;
 
@@ -64,6 +63,7 @@ public class MainView extends BorderPane {
     ) {
         this.sidebarPane = sidebarPane;
         this.innerVoicePane = innerVoicePane;
+        this.statusDot.getStyleClass().addAll("m3-status-dot", "m3-status-ready");
         this.breathingPulse = MotionEngine.createBreathingPulse(statusDot);
 
         innerVoicePane.setOnClose(() -> setInnerVoiceVisible(false));
@@ -206,6 +206,14 @@ public class MainView extends BorderPane {
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPadding(new Insets(6, 12, 6, 12));
 
+        Button sidebarToggleBtn = new Button();
+        sidebarToggleBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SIDEBAR_TOGGLE, 0.75));
+        sidebarToggleBtn.getStyleClass().add("m3-btn-tonal");
+        sidebarToggleBtn.setMinWidth(Region.USE_PREF_SIZE);
+        sidebarToggleBtn.setTooltip(new Tooltip("Kenar Çubuğunu Aç/Kapat (Ctrl+B)"));
+        MotionEngine.attachTactilePhysics(sidebarToggleBtn);
+        sidebarToggleBtn.setOnAction(e -> toggleSidebar());
+
         Label brainLbl = new Label("Beyin:");
         brainLbl.setMinWidth(Region.USE_PREF_SIZE);
 
@@ -273,7 +281,7 @@ public class MainView extends BorderPane {
         });
 
         Button probeBtn = new Button("Test");
-        probeBtn.setGraphic(AegisIcons.icon(AegisIcons.SPARKLES, 0.72, "#81C995"));
+        probeBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SPARKLES, 0.72, "m3-icon-primary"));
         probeBtn.getStyleClass().add("m3-btn-tonal");
         probeBtn.setMinWidth(Region.USE_PREF_SIZE);
         probeBtn.setTooltip(new Tooltip("Aktif sağlayıcı bağlantısını test et ve gerçek aktif modelleri çek"));
@@ -294,61 +302,118 @@ public class MainView extends BorderPane {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        innerVoiceBtn.setGraphic(AegisIcons.icon(AegisIcons.BRAIN, 0.78, "#81C995"));
+        Button cmdPaletteBtn = new Button();
+        cmdPaletteBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SEARCH, 0.72));
+        cmdPaletteBtn.getStyleClass().add("m3-btn-tonal");
+        cmdPaletteBtn.setMinWidth(Region.USE_PREF_SIZE);
+        cmdPaletteBtn.setTooltip(new Tooltip("Komut Paleti (Ctrl+K)"));
+        MotionEngine.attachTactilePhysics(cmdPaletteBtn);
+        cmdPaletteBtn.setOnAction(e -> onOpenCommandPalette.run());
+
+        Button councilBtn = new Button("Konsey");
+        councilBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.COUNCIL, 0.75, "m3-icon-tertiary"));
+        councilBtn.getStyleClass().add("m3-btn-tonal");
+        councilBtn.setMinWidth(Region.USE_PREF_SIZE);
+        councilBtn.setTooltip(new Tooltip("Çoklu Persona Konsey Odası"));
+        MotionEngine.attachTactilePhysics(councilBtn);
+        councilBtn.setOnAction(e -> onOpenCouncilRoom.run());
+
+        innerVoiceBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.BRAIN, 0.78, "m3-icon-primary"));
         innerVoiceBtn.getStyleClass().add("m3-btn-tonal");
         innerVoiceBtn.setMinWidth(Region.USE_PREF_SIZE);
         innerVoiceBtn.setTooltip(new Tooltip("İç Ses, Ruh Hali ve Hafıza Panelini Aç/Kapat"));
         MotionEngine.attachTactilePhysics(innerVoiceBtn);
-        innerVoiceBtn.setOnAction(e -> {
-            innerVoiceOpen = !innerVoiceOpen;
-            setInnerVoiceVisible(innerVoiceOpen);
-        });
+        innerVoiceBtn.setOnAction(e -> toggleInnerVoice());
 
         Button settingsBtn = new Button("Ayarlar");
-        settingsBtn.setGraphic(AegisIcons.icon(AegisIcons.SETTINGS, 0.78, "#81C995"));
+        settingsBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SETTINGS, 0.78, "m3-icon-primary"));
         settingsBtn.getStyleClass().add("m3-btn-tonal");
         settingsBtn.setMinWidth(Region.USE_PREF_SIZE);
-        settingsBtn.setTooltip(new Tooltip("Sistem, Sağlayıcı ve Kriptografik Kasa Ayarları"));
+        settingsBtn.setTooltip(new Tooltip("Sistem, Sağlayıcı ve Kriptografik Kasa Ayarları (Ctrl+,)"));
         MotionEngine.attachTactilePhysics(settingsBtn);
         settingsBtn.setOnAction(e -> onOpenSettings.run());
 
         bar.getChildren().addAll(
+            sidebarToggleBtn,
             brainLbl, brainCombo,
             modelLbl, modelCombo, probeBtn,
             personaLbl, personaCombo,
             spacer,
+            cmdPaletteBtn,
+            councilBtn,
             innerVoiceBtn,
             settingsBtn
         );
         return bar;
     }
 
-    public void setSidebarVisible(boolean visible) {
-        sidebarPane.setVisible(visible);
-        sidebarPane.setManaged(visible);
-        setLeft(visible ? sidebarPane : null);
+    public void toggleSidebar() {
+        setSidebarVisible(!sidebarOpen, true);
     }
 
-    public void setInnerVoiceVisible(boolean visible) {
-        this.innerVoiceOpen = visible;
-        innerVoicePane.setVisible(visible);
-        innerVoicePane.setManaged(visible);
-        setRight(visible ? innerVoicePane : null);
+    public void setSidebarVisible(boolean visible) {
+        setSidebarVisible(visible, false);
+    }
+
+    private void setSidebarVisible(boolean visible, boolean animate) {
+        this.sidebarOpen = visible;
         if (visible) {
-            innerVoiceBtn.setStyle("");
-            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Gizle"));
+            setLeft(sidebarPane);
+            if (animate) {
+                sidebarPane.setPrefWidth(0);
+                sidebarPane.setOpacity(0);
+                MotionEngine.animateDrawerWidth(sidebarPane, true, 275);
+            } else {
+                sidebarPane.setPrefWidth(275);
+                sidebarPane.setOpacity(1.0);
+                sidebarPane.setVisible(true);
+                sidebarPane.setManaged(true);
+            }
         } else {
-            innerVoiceBtn.setStyle("-fx-opacity: 0.65;");
-            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Aç"));
+            if (animate) {
+                MotionEngine.animateDrawerWidth(sidebarPane, false, 275);
+            } else {
+                sidebarPane.setVisible(false);
+                sidebarPane.setManaged(false);
+                setLeft(null);
+            }
         }
     }
 
-    public void setSelectedTheme(ThemeManager.MaterialTheme theme) {
-        updatingSelectors = true;
-        try {
-            themeCombo.getSelectionModel().select(theme);
-        } finally {
-            updatingSelectors = false;
+    public void toggleInnerVoice() {
+        setInnerVoiceVisible(!innerVoiceOpen, true);
+    }
+
+    public void setInnerVoiceVisible(boolean visible) {
+        setInnerVoiceVisible(visible, false);
+    }
+
+    private void setInnerVoiceVisible(boolean visible, boolean animate) {
+        this.innerVoiceOpen = visible;
+        if (visible) {
+            setRight(innerVoicePane);
+            if (animate) {
+                innerVoicePane.setPrefWidth(0);
+                innerVoicePane.setOpacity(0);
+                MotionEngine.animateDrawerWidth(innerVoicePane, true, 375);
+            } else {
+                innerVoicePane.setPrefWidth(375);
+                innerVoicePane.setOpacity(1.0);
+                innerVoicePane.setVisible(true);
+                innerVoicePane.setManaged(true);
+            }
+            innerVoiceBtn.setOpacity(1.0);
+            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Gizle"));
+        } else {
+            if (animate) {
+                MotionEngine.animateDrawerWidth(innerVoicePane, false, 375);
+            } else {
+                innerVoicePane.setVisible(false);
+                innerVoicePane.setManaged(false);
+                setRight(null);
+            }
+            innerVoiceBtn.setOpacity(0.65);
+            innerVoiceBtn.setTooltip(new Tooltip("İç Ses Panelini Aç"));
         }
     }
 
@@ -368,8 +433,11 @@ public class MainView extends BorderPane {
                         setGraphic(null);
                     } else {
                         boolean ready = readyProfileIds != null && readyProfileIds.contains(item.getId());
-                        Label dot = new Label(ready ? "●" : "○");
-                        dot.setStyle(ready ? "-fx-text-fill: -m3-success; -fx-font-size: 11px;" : "-fx-text-fill: -m3-text-muted; -fx-font-size: 11px;");
+                        Circle dot = new Circle(4.0);
+                        dot.getStyleClass().addAll("m3-status-dot", ready ? "m3-status-ready" : "m3-status-dot");
+                        if (!ready) {
+                            dot.setOpacity(0.45);
+                        }
                         Label name = new Label(item.getDisplayName() + (ready ? (item.isLocalEndpoint() ? " [Yerel]" : " [Hazır]") : ""));
                         name.setStyle(ready ? "-fx-font-weight: 700; -fx-text-fill: -m3-text-primary;" : "-fx-text-fill: -m3-text-secondary;");
                         HBox box = new HBox(6, dot, name);
@@ -388,8 +456,11 @@ public class MainView extends BorderPane {
                         setGraphic(null);
                     } else {
                         boolean ready = readyProfileIds != null && readyProfileIds.contains(item.getId());
-                        Label dot = new Label(ready ? "●" : "○");
-                        dot.setStyle(ready ? "-fx-text-fill: -m3-success; -fx-font-size: 11px;" : "-fx-text-fill: -m3-text-muted; -fx-font-size: 11px;");
+                        Circle dot = new Circle(4.0);
+                        dot.getStyleClass().addAll("m3-status-dot", ready ? "m3-status-ready" : "m3-status-dot");
+                        if (!ready) {
+                            dot.setOpacity(0.45);
+                        }
                         Label name = new Label(item.getDisplayName());
                         name.setStyle(ready ? "-fx-font-weight: 700; -fx-text-fill: -m3-text-primary;" : "-fx-text-fill: -m3-text-secondary;");
                         HBox box = new HBox(6, dot, name);
@@ -458,15 +529,16 @@ public class MainView extends BorderPane {
 
     public void setConnectionStatus(boolean ok, boolean streaming, String message) {
         statusLabel.setText(message);
+        statusDot.getStyleClass().removeAll("m3-status-ready", "m3-status-busy", "m3-status-error");
         if (streaming) {
-            statusDot.setFill(Color.web("#FFB3B0"));
+            statusDot.getStyleClass().add("m3-status-busy");
             breathingPulse.play();
         } else {
             breathingPulse.stop();
             statusDot.setScaleX(1.0);
             statusDot.setScaleY(1.0);
             statusDot.setOpacity(1.0);
-            statusDot.setFill(ok ? Color.web("#81C995") : Color.web("#F28B82"));
+            statusDot.getStyleClass().add(ok ? "m3-status-ready" : "m3-status-error");
         }
     }
 }

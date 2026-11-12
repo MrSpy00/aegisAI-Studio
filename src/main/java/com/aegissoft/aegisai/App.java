@@ -40,7 +40,7 @@ public class App extends Application {
             "Material You stylesheet bulunamadı"
         ).toExternalForm();
         scene.getStylesheets().add(stylesheet);
-        ThemeManager.applyTheme(root, controller.getActiveTheme());
+        ThemeManager.applyThemeQuiet(root, controller.getActiveTheme());
 
         scene.getAccelerators().put(
             new KeyCodeCombination(KeyCode.K, KeyCombination.CONTROL_DOWN),
@@ -54,6 +54,18 @@ public class App extends Application {
             new KeyCodeCombination(KeyCode.N, KeyCombination.CONTROL_DOWN),
             controller::createNewConversation
         );
+        scene.getAccelerators().put(
+            new KeyCodeCombination(KeyCode.B, KeyCombination.CONTROL_DOWN),
+            root::toggleSidebar
+        );
+        scene.getAccelerators().put(
+            new KeyCodeCombination(KeyCode.B, KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN),
+            root::toggleInnerVoice
+        );
+        scene.getAccelerators().put(
+            new KeyCodeCombination(KeyCode.F9),
+            root::toggleInnerVoice
+        );
 
         stage.setTitle("aegisAI Studio — Kalıcı Persona Varlığı & Çoklu Beyin Çalışma İstasyonu");
         stage.setMinWidth(1160);
@@ -61,12 +73,23 @@ public class App extends Application {
         stage.setScene(scene);
         stage.setOnCloseRequest(e -> controller.onApplicationStopping());
         stage.show();
-        applyNativeWindowIcon(stage.getTitle());
-        javafx.application.Platform.runLater(() -> applyNativeWindowIcon(stage.getTitle()));
+        if (stage.isFocused()) {
+            applyNativeWindowIcon(stage.getTitle());
+        }
+        javafx.application.Platform.runLater(() -> {
+            controller.focusChatInput();
+            if (stage.isFocused()) {
+                applyNativeWindowIcon(stage.getTitle());
+            }
+        });
         new java.util.Timer(true).schedule(new java.util.TimerTask() {
             @Override
             public void run() {
-                javafx.application.Platform.runLater(() -> applyNativeWindowIcon(stage.getTitle()));
+                javafx.application.Platform.runLater(() -> {
+                    if (stage.isShowing() && stage.isFocused()) {
+                        applyNativeWindowIcon(stage.getTitle());
+                    }
+                });
             }
         }, 300);
     }

@@ -45,17 +45,38 @@ public final class ThemeManager {
     private ThemeManager() {
     }
 
+    public static MaterialTheme fromName(String themeName) {
+        if (themeName == null || themeName.isBlank()) {
+            return MaterialTheme.CRIMSON_KRAKEN;
+        }
+        try {
+            return MaterialTheme.valueOf(themeName.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return MaterialTheme.CRIMSON_KRAKEN;
+        }
+    }
+
     public static void applyTheme(Parent root, MaterialTheme theme) {
+        applyTheme(root, theme, true);
+    }
+
+    public static void applyThemeQuiet(Parent root, MaterialTheme theme) {
+        applyTheme(root, theme, false);
+    }
+
+    private static void applyTheme(Parent root, MaterialTheme theme, boolean animate) {
         if (root == null || theme == null) {
             return;
         }
         root.getStyleClass().removeAll(ALL_THEME_CLASSES);
         root.getStyleClass().add(theme.getStyleClass());
 
-        FadeTransition ft = new FadeTransition(Duration.millis(210), root);
-        ft.setFromValue(0.88);
-        ft.setToValue(1.0);
-        ft.setInterpolator(MotionEngine.M3_STANDARD);
-        ft.play();
+        if (animate) {
+            FadeTransition ft = new FadeTransition(Duration.millis(180), root);
+            ft.setFromValue(0.92);
+            ft.setToValue(1.0);
+            ft.setInterpolator(MotionEngine.M3_STANDARD);
+            ft.play();
+        }
     }
 }

@@ -28,6 +28,7 @@ public class ChatService {
     private final PersonaPromptBuilder promptBuilder;
     private final ReflectionService reflectionService;
     private ContextCompressionService compressionService;
+    private volatile int maxInjectedMemories = 8;
 
     public ChatService(
         ProviderRegistry providerRegistry,
@@ -53,6 +54,14 @@ public class ChatService {
         return compressionService;
     }
 
+    public void setMaxInjectedMemories(int maxInjectedMemories) {
+        this.maxInjectedMemories = Math.max(1, Math.min(30, maxInjectedMemories));
+    }
+
+    public int getMaxInjectedMemories() {
+        return maxInjectedMemories;
+    }
+
     public record PreparedContext(
         Persona persona,
         LLMProvider provider,
@@ -62,9 +71,9 @@ public class ChatService {
 
     public PreparedContext prepareContext(Conversation conversation, String userPrompt) {
         Persona persona = personaRepository.findById(conversation.getPersonaId())
-            .orElseGet(() -> personaRepository.findAll().get(0));
+            .orElseGet(() -> personaRepository.findAll().stream().findFirst().orElseGet(Persona::new));
         LLMProvider provider = providerRegistry.getProvider(conversation.getActiveProfileId());
-        List<MemoryEntry> memories = memoryRetriever.relevant(persona, userPrompt, 6);
+        List<MemoryEntry> memories = memoryRetriever.relevant(persona, userPrompt, maxInjectedMemories);
         String systemContext = promptBuilder.buildSystemContext(
             persona,
             memories,
@@ -84,7 +93,8 @@ public class ChatService {
         Objects.requireNonNull(conversation, "Conversation null olamaz.");
         Objects.requireNonNull(uiListener, "StreamListener null olamaz.");
 
-        if (displayUserMessage != null && !displayUserMessage.isBlank()) {
+        boolean hasNewDisplayMessage = displayUserMessage != null && !displayUserMessage.isBlank();
+        if (hasNewDisplayMessage) {
             ChatMessage userMsg = ChatMessage.userMessage(displayUserMessage, attachedFileNames);
             conversation.addMessage(userMsg);
             conversationRepository.save(conversation);
@@ -102,7 +112,8 @@ public class ChatService {
 
         List<ChatMessage> requestMessages = buildRequestMessagesWithAttachmentContext(
             conversation.getMessages(),
-            fullPromptWithAttachments
+            fullPromptWithAttachments,
+            hasNewDisplayMessage
         );
 
         ChatRequest request = ChatRequest.builder()
@@ -165,18 +176,23 @@ public class ChatService {
         return reflectionService.reflectAsync(personaOpt.get(), conversation, brain);
     }
 
-    private static List<ChatMessage> buildRequestMessagesWithAttachmentContext(
+    static List<ChatMessage> buildRequestMessagesWithAttachmentContext(
         List<ChatMessage> history,
-        String fullLastUserPrompt
+        String fullLastUserPrompt,
+        boolean replaceLastUserMessage
     ) {
         if (history.isEmpty()) {
             return List.of(ChatMessage.userMessage(fullLastUserPrompt, List.of()));
         }
         List<ChatMessage> copy = new java.util.ArrayList<>(history);
-        ChatMessage last = copy.get(copy.size() - 1);
-        ChatMessage enrichedLast = new ChatMessage(last.getRole(), fullLastUserPrompt);
-        enrichedLast.setAttachedFileNames(last.getAttachedFileNames());
-        copy.set(copy.size() - 1, enrichedLast);
+        if (replaceLastUserMessage) {
+            ChatMessage last = copy.get(copy.size() - 1);
+            ChatMessage enrichedLast = new ChatMessage(last.getRole(), fullLastUserPrompt);
+            enrichedLast.setAttachedFileNames(last.getAttachedFileNames());
+            copy.set(copy.size() - 1, enrichedLast);
+        } else if (fullLastUserPrompt != null && !fullLastUserPrompt.isBlank()) {
+            copy.add(ChatMessage.userMessage(fullLastUserPrompt, List.of()));
+        }
         return copy;
     }
 }

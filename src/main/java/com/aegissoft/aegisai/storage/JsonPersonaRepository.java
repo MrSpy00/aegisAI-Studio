@@ -56,10 +56,17 @@ public class JsonPersonaRepository implements Repository<Persona, String> {
     public synchronized void save(Persona persona) {
         Objects.requireNonNull(persona, "Persona null olamaz.");
         Path file = appPaths.getPersonasDir().resolve(sanitize(persona.getId()) + ".json");
+        Path temp = file.resolveSibling(file.getFileName().toString() + ".tmp");
         try {
-            Files.writeString(file, gson.toJson(persona), StandardCharsets.UTF_8);
+            String json = gson.toJson(persona);
+            Files.writeString(temp, json, StandardCharsets.UTF_8);
+            Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            throw new IllegalStateException("Persona diske kaydedilemedi: " + persona.getId(), e);
+            try {
+                Files.writeString(file, gson.toJson(persona), StandardCharsets.UTF_8);
+            } catch (IOException ex) {
+                throw new IllegalStateException("Persona diske kaydedilemedi: " + persona.getId(), ex);
+            }
         }
     }
 

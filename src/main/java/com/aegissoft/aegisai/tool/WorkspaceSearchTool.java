@@ -36,13 +36,22 @@ public final class WorkspaceSearchTool implements Tool {
         long start = System.currentTimeMillis();
         return CompletableFuture.supplyAsync(() -> {
             String query = (argument != null ? argument.trim().toLowerCase() : "");
-            try (Stream<Path> stream = Files.walk(rootDir, 6)) {
+            Path base = rootDir.toAbsolutePath().normalize();
+            try (Stream<Path> stream = Files.walk(base, 6)) {
                 List<String> matched = stream
                     .filter(Files::isRegularFile)
-                    .map(rootDir::relativize)
+                    .map(base::relativize)
+                    .filter(rel -> {
+                        String relStr = rel.toString();
+                        String fileName = rel.getFileName() != null
+                            ? rel.getFileName().toString().toLowerCase(java.util.Locale.ROOT)
+                            : "";
+                        return !relStr.contains(".git")
+                            && !relStr.contains("target")
+                            && !ReadFileTool.isSensitiveSecretFile(fileName);
+                    })
                     .map(Path::toString)
-                    .filter(p -> !p.contains(".git") && !p.contains("target"))
-                    .filter(p -> query.isEmpty() || p.toLowerCase().contains(query))
+                    .filter(p -> query.isEmpty() || p.toLowerCase(java.util.Locale.ROOT).contains(query))
                     .limit(30)
                     .toList();
 

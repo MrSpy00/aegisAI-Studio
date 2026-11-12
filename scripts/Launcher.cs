@@ -52,18 +52,28 @@ namespace AegisAI.Studio
                 SetCurrentProcessExplicitAppUserModelID(APP_ID);
 
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-                string jarPath = Path.Combine(baseDir, "target", "aegisai-studio-1.0.0-portable.jar");
-                if (!File.Exists(jarPath))
+                string targetJar = Path.Combine(baseDir, "target", "aegisai-studio-1.0.0-portable.jar");
+                string rootJar = Path.Combine(baseDir, "aegisai-studio-1.0.0-portable.jar");
+                string jarPath;
+                if (File.Exists(targetJar) && File.Exists(rootJar))
                 {
-                    jarPath = Path.Combine(baseDir, "aegisai-studio-1.0.0-portable.jar");
+                    jarPath = File.GetLastWriteTimeUtc(targetJar) >= File.GetLastWriteTimeUtc(rootJar) ? targetJar : rootJar;
+                }
+                else
+                {
+                    jarPath = File.Exists(targetJar) ? targetJar : rootJar;
                 }
                 if (!File.Exists(jarPath))
                 {
-                    MessageBox.Show("Uygulama paketi (JAR) bulunamadı:\n" + jarPath, "aegisAI Studio", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Uygulama paketi (JAR) bulunamadı:\n" + jarPath + "\n\nÖnce aegisAI-Studio.bat --rebuild çalıştırın.", "aegisAI Studio", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
 
-                string iconPath = Path.Combine(baseDir, "src", "main", "resources", "icons", "aegis-kraken.ico");
+                string iconPath = Path.Combine(baseDir, "assets", "logo", "aegis-kraken.ico");
+                if (!File.Exists(iconPath))
+                {
+                    iconPath = Path.Combine(baseDir, "src", "main", "resources", "icons", "aegis-kraken.ico");
+                }
                 if (!File.Exists(iconPath))
                 {
                     string userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -83,7 +93,7 @@ namespace AegisAI.Studio
 
                 ProcessStartInfo psi = new ProcessStartInfo();
                 psi.FileName = javawPath;
-                psi.Arguments = "-Dfile.encoding=UTF-8 -Dprism.lcdtext=true -Dprism.subpixeltext=true -Dprism.order=d3d,sw -jar \"" + jarPath + "\"";
+                psi.Arguments = "-Dfile.encoding=UTF-8 -Dprism.lcdtext=false -Dprism.order=d3d,sw -jar \"" + jarPath + "\"";
                 psi.WorkingDirectory = baseDir;
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = true;

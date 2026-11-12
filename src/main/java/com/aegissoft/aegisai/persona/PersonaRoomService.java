@@ -83,11 +83,16 @@ public class PersonaRoomService {
 
         List<ChatMessage> formattedHistory = new ArrayList<>();
         for (ChatMessage msg : roomTranscript) {
-            String prefix = !msg.getPersonaName().isBlank() ? "[" + msg.getPersonaName() + "]: " : "";
-            formattedHistory.add(new ChatMessage(
-                msg.getRole() == Role.USER ? Role.USER : Role.USER,
-                prefix + msg.getContent()
-            ));
+            boolean isSelfTurn = msg.getRole() != Role.USER && speaker.getId().equals(msg.getPersonaId());
+            Role targetRole = isSelfTurn ? Role.ASSISTANT : Role.USER;
+            String prefix = !isSelfTurn && !msg.getPersonaName().isBlank() ? "[" + msg.getPersonaName() + "]: " : "";
+            String line = prefix + msg.getContent();
+            if (!formattedHistory.isEmpty() && formattedHistory.get(formattedHistory.size() - 1).getRole() == targetRole) {
+                ChatMessage prev = formattedHistory.get(formattedHistory.size() - 1);
+                prev.setContent(prev.getContent() + "\n\n" + line);
+            } else {
+                formattedHistory.add(new ChatMessage(targetRole, line));
+            }
         }
 
         ChatRequest request = ChatRequest.builder()

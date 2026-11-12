@@ -112,7 +112,13 @@ public class AnthropicProvider extends AbstractHttpProvider {
             }
             if ("content_block_delta".equals(type) && obj.has("delta") && obj.get("delta").isJsonObject()) {
                 JsonObject delta = obj.getAsJsonObject("delta");
-                if (delta.has("text") && !delta.get("text").isJsonNull()) {
+                String deltaType = delta.has("type") ? delta.get("type").getAsString() : "";
+                if ("thinking_delta".equals(deltaType) && delta.has("thinking") && !delta.get("thinking").isJsonNull()) {
+                    String thinking = delta.get("thinking").getAsString();
+                    if (!thinking.isEmpty()) {
+                        listener.onReasoningToken(thinking);
+                    }
+                } else if (delta.has("text") && !delta.get("text").isJsonNull()) {
                     String text = delta.get("text").getAsString();
                     if (!text.isEmpty()) {
                         accumulated.append(text);
@@ -144,7 +150,7 @@ public class AnthropicProvider extends AbstractHttpProvider {
                 reqBuilder.header(h.getKey(), h.getValue());
             }
 
-            HttpResponse<String> response = httpClient.send(
+            HttpResponse<String> response = activeHttpClient().send(
                 reqBuilder.build(),
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );

@@ -113,6 +113,13 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
 
         try {
             JsonObject obj = JsonParser.parseString(payload).getAsJsonObject();
+            if (obj.has("error") && !obj.get("error").isJsonNull()) {
+                String errMsg = obj.get("error").isJsonObject() && obj.getAsJsonObject("error").has("message")
+                    ? obj.getAsJsonObject("error").get("message").getAsString()
+                    : obj.get("error").toString();
+                listener.onError(new ConnectionException(profile.getId(), profile.getDisplayName() + " akış hatası: " + errMsg, null));
+                return true;
+            }
             if (obj.has("choices") && obj.get("choices").isJsonArray()) {
                 JsonArray choices = obj.getAsJsonArray("choices");
                 if (!choices.isEmpty()) {
@@ -121,6 +128,11 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
                         JsonObject delta = choice0.getAsJsonObject("delta");
                         if (delta.has("reasoning_content") && !delta.get("reasoning_content").isJsonNull()) {
                             String reasoning = delta.get("reasoning_content").getAsString();
+                            if (!reasoning.isEmpty()) {
+                                listener.onReasoningToken(reasoning);
+                            }
+                        } else if (delta.has("reasoning") && !delta.get("reasoning").isJsonNull()) {
+                            String reasoning = delta.get("reasoning").getAsString();
                             if (!reasoning.isEmpty()) {
                                 listener.onReasoningToken(reasoning);
                             }
@@ -165,7 +177,7 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
                 builder.header(h.getKey(), h.getValue());
             }
 
-            HttpResponse<String> response = httpClient.send(
+            HttpResponse<String> response = activeHttpClient().send(
                 builder.build(),
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );
@@ -247,7 +259,7 @@ public class OpenAiCompatibleProvider extends AbstractHttpProvider {
                 .header("Accept", "application/json")
                 .GET()
                 .build();
-            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> resp = activeHttpClient().send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
                 List<String> models = parseModelListPayload(resp.body());
                 return Optional.of(models);

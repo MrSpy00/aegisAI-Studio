@@ -12,6 +12,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
@@ -49,18 +50,17 @@ public final class MaterialDialog {
         KrakenLogoView.applyStageIcons(stage);
 
         VBox root = new VBox(0);
-        root.getStyleClass().add("m3-card-elevated");
-        root.setStyle("-fx-background-color: -m3-surface; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0.25, 0, 8);");
+        root.getStyleClass().add("m3-dialog-card");
         inheritTheme(owner, root);
 
-        HBox titleBar = buildTitleBar(stage, title != null ? title : "Giriş", "✎");
+        HBox titleBar = buildTitleBar(stage, title != null ? title : "Giriş");
 
         VBox contentBox = new VBox(12);
         contentBox.setPadding(new Insets(16, 20, 14, 20));
 
         if (header != null && !header.isBlank()) {
             Label headerLabel = new Label(header);
-            headerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -m3-text-primary;");
+            headerLabel.getStyleClass().add("m3-title-medium");
             headerLabel.setWrapText(true);
             headerLabel.setMaxWidth(460);
             contentBox.getChildren().add(headerLabel);
@@ -69,7 +69,6 @@ public final class MaterialDialog {
         TextField textField = new TextField(defaultValue != null ? defaultValue : "");
         textField.setPromptText(prompt != null ? prompt : "");
         textField.getStyleClass().add("m3-text-field");
-        textField.setStyle("-fx-background-color: -m3-surface-low; -fx-text-fill: -m3-text-primary; -fx-prompt-text-fill: -m3-text-muted; -fx-background-radius: 10px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 10px; -fx-padding: 9 12 9 12; -fx-font-size: 13px;");
         textField.setPrefWidth(460);
         contentBox.getChildren().add(textField);
 
@@ -138,11 +137,10 @@ public final class MaterialDialog {
         KrakenLogoView.applyStageIcons(stage);
 
         VBox root = new VBox(0);
-        root.getStyleClass().add("m3-card-elevated");
-        root.setStyle("-fx-background-color: -m3-surface; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0.25, 0, 8);");
+        root.getStyleClass().add("m3-dialog-card");
         inheritTheme(owner, root);
 
-        HBox titleBar = buildTitleBar(stage, title != null ? title : "Onay", "?");
+        HBox titleBar = buildTitleBar(stage, title != null ? title : "Onay");
 
         VBox contentBox = new VBox(10);
         contentBox.setPadding(new Insets(16, 20, 14, 20));
@@ -150,20 +148,21 @@ public final class MaterialDialog {
         HBox headerBox = new HBox(12);
         headerBox.setAlignment(Pos.CENTER_LEFT);
 
-        Label iconLabel = new Label("?");
-        iconLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: -m3-primary; -fx-background-color: -m3-surface-low; -fx-background-radius: 50%; -fx-min-width: 34px; -fx-pref-width: 34px; -fx-min-height: 34px; -fx-pref-height: 34px; -fx-alignment: center;");
+        StackPane iconBadge = new StackPane(AegisIcons.styledIcon(AegisIcons.WARNING, 0.85, "m3-icon-warning"));
+        iconBadge.setStyle("-fx-background-color: -m3-warning-bg; -fx-background-radius: 999; -fx-min-width: 36px; -fx-pref-width: 36px; -fx-min-height: 36px; -fx-pref-height: 36px;");
 
         Label headerLabel = new Label(header != null ? header : "Bu işlemi gerçekleştirmek istediğinize emin misiniz?");
-        headerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -m3-text-primary;");
+        headerLabel.getStyleClass().add("m3-title-medium");
         headerLabel.setWrapText(true);
         headerLabel.setMaxWidth(440);
 
-        headerBox.getChildren().addAll(iconLabel, headerLabel);
+        headerBox.getChildren().addAll(iconBadge, headerLabel);
         contentBox.getChildren().add(headerBox);
 
         if (content != null && !content.isBlank()) {
             Label bodyLabel = new Label(content);
-            bodyLabel.setStyle("-fx-text-fill: -m3-text-secondary; -fx-font-size: 12.5px; -fx-line-spacing: 2.5px;");
+            bodyLabel.getStyleClass().add("m3-text-secondary");
+            bodyLabel.setStyle("-fx-font-size: 12.5px; -fx-line-spacing: 2.5px;");
             bodyLabel.setWrapText(true);
             bodyLabel.setMaxWidth(480);
             contentBox.getChildren().add(bodyLabel);
@@ -220,24 +219,10 @@ public final class MaterialDialog {
         KrakenLogoView.applyStageIcons(stage);
 
         VBox root = new VBox(0);
-        root.getStyleClass().add("m3-card-elevated");
-        root.setStyle("-fx-background-color: -m3-surface; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 24, 0.25, 0, 8);");
+        root.getStyleClass().add("m3-dialog-card");
         inheritTheme(owner, root);
 
-        String glyph = switch (type) {
-            case INFO -> "ℹ";
-            case WARNING -> "⚠";
-            case ERROR -> "✖";
-            default -> "●";
-        };
-        String glyphColor = switch (type) {
-            case INFO -> "-m3-primary";
-            case WARNING -> "#F59E0B";
-            case ERROR -> "#EF4444";
-            default -> "-m3-primary";
-        };
-
-        HBox titleBar = buildTitleBar(stage, title != null ? title : "Bildirim", glyph);
+        HBox titleBar = buildTitleBar(stage, title != null ? title : "Bildirim");
 
         VBox contentBox = new VBox(12);
         contentBox.setPadding(new Insets(16, 20, 14, 20));
@@ -245,11 +230,27 @@ public final class MaterialDialog {
         HBox headerBox = new HBox(12);
         headerBox.setAlignment(Pos.CENTER_LEFT);
 
-        Label iconBadge = new Label(glyph);
-        iconBadge.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + glyphColor + "; -fx-background-color: -m3-surface-low; -fx-background-radius: 50%; -fx-min-width: 32px; -fx-pref-width: 32px; -fx-min-height: 32px; -fx-pref-height: 32px; -fx-alignment: center;");
+        String iconPath = switch (type) {
+            case WARNING -> AegisIcons.WARNING;
+            case ERROR -> AegisIcons.CLOSE;
+            default -> AegisIcons.INFO;
+        };
+        String iconClass = switch (type) {
+            case WARNING -> "m3-icon-warning";
+            case ERROR -> "m3-icon-danger";
+            default -> "m3-icon-primary";
+        };
+        String badgeBg = switch (type) {
+            case WARNING -> "-m3-warning-bg";
+            case ERROR -> "-m3-danger-bg";
+            default -> "-m3-surface-low";
+        };
+
+        StackPane iconBadge = new StackPane(AegisIcons.styledIcon(iconPath, 0.85, iconClass));
+        iconBadge.setStyle("-fx-background-color: " + badgeBg + "; -fx-background-radius: 999; -fx-min-width: 36px; -fx-pref-width: 36px; -fx-min-height: 36px; -fx-pref-height: 36px;");
 
         Label headerLabel = new Label(header != null ? header : (type == DialogType.ERROR ? "İşlem Hatası Oluştu" : "Bilgi"));
-        headerLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: -m3-text-primary;");
+        headerLabel.getStyleClass().add("m3-title-medium");
         headerLabel.setWrapText(true);
         headerLabel.setMaxWidth(440);
 
@@ -258,7 +259,8 @@ public final class MaterialDialog {
 
         if (content != null && !content.isBlank()) {
             Label bodyLabel = new Label(content);
-            bodyLabel.setStyle("-fx-text-fill: -m3-text-secondary; -fx-font-size: 12.5px; -fx-line-spacing: 2.5px;");
+            bodyLabel.getStyleClass().add("m3-text-secondary");
+            bodyLabel.setStyle("-fx-font-size: 12.5px; -fx-line-spacing: 2.5px;");
             bodyLabel.setWrapText(true);
             bodyLabel.setMaxWidth(480);
 
@@ -303,24 +305,21 @@ public final class MaterialDialog {
         stage.showAndWait();
     }
 
-    private static HBox buildTitleBar(Stage stage, String title, String glyph) {
+    private static HBox buildTitleBar(Stage stage, String title) {
         HBox bar = new HBox(10);
         bar.setAlignment(Pos.CENTER_LEFT);
-        bar.setPadding(new Insets(8, 12, 8, 14));
-        bar.setStyle("-fx-background-color: -m3-surface-low; -fx-background-radius: 16px 16px 0 0; -fx-border-color: transparent transparent -m3-outline-subtle transparent; -fx-border-width: 0 0 1 0;");
+        bar.getStyleClass().add("m3-dialog-header");
 
         KrakenLogoView logo = new KrakenLogoView(18);
         Label titleLabel = new Label(title);
-        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: -m3-text-primary;");
+        titleLabel.getStyleClass().add("m3-title-medium");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button closeBtn = new Button();
-        closeBtn.getStyleClass().addAll("window-control-btn", "window-close-btn");
-        SVGPath closeIcon = new SVGPath();
-        closeIcon.setContent("M 0 0 L 8 8 M 8 0 L 0 8");
-        closeIcon.setStyle("-fx-stroke: -m3-text-secondary; -fx-stroke-width: 1.3px; -fx-fill: transparent;");
+        closeBtn.getStyleClass().add("m3-close-btn");
+        SVGPath closeIcon = AegisIcons.styledIcon(AegisIcons.CLOSE, 0.70);
         closeBtn.setGraphic(closeIcon);
         closeBtn.setOnAction(e -> stage.close());
 

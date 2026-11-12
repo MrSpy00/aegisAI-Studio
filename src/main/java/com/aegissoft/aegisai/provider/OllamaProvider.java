@@ -97,6 +97,12 @@ public class OllamaProvider extends AbstractHttpProvider {
             JsonObject obj = JsonParser.parseString(trimmed).getAsJsonObject();
             if (obj.has("message") && obj.get("message").isJsonObject()) {
                 JsonObject msg = obj.getAsJsonObject("message");
+                if (msg.has("thinking") && !msg.get("thinking").isJsonNull()) {
+                    String thinking = msg.get("thinking").getAsString();
+                    if (!thinking.isEmpty()) {
+                        listener.onReasoningToken(thinking);
+                    }
+                }
                 if (msg.has("content") && !msg.get("content").isJsonNull()) {
                     String token = msg.get("content").getAsString();
                     if (!token.isEmpty()) {
@@ -124,7 +130,7 @@ public class OllamaProvider extends AbstractHttpProvider {
                 .timeout(Duration.ofSeconds(8))
                 .GET()
                 .build();
-            HttpResponse<String> response = httpClient.send(
+            HttpResponse<String> response = activeHttpClient().send(
                 req,
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );

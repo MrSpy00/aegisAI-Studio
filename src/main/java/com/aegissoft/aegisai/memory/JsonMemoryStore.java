@@ -94,7 +94,7 @@ public class JsonMemoryStore implements MemoryStore {
                 }
             }
             valid.sort(Comparator.comparing(MemoryEntry::isPinned).reversed()
-                .thenComparingDouble(MemoryEntry::getImportance).reversed()
+                .thenComparing(Comparator.comparingDouble(MemoryEntry::getImportance).reversed())
                 .thenComparing(Comparator.comparingLong(MemoryEntry::getUpdatedAtEpochMs).reversed()));
             return valid;
         } catch (Exception corruptedException) {
@@ -144,10 +144,17 @@ public class JsonMemoryStore implements MemoryStore {
 
     private void writeList(String personaId, List<MemoryEntry> entries) {
         Path file = memoryFileFor(personaId);
+        Path temp = file.resolveSibling(file.getFileName().toString() + ".tmp");
         try {
-            Files.writeString(file, gson.toJson(entries), StandardCharsets.UTF_8);
+            String json = gson.toJson(entries);
+            Files.writeString(temp, json, StandardCharsets.UTF_8);
+            Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            throw new IllegalStateException("Hafıza dosyası yazılamadı: " + file, e);
+            try {
+                Files.writeString(file, gson.toJson(entries), StandardCharsets.UTF_8);
+            } catch (IOException ex) {
+                throw new IllegalStateException("Hafıza dosyası yazılamadı: " + file, ex);
+            }
         }
     }
 

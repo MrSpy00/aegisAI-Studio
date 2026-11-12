@@ -38,9 +38,14 @@ public final class ReadFileTool implements Tool {
                 return ToolResult.error("read_file", "Dosya yolu belirtilmedi.", System.currentTimeMillis() - start);
             }
             try {
-                Path target = rootDir.resolve(argument.trim()).normalize();
-                if (!target.startsWith(rootDir.normalize())) {
+                Path base = rootDir.toAbsolutePath().normalize();
+                Path target = base.resolve(argument.trim()).normalize();
+                if (!target.startsWith(base)) {
                     return ToolResult.error("read_file", "Güvenlik kuralı ihlali: Çalışma alanı dışına erişilemez.", System.currentTimeMillis() - start);
+                }
+                String fileName = target.getFileName() != null ? target.getFileName().toString().toLowerCase(java.util.Locale.ROOT) : "";
+                if (isSensitiveSecretFile(fileName)) {
+                    return ToolResult.error("read_file", "Güvenlik politikası: Anahtar, sertifika ve .env gizli dosyaları okunamaz.", System.currentTimeMillis() - start);
                 }
                 if (!Files.exists(target) || !Files.isRegularFile(target)) {
                     return ToolResult.error("read_file", "Dosya mevcut değil: " + argument, System.currentTimeMillis() - start);
@@ -55,5 +60,18 @@ public final class ReadFileTool implements Tool {
                 return ToolResult.error("read_file", "Okuma hatası: " + e.getMessage(), System.currentTimeMillis() - start);
             }
         });
+    }
+
+    static boolean isSensitiveSecretFile(String lowerFileName) {
+        if (lowerFileName.isEmpty() || lowerFileName.equals(".env.example")) {
+            return false;
+        }
+        return lowerFileName.equals(".env")
+            || lowerFileName.startsWith(".env.")
+            || lowerFileName.endsWith(".env")
+            || lowerFileName.equals("vault.enc")
+            || lowerFileName.endsWith(".enc")
+            || lowerFileName.endsWith(".key")
+            || lowerFileName.endsWith(".pem");
     }
 }

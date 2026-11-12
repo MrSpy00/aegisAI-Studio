@@ -1,9 +1,5 @@
 package com.aegissoft.aegisai.tool;
 
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLParameters;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -40,43 +36,11 @@ public final class WebSearchTool implements Tool {
     private final HttpClient httpClient;
 
     public WebSearchTool() {
-        HttpClient.Builder builder = HttpClient.newBuilder()
+        this.httpClient = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_2)
             .connectTimeout(Duration.ofSeconds(10))
-            .followRedirects(HttpClient.Redirect.NORMAL);
-
-        SSLContext sc = createPermissiveSslContext();
-        if (sc != null) {
-            builder.sslContext(sc);
-            SSLParameters sslParams = new SSLParameters();
-            sslParams.setEndpointIdentificationAlgorithm("");
-            builder.sslParameters(sslParams);
-        }
-        this.httpClient = builder.build();
-    }
-
-    private static SSLContext createPermissiveSslContext() {
-        try {
-            TrustManager[] trustAllCerts = new TrustManager[]{
-                new X509TrustManager() {
-                    @Override
-                    public java.security.cert.X509Certificate[] getAcceptedIssuers() {
-                        return new java.security.cert.X509Certificate[0];
-                    }
-                    @Override
-                    public void checkClientTrusted(java.security.cert.X509Certificate[] certs, String authType) {
-                    }
-                    @Override
-                    public void checkServerTrusted(java.security.cert.X509Certificate[] certs, String authType) {
-                    }
-                }
-            };
-            SSLContext sc = SSLContext.getInstance("TLS");
-            sc.init(null, trustAllCerts, new java.security.SecureRandom());
-            return sc;
-        } catch (Exception e) {
-            return null;
-        }
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
     }
 
     @Override

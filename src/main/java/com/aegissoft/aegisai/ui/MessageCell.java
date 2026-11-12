@@ -1,31 +1,167 @@
 package com.aegissoft.aegisai.ui;
 
 import com.aegissoft.aegisai.model.Role;
+import javafx.animation.Animation;
+import javafx.animation.PauseTransition;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.SVGPath;
+import javafx.util.Duration;
 
 public class MessageCell extends ListCell<MessageViewModel> {
+    private static final Duration STREAM_RENDER_INTERVAL = Duration.millis(75);
+    private static final Duration COPY_FEEDBACK_DURATION = Duration.seconds(2);
+
     private MessageViewModel boundVm;
-    private final ChangeListener<String> contentListener = (obs, oldVal, newVal) -> rebuildGraphic();
-    private final ChangeListener<Boolean> streamListener = (obs, oldVal, newVal) -> rebuildGraphic();
+
+    private final VBox bodyContainer = new VBox();
+    private final VBox reasoningContainer = new VBox();
+    private final FlowPane attachRow = new FlowPane(6, 6);
+    private final VBox bubble = new VBox(8);
+    private final HBox row = new HBox(8);
+    private final HBox header = new HBox(8);
+
+    private final HBox liveBadge = new HBox(5);
+    private final Label elapsedLabel = new Label();
+    private final Label timeLabel = new Label();
+    private final Button copyAllBtn = new Button("Yanıtı Kopyala");
+
+    private final PauseTransition streamRenderThrottle = new PauseTransition(STREAM_RENDER_INTERVAL);
+    private final PauseTransition copyResetTimer = new PauseTransition(COPY_FEEDBACK_DURATION);
+
+    private Label reasoningSubtitleLabel;
+    private boolean pendingBodyRender;
+    private boolean pendingReasoningRender;
+
+    private final ChangeListener<String> contentListener = (obs, oldVal, newVal) -> {
+        if (boundVm == null) return;
+        updateHeaderActions();
+        if (boundVm.isStreaming()) {
+            pendingBodyRender = true;
+            scheduleCoalescedRender();
+        } else {
+            renderBodyNow();
+        }
+    };
+
+    private final ChangeListener<String> reasoningListener = (obs, oldVal, newVal) -> {
+        if (boundVm == null) return;
+        if (boundVm.isStreaming()) {
+            pendingReasoningRender = true;
+            scheduleCoalescedRender();
+        } else {
+            renderReasoningNow();
+        }
+    };
+
+    private final ChangeListener<Boolean> streamListener = (obs, oldVal, isStreaming) -> {
+        if (boundVm == null) return;
+        updateHeaderStatus();
+        updateHeaderActions();
+        if (Boolean.FALSE.equals(isStreaming)) {
+            streamRenderThrottle.stop();
+            pendingBodyRender = false;
+            pendingReasoningRender = false;
+            renderReasoningNow();
+            renderBodyNow();
+        }
+    };
+
+    private final ChangeListener<Boolean> expandListener = (obs, oldVal, newVal) -> {
+        if (boundVm == null) return;
+        renderReasoningNow();
+    };
+
+    public MessageCell() {
+        row.setPadding(new Insets(6, 12, 6, 12));
+        bubble.setMaxWidth(840);
+        header.setAlignment(Pos.CENTER_LEFT);
+        attachRow.setAlignment(Pos.CENTER_LEFT);
+
+        Circle liveDot = new Circle(3.5);
+        liveDot.getStyleClass().add("m3-status-ready");
+        Label liveText = new Label("Canlı Akış");
+        liveText.getStyleClass().add("m3-label-success");
+        liveDot.setManaged(true);
+        liveBadge.setAlignment(Pos.CENTER_LEFT);
+        liveBadge.setMinWidth(Region.USE_PREF_SIZE);
+        liveBadge.getChildren().addAll(liveDot, liveText);
+
+        elapsedLabel.getStyleClass().add("m3-label-muted");
+        elapsedLabel.setMinWidth(Region.USE_PREF_SIZE);
+
+        timeLabel.getStyleClass().add("m3-label-muted");
+        timeLabel.setStyle("-fx-font-size: 10.5px; -fx-opacity: 0.72;");
+        timeLabel.setMinWidth(Region.USE_PREF_SIZE);
+
+        copyAllBtn.getStyleClass().add("m3-btn-tonal");
+        copyAllBtn.setMinWidth(Region.USE_PREF_SIZE);
+        copyAllBtn.setStyle("-fx-font-size: 10.5px; -fx-padding: 3 10 3 10;");
+        resetCopyButton();
+        copyAllBtn.setOnAction(e -> {
+            if (boundVm == null || boundVm.getContent().isBlank()) return;
+            ClipboardContent cc = new ClipboardContent();
+            cc.putString(boundVm.getContent());
+            Clipboard.getSystemClipboard().setContent(cc);
+            copyAllBtn.setText("Kopyalandı");
+            copyAllBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.CHECK, 0.70, "m3-icon-success"));
+            copyResetTimer.playFromStart();
+        });
+
+        copyResetTimer.setOnFinished(e -> resetCopyButton());
+
+        streamRenderThrottle.setOnFinished(e -> {
+            if (boundVm == null) return;
+            if (pendingReasoningRender) {
+                pendingReasoningRender = false;
+                renderReasoningNow();
+            }
+            if (pendingBodyRender) {
+                pendingBodyRender = false;
+                renderBodyNow();
+            }
+        });
+    }
+
+    private void resetCopyButton() {
+        copyAllBtn.setText("Yanıtı Kopyala");
+        copyAllBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.COPY, 0.66));
+    }
+
+    private void scheduleCoalescedRender() {
+        if (streamRenderThrottle.getStatus() != Animation.Status.RUNNING) {
+            streamRenderThrottle.playFromStart();
+        }
+    }
 
     @Override
     protected void updateItem(MessageViewModel item, boolean empty) {
         super.updateItem(item, empty);
 
+        streamRenderThrottle.stop();
+        copyResetTimer.stop();
+        pendingBodyRender = false;
+        pendingReasoningRender = false;
+
         if (boundVm != null) {
             boundVm.contentProperty().removeListener(contentListener);
+            boundVm.reasoningProperty().removeListener(reasoningListener);
             boundVm.streamingProperty().removeListener(streamListener);
+            boundVm.reasoningExpandedProperty().removeListener(expandListener);
             boundVm = null;
         }
 
@@ -38,27 +174,24 @@ public class MessageCell extends ListCell<MessageViewModel> {
 
         boundVm = item;
         boundVm.contentProperty().addListener(contentListener);
+        boundVm.reasoningProperty().addListener(reasoningListener);
         boundVm.streamingProperty().addListener(streamListener);
-        rebuildGraphic();
+        boundVm.reasoningExpandedProperty().addListener(expandListener);
+
+        initializeSkeleton();
+        renderReasoningNow();
+        renderBodyNow();
     }
 
-    private void rebuildGraphic() {
-        if (boundVm == null) {
-            setGraphic(null);
-            return;
-        }
-
+    private void initializeSkeleton() {
         boolean isUser = boundVm.getRole() == Role.USER;
-        HBox row = new HBox();
-        row.setPadding(new Insets(6, 12, 6, 12));
         row.setAlignment(isUser ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
 
-        VBox bubble = new VBox(8);
-        bubble.setMaxWidth(820);
+        bubble.getStyleClass().removeAll("m3-user-bubble", "m3-assistant-bubble");
         bubble.getStyleClass().add(isUser ? "m3-user-bubble" : "m3-assistant-bubble");
 
-        HBox header = new HBox(8);
-        header.setAlignment(Pos.CENTER_LEFT);
+        header.getChildren().clear();
+        header.getChildren().add(buildAvatar(boundVm.getRole()));
 
         Label author = new Label(boundVm.getAuthorLabel());
         author.getStyleClass().add("m3-title-medium");
@@ -72,61 +205,158 @@ public class MessageCell extends ListCell<MessageViewModel> {
             header.getChildren().add(badge);
         }
 
-        if (boundVm.isStreaming()) {
-            Label liveBadge = new Label("● Canlı Akış");
-            liveBadge.setStyle("-fx-text-fill: -m3-success; -fx-font-size: 11px; -fx-font-weight: 700;");
-            liveBadge.setMinWidth(Region.USE_PREF_SIZE);
-            header.getChildren().add(liveBadge);
-        } else if (boundVm.getElapsedMs() > 0) {
-            Label elapsed = new Label(String.format("%.2f sn", boundVm.getElapsedMs() / 1000.0));
-            elapsed.getStyleClass().add("m3-label-muted");
-            elapsed.setMinWidth(Region.USE_PREF_SIZE);
-            header.getChildren().add(elapsed);
-        }
-
-        Label timeLabel = new Label(boundVm.getFormattedTime());
-        timeLabel.getStyleClass().add("m3-label-muted");
-        timeLabel.setStyle("-fx-font-size: 10.5px; -fx-opacity: 0.72;");
-        timeLabel.setMinWidth(Region.USE_PREF_SIZE);
-        header.getChildren().add(timeLabel);
+        timeLabel.setText(boundVm.getFormattedTime());
+        header.getChildren().addAll(liveBadge, elapsedLabel, timeLabel);
 
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
         header.getChildren().add(headerSpacer);
+        header.getChildren().add(copyAllBtn);
 
-        if (!isUser && !boundVm.getContent().isBlank()) {
-            Button copyAllBtn = new Button("Yanıtı Kopyala");
-            copyAllBtn.getStyleClass().add("m3-btn-tonal");
-            copyAllBtn.setMinWidth(Region.USE_PREF_SIZE);
-            copyAllBtn.setStyle("-fx-font-size: 10.5px; -fx-padding: 2 10 2 10;");
-            copyAllBtn.setOnAction(e -> {
-                ClipboardContent cc = new ClipboardContent();
-                cc.putString(boundVm.getContent());
-                Clipboard.getSystemClipboard().setContent(cc);
-                copyAllBtn.setText("Kopyalandı ✓");
-            });
-            header.getChildren().add(copyAllBtn);
-        }
+        resetCopyButton();
+        updateHeaderStatus();
+        updateHeaderActions();
 
+        bubble.getChildren().clear();
         bubble.getChildren().add(header);
+        bubble.getChildren().add(reasoningContainer);
 
+        attachRow.getChildren().clear();
         if (!boundVm.getAttachedFiles().isEmpty()) {
-            HBox attachRow = new HBox(6);
-            attachRow.setAlignment(Pos.CENTER_LEFT);
             for (String f : boundVm.getAttachedFiles()) {
-                Label chip = new Label("📎 " + f);
+                Label chip = new Label(f);
+                chip.setGraphic(AegisIcons.styledIcon(AegisIcons.ATTACHMENT, 0.62, "m3-icon-muted"));
+                chip.setGraphicTextGap(5);
                 chip.getStyleClass().add("m3-badge-pill");
                 attachRow.getChildren().add(chip);
             }
+            attachRow.setManaged(true);
+            attachRow.setVisible(true);
             bubble.getChildren().add(attachRow);
+        } else {
+            attachRow.setManaged(false);
+            attachRow.setVisible(false);
         }
 
-        VBox renderedBody = MarkdownRenderer.render(boundVm.getContent());
-        bubble.getChildren().add(renderedBody);
+        bubble.getChildren().add(bodyContainer);
 
-        row.getChildren().add(bubble);
+        row.getChildren().setAll(bubble);
         setText(null);
         setGraphic(row);
         setStyle("-fx-background-color: transparent;");
+    }
+
+    private void updateHeaderStatus() {
+        if (boundVm == null) return;
+        boolean streaming = boundVm.isStreaming();
+        liveBadge.setManaged(streaming);
+        liveBadge.setVisible(streaming);
+
+        if (!streaming && boundVm.getElapsedMs() > 0) {
+            elapsedLabel.setText(String.format("%.2f sn", boundVm.getElapsedMs() / 1000.0));
+            elapsedLabel.setManaged(true);
+            elapsedLabel.setVisible(true);
+        } else {
+            elapsedLabel.setManaged(false);
+            elapsedLabel.setVisible(false);
+        }
+    }
+
+    private void updateHeaderActions() {
+        if (boundVm == null) return;
+        boolean showCopy = boundVm.getRole() != Role.USER && !boundVm.getContent().isBlank();
+        copyAllBtn.setManaged(showCopy);
+        copyAllBtn.setVisible(showCopy);
+    }
+
+    private void renderBodyNow() {
+        if (boundVm == null) return;
+        VBox renderedBody = MarkdownRenderer.render(boundVm.getContent());
+        bodyContainer.getChildren().setAll(renderedBody.getChildren());
+    }
+
+    private void renderReasoningNow() {
+        if (boundVm == null || boundVm.getReasoning().isBlank()) {
+            reasoningContainer.getChildren().clear();
+            reasoningContainer.setManaged(false);
+            reasoningContainer.setVisible(false);
+            return;
+        }
+        reasoningContainer.setManaged(true);
+        reasoningContainer.setVisible(true);
+        reasoningContainer.getChildren().setAll(buildReasoningAccordion(boundVm));
+    }
+
+    private Node buildAvatar(Role role) {
+        if (role == Role.USER) {
+            SVGPath userIcon = AegisIcons.styledIcon(AegisIcons.USER_AVATAR, 0.65);
+            StackPane sp = new StackPane(userIcon);
+            sp.getStyleClass().addAll("msg-avatar", "msg-avatar-user");
+            return sp;
+        } else if (role == Role.COUNCIL_MEMBER) {
+            SVGPath councilIcon = AegisIcons.styledIcon(AegisIcons.COUNCIL, 0.65, "m3-icon-tertiary");
+            StackPane sp = new StackPane(councilIcon);
+            sp.getStyleClass().addAll("msg-avatar", "msg-avatar-ai");
+            return sp;
+        } else {
+            return new KrakenLogoView(22);
+        }
+    }
+
+    private VBox buildReasoningAccordion(MessageViewModel vm) {
+        VBox card = new VBox(4);
+        card.getStyleClass().add("m3-reasoning-card");
+
+        boolean expanded = vm.isReasoningExpanded();
+        HBox accordionHeader = new HBox(8);
+        accordionHeader.setAlignment(Pos.CENTER_LEFT);
+        accordionHeader.getStyleClass().add("m3-reasoning-header");
+
+        SVGPath chevron = AegisIcons.styledIcon(
+            expanded ? AegisIcons.CHEVRON_DOWN : AegisIcons.CHEVRON_RIGHT,
+            0.65,
+            "m3-icon-primary"
+        );
+
+        Label title = new Label("Düşünce Süreci");
+        title.getStyleClass().add("m3-reasoning-title");
+
+        Node subtitleNode;
+        if (vm.isStreaming()) {
+            HBox liveReason = new HBox(4);
+            liveReason.setAlignment(Pos.CENTER_LEFT);
+            Circle dot = new Circle(3);
+            dot.getStyleClass().add("m3-status-ready");
+            reasoningSubtitleLabel = new Label("Canlı akıl yürütülüyor...");
+            reasoningSubtitleLabel.getStyleClass().add("m3-reasoning-subtitle");
+            liveReason.getChildren().addAll(dot, reasoningSubtitleLabel);
+            subtitleNode = liveReason;
+        } else {
+            int estTokens = Math.max(1, (vm.getReasoning().length() + 3) / 4);
+            reasoningSubtitleLabel = new Label("(~" + estTokens + " token)");
+            reasoningSubtitleLabel.getStyleClass().add("m3-reasoning-subtitle");
+            subtitleNode = reasoningSubtitleLabel;
+        }
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label toggleLabel = new Label(expanded ? "Gizle" : "Göster");
+        toggleLabel.getStyleClass().add("m3-label-muted");
+        toggleLabel.setStyle("-fx-font-size: 10.5px;");
+
+        accordionHeader.getChildren().addAll(chevron, title, subtitleNode, spacer, toggleLabel);
+        accordionHeader.setOnMouseClicked(e -> vm.setReasoningExpanded(!expanded));
+
+        card.getChildren().add(accordionHeader);
+
+        if (expanded) {
+            Label reasoningText = new Label(vm.getReasoning().trim());
+            reasoningText.setWrapText(true);
+            reasoningText.getStyleClass().add("m3-reasoning-body");
+            card.getChildren().add(reasoningText);
+        }
+
+        return card;
     }
 }

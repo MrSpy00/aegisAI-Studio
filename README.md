@@ -12,7 +12,7 @@
 [![Providers](https://img.shields.io/badge/Providers-42%20Live%20Endpoints-1565C0?style=for-the-badge)](src/main/java/com/aegissoft/aegisai/model/ProviderPreset.java)
 [![Design System](https://img.shields.io/badge/UI%2FUX-Material%20You%20(M3)-8E24AA?style=for-the-badge)](src/main/resources/styles/material-you-base.css)
 [![Security](https://img.shields.io/badge/Vault-AES--256--GCM%20Zero--Leak-2E7D32?style=for-the-badge)](src/main/java/com/aegissoft/aegisai/service/KeyVaultService.java)
-[![Tests](https://img.shields.io/badge/JUnit%205-34%20Passing%20(100%25)-2E7D32?style=for-the-badge&logo=junit5&logoColor=white)](src/test/java)
+[![Tests](https://img.shields.io/badge/JUnit%205-50%20Passing%20(100%25)-2E7D32?style=for-the-badge&logo=junit5&logoColor=white)](src/test/java)
 [![aegisSoft](https://img.shields.io/badge/aegisSoft-aegissoft.com.tr-B71C1C?style=for-the-badge)](https://aegissoft.com.tr)
 [![GitHub](https://img.shields.io/badge/GitHub-MrSpy00-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/MrSpy00/aegisAI-Studio)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1E1A1D?style=for-the-badge)](LICENSE)
@@ -158,7 +158,7 @@ Yeniden derlemek için:
 powershell -ExecutionPolicy Bypass -File .\scripts\build-portable-exe.ps1
 ```
 
-### Yöntem 4 — Geliştirici Modunda Çalıştırma ve 34 Otomatik Denetim Testi
+### Yöntem 4 — Geliştirici Modunda Çalıştırma ve 50 Otomatik Denetim Testi
 ```powershell
 .\mvnw.cmd clean test
 .\mvnw.cmd javafx:run
@@ -221,7 +221,7 @@ java -jar aegisai-studio-1.0.0-portable.jar
 powershell -ExecutionPolicy Bypass -File .\scripts\build-portable-exe.ps1
 ```
 
-### 4. Run the 34 Automated JUnit 5 Verification & Security Audit Tests
+### 4. Run the 50 Automated JUnit 5 Verification & Security Audit Tests
 ```powershell
 .\mvnw.cmd clean test
 ```

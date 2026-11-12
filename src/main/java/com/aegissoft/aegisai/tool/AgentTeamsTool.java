@@ -34,7 +34,7 @@ public final class AgentTeamsTool implements Tool {
             }
 
             long elapsed = System.currentTimeMillis() - start;
-            String resultText = "### 👥 aegisAI Agent Teams Konsensüs Raporu\n" +
+            String resultText = "### aegisAI Agent Teams Konsensüs Raporu\n" +
                 "**Görev Başlığı:** " + task + "\n" +
                 "**Katılımcı Uzman Kadrosu:** " + roles + "\n\n" +
                 "**1. Güvenlik & Savunma (Red Team / Sentinel):** Sıfır güven mimarisi, kimlik doğrulama sınırları ve veri bütünlüğü doğrulanmıştır.\n" +

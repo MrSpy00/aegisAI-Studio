@@ -23,7 +23,8 @@ public final class ShellCommandTool implements Tool {
     private static final int MAX_OUTPUT_CHARS = 4000;
     private static final long TIMEOUT_SECONDS = 10;
     private static final Set<String> BLOCKED_COMMANDS = Set.of(
-        "rm -rf /", "rmdir /s /q c:\\", "format ", "mkfs", "drop database", "shutdown", "del /f /s /q c:\\"
+        "rm -rf /", "rm -rf ~", "rmdir /s /q c:\\", "del /f /s /q c:\\",
+        "remove-item -recurse -force c:\\", "format ", "mkfs", "drop database", "shutdown"
     );
 
     private static volatile Path currentDirectory = Path.of(System.getProperty("user.dir", "."));

@@ -24,8 +24,10 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -35,6 +37,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public class InnerVoicePane extends BorderPane {
     private final JsonPersonaRepository personaRepository;
@@ -57,6 +60,7 @@ public class InnerVoicePane extends BorderPane {
     private final Label curiosityValLbl = new Label("%88");
 
     private final ListView<Opinion> opinionListView = new ListView<>();
+    private final TextField memorySearchField = new TextField();
     private final ComboBox<String> memoryFilterCombo = new ComboBox<>();
     private final ListView<MemoryEntry> memoryListView = new ListView<>();
 
@@ -85,10 +89,20 @@ public class InnerVoicePane extends BorderPane {
         buildLayout();
     }
 
+    private final CheckBox cloudPrivacyCheck = new CheckBox("Bulut beyinlerde USER_FACT anılarını maskele");
     private Runnable onClose;
+    private Consumer<Boolean> onCloudPrivacyChanged;
 
     public void setOnClose(Runnable onClose) {
         this.onClose = onClose;
+    }
+
+    public void setOnCloudPrivacyChanged(Consumer<Boolean> onCloudPrivacyChanged) {
+        this.onCloudPrivacyChanged = onCloudPrivacyChanged;
+    }
+
+    public void setCloudPrivacySelected(boolean selected) {
+        cloudPrivacyCheck.setSelected(selected);
     }
 
     private void buildLayout() {
@@ -102,9 +116,9 @@ public class InnerVoicePane extends BorderPane {
         titleBox.getChildren().addAll(personaHeaderLabel, personaSubLabel);
         HBox.setHgrow(titleBox, Priority.ALWAYS);
 
-        Button closeBtn = new Button("✕");
-        closeBtn.getStyleClass().add("m3-btn-tonal");
-        closeBtn.setStyle("-fx-min-width: 28px; -fx-max-width: 28px; -fx-min-height: 28px; -fx-max-height: 28px; -fx-padding: 0; -fx-font-size: 11px;");
+        Button closeBtn = new Button();
+        closeBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.CLOSE, 0.72));
+        closeBtn.getStyleClass().add("m3-close-btn");
         closeBtn.setTooltip(new Tooltip("İç Ses Panelini Kapat"));
         closeBtn.setOnAction(e -> {
             if (onClose != null) {
@@ -192,23 +206,56 @@ public class InnerVoicePane extends BorderPane {
 
         opinionListView.setPrefHeight(130);
         opinionListView.getStyleClass().add("m3-nav-list");
+        Label opEmpty = new Label("Henüz kayıtlı görüş yok");
+        opEmpty.getStyleClass().add("m3-label-muted");
+        opinionListView.setPlaceholder(opEmpty);
         opinionListView.setCellFactory(lv -> new ListCell<>() {
-            private final Label label = new Label();
-            {
-                label.setWrapText(true);
-                label.prefWidthProperty().bind(lv.widthProperty().subtract(28));
-            }
             @Override
             protected void updateItem(Opinion item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
                     setGraphic(null);
-                } else {
-                    label.setText(item.toString());
-                    setText(null);
-                    setGraphic(label);
+                    return;
                 }
+
+                VBox box = new VBox(3);
+                box.setPadding(new Insets(2, 4, 2, 4));
+
+                HBox header = new HBox(6);
+                header.setAlignment(Pos.CENTER_LEFT);
+
+                Label topicLbl = new Label(item.getTopic());
+                topicLbl.setStyle("-fx-font-weight: 700; -fx-font-size: 12px;");
+
+                Label stanceLbl = new Label("→ " + item.getStance());
+                stanceLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: -m3-text-secondary;");
+                HBox.setHgrow(stanceLbl, Priority.ALWAYS);
+
+                header.getChildren().addAll(topicLbl, stanceLbl);
+
+                HBox confRow = new HBox(6);
+                confRow.setAlignment(Pos.CENTER_LEFT);
+
+                ProgressBar bar = new ProgressBar(item.getConfidence());
+                bar.setPrefWidth(85);
+                bar.setMaxHeight(6);
+
+                Label confLbl = new Label("%" + (int) Math.round(item.getConfidence() * 100));
+                confLbl.setStyle("-fx-font-size: 10px; -fx-text-fill: -m3-primary; -fx-font-weight: 700;");
+
+                confRow.getChildren().addAll(new Label("Güven:"), bar, confLbl);
+                box.getChildren().addAll(header, confRow);
+
+                if (item.getRationale() != null && !item.getRationale().isBlank()) {
+                    Label ratLbl = new Label(item.getRationale());
+                    ratLbl.setStyle("-fx-font-size: 10.5px; -fx-font-style: italic; -fx-text-fill: -m3-text-muted;");
+                    ratLbl.setWrapText(true);
+                    box.getChildren().add(ratLbl);
+                }
+
+                setText(null);
+                setGraphic(box);
             }
         });
 
@@ -239,6 +286,9 @@ public class InnerVoicePane extends BorderPane {
         Label memTitle = new Label("KALICI ÇOK KATMANLI HAFIZA (MEMORY STORE)");
         memTitle.getStyleClass().add("m3-section-header");
 
+        memorySearchField.setPromptText("Anılarda ara...");
+        memorySearchField.textProperty().addListener((obs, oldV, q) -> refreshMemoriesList());
+
         memoryFilterCombo.getItems().add("Tüm Anı Katmanları");
         for (MemoryType mt : MemoryType.values()) {
             memoryFilterCombo.getItems().add(mt.name() + " — " + mt.getTitle());
@@ -247,25 +297,65 @@ public class InnerVoicePane extends BorderPane {
         memoryFilterCombo.setMaxWidth(Double.MAX_VALUE);
         memoryFilterCombo.setOnAction(e -> refreshMemoriesList());
 
-        memoryListView.setPrefHeight(175);
+        memoryListView.setPrefHeight(210);
         memoryListView.getStyleClass().add("m3-nav-list");
+        Label memEmpty = new Label("Eşleşen anı kaydı bulunamadı");
+        memEmpty.getStyleClass().add("m3-label-muted");
+        memoryListView.setPlaceholder(memEmpty);
         memoryListView.setCellFactory(lv -> new ListCell<>() {
-            private final Label label = new Label();
-            {
-                label.setWrapText(true);
-                label.prefWidthProperty().bind(lv.widthProperty().subtract(28));
-            }
             @Override
             protected void updateItem(MemoryEntry item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
                     setGraphic(null);
-                } else {
-                    label.setText(item.toString());
-                    setText(null);
-                    setGraphic(label);
+                    return;
                 }
+                VBox card = new VBox(5);
+                card.getStyleClass().add("m3-memory-card");
+                card.prefWidthProperty().bind(lv.widthProperty().subtract(26));
+
+                HBox meta = new HBox(6);
+                meta.setAlignment(Pos.CENTER_LEFT);
+
+                Label typeBadge = new Label(item.getType().getTitle());
+                typeBadge.getStyleClass().add("m3-memory-type-badge");
+                meta.getChildren().add(typeBadge);
+
+                if (item.isPinned()) {
+                    meta.getChildren().add(AegisIcons.styledIcon(AegisIcons.PIN, 0.58, "m3-icon-primary"));
+                }
+
+                Region spacer = new Region();
+                HBox.setHgrow(spacer, Priority.ALWAYS);
+
+                Label impLabel = new Label("%" + Math.round(item.getImportance() * 100));
+                impLabel.getStyleClass().add("m3-label-muted");
+                impLabel.setStyle("-fx-font-size: 10px; -fx-font-weight: 700;");
+                meta.getChildren().addAll(spacer, impLabel);
+
+                Label contentLbl = new Label(item.getContent());
+                contentLbl.setWrapText(true);
+                contentLbl.getStyleClass().add("m3-text-primary");
+                contentLbl.setStyle("-fx-font-size: 12px;");
+
+                card.getChildren().addAll(meta, contentLbl);
+
+                if (item.getTags() != null && !item.getTags().isEmpty()) {
+                    FlowPane tagsRow = new FlowPane(4, 4);
+                    for (String tag : item.getTags()) {
+                        if (tag == null || tag.isBlank()) continue;
+                        Label tagChip = new Label("#" + tag.trim());
+                        tagChip.getStyleClass().add("m3-memory-tag-chip");
+                        tagsRow.getChildren().add(tagChip);
+                    }
+                    if (!tagsRow.getChildren().isEmpty()) {
+                        card.getChildren().add(tagsRow);
+                    }
+                }
+
+                setText(null);
+                setGraphic(card);
             }
         });
 
@@ -305,7 +395,15 @@ public class InnerVoicePane extends BorderPane {
         Button clearMemBtn = new Button("Hafızayı Temizle");
         clearMemBtn.setMinWidth(Region.USE_PREF_SIZE);
         clearMemBtn.setOnAction(e -> {
-            if (activePersona != null) {
+            if (activePersona == null) return;
+            var owner = getScene() != null ? getScene().getWindow() : null;
+            boolean ok = MaterialDialog.showConfirm(
+                owner,
+                "Hafızayı Temizle",
+                activePersona.getName() + " hafızası silinsin mi?",
+                "Bu kişiliğe ait tüm kayıtlı anılar kalıcı olarak silinecek."
+            );
+            if (ok) {
                 memoryStore.clearAll(activePersona.getId());
                 refreshMemoriesList();
             }
@@ -314,7 +412,15 @@ public class InnerVoicePane extends BorderPane {
         Button resetPersonaBtn = new Button("Fabrika Ayarına Sıfırla");
         resetPersonaBtn.setMinWidth(Region.USE_PREF_SIZE);
         resetPersonaBtn.setOnAction(e -> {
-            if (activePersona != null) {
+            if (activePersona == null) return;
+            var owner = getScene() != null ? getScene().getWindow() : null;
+            boolean ok = MaterialDialog.showConfirm(
+                owner,
+                "Fabrika Ayarına Sıfırla",
+                activePersona.getName() + " sıfırlansın mı?",
+                "Kişiliğin ruh hali, görüşleri ve evrim durumu varsayılan başlangıç ayarlarına dönecek."
+            );
+            if (ok) {
                 Persona reset = personaRepository.resetToFactoryIfSeed(activePersona.getId());
                 refreshPersona(reset);
             }
@@ -322,14 +428,17 @@ public class InnerVoicePane extends BorderPane {
 
         HBox memBtnRow2 = new HBox(6, clearMemBtn, resetPersonaBtn);
 
-        CheckBox cloudPrivacyCheck = new CheckBox("Bulut beyinlerde USER_FACT anılarını maskele");
         cloudPrivacyCheck.setSelected(promptBuilder.isMaskPersonalFactsForCloud());
         cloudPrivacyCheck.setOnAction(e -> {
-            promptBuilder.setMaskPersonalFactsForCloud(cloudPrivacyCheck.isSelected());
+            boolean selected = cloudPrivacyCheck.isSelected();
+            promptBuilder.setMaskPersonalFactsForCloud(selected);
+            if (onCloudPrivacyChanged != null) {
+                onCloudPrivacyChanged.accept(selected);
+            }
             refreshMatrixPreview();
         });
 
-        memCard.getChildren().addAll(memTitle, memoryFilterCombo, memoryListView, memBtnRow1, memBtnRow2, cloudPrivacyCheck);
+        memCard.getChildren().addAll(memTitle, memorySearchField, memoryFilterCombo, memoryListView, memBtnRow1, memBtnRow2, cloudPrivacyCheck);
 
         content.getChildren().addAll(moodCard, opinionCard, memCard);
         ScrollPane sp = new ScrollPane(content);
@@ -389,9 +498,18 @@ public class InnerVoicePane extends BorderPane {
         restoreSnapBtn.setOnAction(e -> {
             PersonaSnapshot snap = snapshotCombo.getValue();
             if (snap != null && activePersona != null) {
-                activePersona.restoreSnapshot(snap);
-                personaRepository.save(activePersona);
-                refreshPersona(activePersona);
+                var owner = getScene() != null ? getScene().getWindow() : null;
+                boolean ok = MaterialDialog.showConfirm(
+                    owner,
+                    "Anlık Görüntüye Geri Dön",
+                    "Persona seçili anlık görüntüye döndürülsün mü?",
+                    "Mevcut ruh hali ve görüşler seçilen anlık görüntünün durumuna geri yüklenecek."
+                );
+                if (ok) {
+                    activePersona.restoreSnapshot(snap);
+                    personaRepository.save(activePersona);
+                    refreshPersona(activePersona);
+                }
             }
         });
 
@@ -474,6 +592,14 @@ public class InnerVoicePane extends BorderPane {
         if (filter != null && filter.contains(" — ")) {
             String typePrefix = filter.substring(0, filter.indexOf(" — ")).trim();
             all = all.stream().filter(e -> e.getType().name().equals(typePrefix)).toList();
+        }
+        String q = memorySearchField.getText();
+        if (q != null && !q.isBlank()) {
+            String lower = q.trim().toLowerCase();
+            all = all.stream()
+                .filter(e -> (e.getContent() != null && e.getContent().toLowerCase().contains(lower))
+                    || (e.getTags() != null && e.getTags().stream().anyMatch(t -> t.toLowerCase().contains(lower))))
+                .toList();
         }
         memoryListView.setItems(FXCollections.observableArrayList(all));
         refreshMatrixPreview();

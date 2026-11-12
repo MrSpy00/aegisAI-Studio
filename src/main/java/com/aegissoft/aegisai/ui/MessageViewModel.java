@@ -19,6 +19,7 @@ public class MessageViewModel {
     private final StringProperty brainBadge = new SimpleStringProperty("");
     private final LongProperty elapsedMs = new SimpleLongProperty(0L);
     private final BooleanProperty streaming = new SimpleBooleanProperty(false);
+    private final BooleanProperty reasoningExpanded = new SimpleBooleanProperty(false);
     private final List<String> attachedFiles;
     private final long timestampEpochMs;
 
@@ -73,7 +74,7 @@ public class MessageViewModel {
         if (displayContent != null && (displayContent.contains("<dots_function_call") || displayContent.contains("<invoke") || displayContent.contains("<tool_call") || displayContent.contains("[TOOL_CALL:"))) {
             displayContent = com.aegissoft.aegisai.tool.ToolExecutionService.stripToolCalls(displayContent);
             if (displayContent.isBlank()) {
-                displayContent = "⚡ *[aegisAI Otonom Ajan Aracı Yürütüldü]*";
+                displayContent = "*[aegisAI Otonom Ajan Aracı Yürütüldü]*";
             }
         }
         return new MessageViewModel(
@@ -146,6 +147,18 @@ public class MessageViewModel {
 
     public BooleanProperty streamingProperty() {
         return streaming;
+    }
+
+    public boolean isReasoningExpanded() {
+        return reasoningExpanded.get();
+    }
+
+    public void setReasoningExpanded(boolean expanded) {
+        this.reasoningExpanded.set(expanded);
+    }
+
+    public BooleanProperty reasoningExpandedProperty() {
+        return reasoningExpanded;
     }
 
     public List<String> getAttachedFiles() {

@@ -141,4 +141,33 @@ class ToolRegistryAndExecutionTest {
         assertFalse(res.success());
         assertTrue(res.output().contains("GÜVENLİK İNCELEMESİ"));
     }
+
+    @Test
+    @DisplayName("MemoryInspectorTool inspects and filters persona memories")
+    void memoryInspectorToolExecutesSuccessfully(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws ExecutionException, InterruptedException {
+        com.aegissoft.aegisai.storage.AppPaths paths = new com.aegissoft.aegisai.storage.AppPaths(tempDir);
+        com.aegissoft.aegisai.memory.JsonMemoryStore store = new com.aegissoft.aegisai.memory.JsonMemoryStore(paths);
+        com.aegissoft.aegisai.model.MemoryEntry entry = new com.aegissoft.aegisai.model.MemoryEntry(
+            "persona-aegis-prime",
+            com.aegissoft.aegisai.model.MemoryType.TECHNICAL_CONTEXT,
+            "Güvenlik mimarisi AES-256-GCM ile korunur.",
+            0.9,
+            java.util.List.of("guvenlik", "kripto")
+        );
+        entry.setPinned(true);
+        store.add("persona-aegis-prime", entry);
+
+        MemoryInspectorTool inspector = new MemoryInspectorTool(paths, store);
+        ToolResult r1 = inspector.execute("guvenlik").get();
+        assertTrue(r1.success());
+        assertTrue(r1.output().contains("AES-256-GCM"));
+
+        ToolResult r2 = inspector.execute("list").get();
+        assertTrue(r2.success());
+        assertTrue(r2.output().contains("AES-256-GCM"));
+
+        ToolResult r3 = inspector.execute("bulunamayan_terim_xyz").get();
+        assertTrue(r3.success());
+        assertTrue(r3.output().contains("eşleşen anı kaydı bulunamadı"));
+    }
 }

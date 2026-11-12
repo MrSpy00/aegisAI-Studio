@@ -34,6 +34,7 @@ public final class ToolRegistry {
         register(new WebSearchTool());
         register(new ShellCommandTool(settings));
         register(new SessionSearchTool(appPaths));
+        register(new MemoryInspectorTool(appPaths));
         register(new SubagentTool());
         register(new AgentTeamsTool());
     }
@@ -65,7 +66,7 @@ public final class ToolRegistry {
         if ("read_file".equals(toolName) || "workspace_search".equals(toolName) || "shell_exec".equals(toolName)) {
             return settings.isPluginShellEnabled();
         }
-        if ("session_search".equals(toolName)) {
+        if ("session_search".equals(toolName) || "memory_inspector".equals(toolName)) {
             return settings.isPluginSessionSearchEnabled();
         }
         if ("subagent_call".equals(toolName)) {

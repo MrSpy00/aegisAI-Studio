@@ -44,33 +44,29 @@ public class CommandPaletteDialog {
         KrakenLogoView.applyStageIcons(stage);
 
         VBox root = new VBox(0);
-        root.getStyleClass().addAll("root", "m3-card-elevated");
-        root.setStyle("-fx-background-color: -m3-surface; -fx-background-radius: 16px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 16px; -fx-border-width: 1px; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.60), 24, 0.25, 0, 8);");
+        root.getStyleClass().addAll("root", "m3-palette-root");
         if (activeTheme != null) {
-            ThemeManager.applyTheme(root, activeTheme);
+            ThemeManager.applyThemeQuiet(root, activeTheme);
         }
 
         HBox titleBar = new HBox(10);
         titleBar.setAlignment(Pos.CENTER_LEFT);
+        titleBar.getStyleClass().add("m3-dialog-header");
         titleBar.setPadding(new Insets(10, 14, 10, 14));
-        titleBar.setStyle("-fx-background-color: -m3-surface-low; -fx-background-radius: 16px 16px 0 0; -fx-border-color: transparent transparent -m3-outline-subtle transparent; -fx-border-width: 0 0 1 0;");
 
         KrakenLogoView logo = new KrakenLogoView(20);
         Label titleLabel = new Label("Hızlı Komut Paleti");
-        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-text-fill: -m3-text-primary;");
+        titleLabel.getStyleClass().add("m3-title-md");
 
         Label shortcutBadge = new Label("Ctrl+K");
-        shortcutBadge.setStyle("-fx-background-color: -m3-surface-high; -fx-text-fill: -m3-primary; -fx-background-radius: 6px; -fx-padding: 2 6 2 6; -fx-font-size: 11px; -fx-font-weight: bold;");
+        shortcutBadge.getStyleClass().add("m3-badge-pill");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         Button closeBtn = new Button();
-        closeBtn.getStyleClass().addAll("window-control-btn", "window-close-btn");
-        SVGPath closeIcon = new SVGPath();
-        closeIcon.setContent("M 0 0 L 8 8 M 8 0 L 0 8");
-        closeIcon.setStyle("-fx-stroke: -m3-text-secondary; -fx-stroke-width: 1.3px; -fx-fill: transparent;");
-        closeBtn.setGraphic(closeIcon);
+        closeBtn.getStyleClass().addAll("m3-close-btn", "window-close-btn");
+        closeBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.CLOSE, 0.58, "m3-icon-muted"));
         closeBtn.setOnAction(e -> stage.close());
 
         titleBar.getChildren().addAll(logo, titleLabel, shortcutBadge, spacer, closeBtn);
@@ -90,7 +86,7 @@ public class CommandPaletteDialog {
 
         TextField filterField = new TextField();
         filterField.setPromptText("Komut ara (/settings, /probe, /reflect, /council)...");
-        filterField.setStyle("-fx-background-color: -m3-surface-low; -fx-text-fill: -m3-text-primary; -fx-prompt-text-fill: -m3-text-muted; -fx-background-radius: 10px; -fx-border-color: -m3-outline-subtle; -fx-border-radius: 10px; -fx-padding: 9 12 9 12; -fx-font-size: 13.5px;");
+        filterField.getStyleClass().add("m3-palette-search");
 
         ObservableList<CommandEntry> filtered = FXCollections.observableArrayList(commands);
         ListView<CommandEntry> listView = new ListView<>(filtered);
