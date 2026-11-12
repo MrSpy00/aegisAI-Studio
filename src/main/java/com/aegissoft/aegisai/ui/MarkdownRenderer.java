@@ -20,6 +20,7 @@ import javafx.scene.text.TextFlow;
 
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import java.awt.Desktop;
 import java.net.URI;
@@ -262,8 +263,11 @@ public final class MarkdownRenderer {
         grid.setVgap(4);
         grid.setPadding(new Insets(8, 10, 8, 10));
 
+        double[] colPrefWidths = new double[maxCols];
         if (maxCols == 2) {
-            double c0Width = Math.max(140.0, Math.min(240.0, colMaxChars[0] * 8.5 + 24.0));
+            double c0Width = Math.max(130.0, Math.min(230.0, colMaxChars[0] * 7.8 + 24.0));
+            colPrefWidths[0] = c0Width;
+            colPrefWidths[1] = 360.0;
             ColumnConstraints cc0 = new ColumnConstraints();
             cc0.setMinWidth(c0Width);
             cc0.setPrefWidth(c0Width);
@@ -271,14 +275,17 @@ public final class MarkdownRenderer {
             grid.getColumnConstraints().add(cc0);
 
             ColumnConstraints cc1 = new ColumnConstraints();
-            cc1.setMinWidth(260.0);
+            cc1.setMinWidth(240.0);
+            cc1.setPrefWidth(380.0);
             cc1.setHgrow(Priority.ALWAYS);
             grid.getColumnConstraints().add(cc1);
         } else {
             for (int c = 0; c < maxCols; c++) {
                 ColumnConstraints cc = new ColumnConstraints();
-                double minW = Math.max(110.0, Math.min(260.0, colMaxChars[c] * 8.0 + 20.0));
-                cc.setMinWidth(minW);
+                double colW = Math.max(120.0, Math.min(300.0, colMaxChars[c] * 7.4 + 28.0));
+                colPrefWidths[c] = colW;
+                cc.setMinWidth(Math.min(colW, 180.0));
+                cc.setPrefWidth(colW);
                 if (c == maxCols - 1) {
                     cc.setHgrow(Priority.ALWAYS);
                 } else {
@@ -291,11 +298,18 @@ public final class MarkdownRenderer {
         for (int r = 0; r < tableRows.size(); r++) {
             String[] cols = tableRows.get(r);
             for (int c = 0; c < cols.length; c++) {
-                TextFlow cellFlow = buildInlineFlow(cols[c], r == 0 ? "md-bold" : "md-text");
-                cellFlow.setMinWidth(colMaxChars[c] > 0 ? 80.0 : 30.0);
+                double maxControlWidth = Math.max(90.0, colPrefWidths[c] - 20.0);
+                TextFlow cellFlow = buildInlineFlow(cols[c], r == 0 ? "md-bold" : "md-text", maxControlWidth);
+                cellFlow.setMinWidth(0);
+                cellFlow.setPrefWidth(maxControlWidth);
                 VBox cellBox = new VBox(cellFlow);
+                cellBox.setMinWidth(0);
                 cellBox.setAlignment(Pos.CENTER_LEFT);
                 cellBox.setPadding(new Insets(5, 8, 5, 8));
+                Rectangle cellClip = new Rectangle();
+                cellClip.widthProperty().bind(cellBox.widthProperty());
+                cellClip.heightProperty().bind(cellBox.heightProperty());
+                cellBox.setClip(cellClip);
                 if (r == 0) {
                     cellBox.getStyleClass().add("md-table-header");
                 } else {
@@ -350,11 +364,16 @@ public final class MarkdownRenderer {
     }
 
     public static TextFlow buildInlineFlow(String input, String defaultTextClass) {
+        return buildInlineFlow(input, defaultTextClass, 0.0);
+    }
+
+    public static TextFlow buildInlineFlow(String input, String defaultTextClass, double maxInlineControlWidth) {
         TextFlow flow = new TextFlow();
         flow.setLineSpacing(3.0);
 
         Matcher matcher = INLINE_TOKEN_PATTERN.matcher(input);
         int lastEnd = 0;
+        double boundControlWidth = maxInlineControlWidth > 0.0 ? maxInlineControlWidth : 540.0;
 
         while (matcher.find()) {
             if (matcher.start() > lastEnd) {
@@ -375,6 +394,9 @@ public final class MarkdownRenderer {
             if (inlineCode != null) {
                 Label codePill = new Label(inlineCode);
                 codePill.getStyleClass().add("md-inline-code");
+                codePill.setWrapText(true);
+                codePill.setMinWidth(0);
+                codePill.setMaxWidth(boundControlWidth);
                 flow.getChildren().add(codePill);
             } else if (boldText != null) {
                 Text boldNode = new Text(boldText);
@@ -391,11 +413,17 @@ public final class MarkdownRenderer {
             } else if (linkText != null && linkUrl != null) {
                 Hyperlink link = new Hyperlink(linkText);
                 link.getStyleClass().add("md-link");
+                link.setWrapText(true);
+                link.setMinWidth(0);
+                link.setMaxWidth(boundControlWidth);
                 link.setOnAction(e -> openExternalUrl(linkUrl));
                 flow.getChildren().add(link);
             } else if (rawUrl != null) {
                 Hyperlink link = new Hyperlink(rawUrl);
                 link.getStyleClass().add("md-link");
+                link.setWrapText(true);
+                link.setMinWidth(0);
+                link.setMaxWidth(boundControlWidth);
                 link.setOnAction(e -> openExternalUrl(rawUrl));
                 flow.getChildren().add(link);
             }

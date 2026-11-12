@@ -28,8 +28,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class MainView extends BorderPane {
-    private static final double SIDEBAR_WIDTH = 252;
-    private static final double INSPECTOR_WIDTH = 336;
+    private static final double SIDEBAR_WIDTH = 266;
+    private static final double INSPECTOR_WIDTH = 352;
 
     private final SidebarPane sidebarPane;
     private final InnerVoicePane innerVoicePane;
@@ -447,12 +447,15 @@ public class MainView extends BorderPane {
                     } else {
                         boolean ready = readyProfileIds != null && readyProfileIds.contains(item.getId());
                         Circle dot = new Circle(4.0);
-                        dot.getStyleClass().addAll("m3-status-dot", ready ? "m3-status-ready" : "m3-status-dot");
+                        dot.getStyleClass().setAll("m3-status-dot", ready ? "m3-status-ready" : "m3-status-error");
                         if (!ready) {
-                            dot.setOpacity(0.45);
+                            dot.setOpacity(0.55);
                         }
-                        Label name = new Label(item.getDisplayName() + (ready ? (item.isLocalEndpoint() ? " [Yerel]" : " [Hazır]") : ""));
-                        name.setStyle(ready ? "-fx-font-weight: 700; -fx-text-fill: -m3-text-primary;" : "-fx-text-fill: -m3-text-secondary;");
+                        String tag = ready ? (item.isLocalEndpoint() ? " [Yerel]" : " [Hazır]") : " [Anahtar Yok]";
+                        Label name = new Label(item.getDisplayName() + tag);
+                        name.setStyle(ready
+                                ? "-fx-font-weight: 700; -fx-text-fill: -m3-text-primary;"
+                                : "-fx-text-fill: -m3-text-muted; -fx-opacity: 0.75;");
                         HBox box = new HBox(6, dot, name);
                         box.setAlignment(Pos.CENTER_LEFT);
                         setGraphic(box);
@@ -470,12 +473,14 @@ public class MainView extends BorderPane {
                     } else {
                         boolean ready = readyProfileIds != null && readyProfileIds.contains(item.getId());
                         Circle dot = new Circle(4.0);
-                        dot.getStyleClass().addAll("m3-status-dot", ready ? "m3-status-ready" : "m3-status-dot");
+                        dot.getStyleClass().setAll("m3-status-dot", ready ? "m3-status-ready" : "m3-status-error");
                         if (!ready) {
-                            dot.setOpacity(0.45);
+                            dot.setOpacity(0.60);
                         }
                         Label name = new Label(item.getDisplayName());
-                        name.setStyle(ready ? "-fx-font-weight: 700; -fx-text-fill: -m3-text-primary;" : "-fx-text-fill: -m3-text-secondary;");
+                        name.setStyle(ready
+                                ? "-fx-font-weight: 700; -fx-text-fill: -m3-text-primary;"
+                                : "-fx-text-fill: -m3-text-muted;");
                         HBox box = new HBox(6, dot, name);
                         box.setAlignment(Pos.CENTER_LEFT);
                         setGraphic(box);
@@ -484,7 +489,16 @@ public class MainView extends BorderPane {
                 }
             });
 
-            brainCombo.setItems(FXCollections.observableArrayList(profiles));
+            List<ProviderProfile> ordered = new ArrayList<>(profiles);
+            ordered.sort((a, b) -> {
+                boolean ra = readyProfileIds != null && readyProfileIds.contains(a.getId());
+                boolean rb = readyProfileIds != null && readyProfileIds.contains(b.getId());
+                if (ra != rb) {
+                    return ra ? -1 : 1;
+                }
+                return a.getDisplayName().compareToIgnoreCase(b.getDisplayName());
+            });
+            brainCombo.setItems(FXCollections.observableArrayList(ordered));
             for (ProviderProfile p : profiles) {
                 if (p.getId().equals(selectedProfileId)) {
                     brainCombo.getSelectionModel().select(p);

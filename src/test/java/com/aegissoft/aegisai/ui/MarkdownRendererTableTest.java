@@ -42,4 +42,27 @@ class MarkdownRendererTableTest {
                 .anyMatch(n -> n instanceof ScrollPane sp && sp.getContent() instanceof GridPane gp && gp.getColumnConstraints().size() == 2);
         assertTrue(hasTable, "MarkdownRenderer should produce a ScrollPane containing a GridPane with column constraints");
     }
+
+    @Test
+    @DisplayName("MarkdownRenderer wraps inline code and clips cells inside 3-column tables to prevent column overlap")
+    void clipsAndConstrainsMultiColumnInlineCodeTableCells() {
+        String md = """
+                | Oneri | Aciklama | Etki |
+                |---|---|---|
+                | HSTS + CSP | `Strict-Transport-Security: max-age=31536000; includeSubDomains` ve `Content-Security-Policy: default-src 'self'` ekle. | Man-in-the-Middle ve XSS risklerini buyuk olcude azaltir. |
+                """;
+        VBox rendered = MarkdownRenderer.render(md);
+        ScrollPane sp = rendered.getChildren().stream()
+                .filter(n -> n instanceof ScrollPane)
+                .map(n -> (ScrollPane) n)
+                .findFirst()
+                .orElseThrow();
+        GridPane gp = (GridPane) sp.getContent();
+        assertEquals(3, gp.getColumnConstraints().size());
+        assertFalse(gp.getChildren().isEmpty());
+        for (var node : gp.getChildren()) {
+            assertInstanceOf(VBox.class, node);
+            assertNotNull(node.getClip(), "Each table cell must clip its children against horizontal bleed");
+        }
+    }
 }

@@ -44,8 +44,8 @@ public class SidebarPane extends VBox {
     ) {
         super(7);
         getStyleClass().add("m3-sidebar");
-        setPrefWidth(252);
-        setMinWidth(228);
+        setPrefWidth(266);
+        setMinWidth(246);
 
         Button newChatBtn = new Button("Yeni Sohbet");
         newChatBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.PLUS, 0.62, "m3-icon-on-primary"));
@@ -205,29 +205,35 @@ public class SidebarPane extends VBox {
 
         Button exportCapsuleBtn = new Button("Kapsül Ver");
         exportCapsuleBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.EXPORT, 0.56));
-        exportCapsuleBtn.getStyleClass().add("m3-btn-ghost");
+        exportCapsuleBtn.getStyleClass().add("m3-btn-outlined");
+        exportCapsuleBtn.setMaxWidth(Double.MAX_VALUE);
+        exportCapsuleBtn.setMinWidth(Region.USE_PREF_SIZE);
         exportCapsuleBtn.setTooltip(new Tooltip("Kişilik hafıza kapsülünü dışa aktar (.aegis-persona.json)"));
+        HBox.setHgrow(exportCapsuleBtn, Priority.ALWAYS);
         exportCapsuleBtn.setOnAction(e -> onExportPersonaCapsule.run());
 
-        Button importCapsuleBtn = new Button("Al");
+        Button importCapsuleBtn = new Button("Kapsül Al");
         importCapsuleBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.IMPORT, 0.56));
-        importCapsuleBtn.getStyleClass().add("m3-btn-ghost");
+        importCapsuleBtn.getStyleClass().add("m3-btn-outlined");
+        importCapsuleBtn.setMaxWidth(Double.MAX_VALUE);
+        importCapsuleBtn.setMinWidth(Region.USE_PREF_SIZE);
         importCapsuleBtn.setTooltip(new Tooltip("Kişilik hafıza kapsülünü içe aktar"));
+        HBox.setHgrow(importCapsuleBtn, Priority.ALWAYS);
         importCapsuleBtn.setOnAction(e -> onImportPersonaCapsule.run());
 
-        Region dockSpacer = new Region();
-        HBox.setHgrow(dockSpacer, Priority.ALWAYS);
+        HBox capsuleRow = new HBox(6, exportCapsuleBtn, importCapsuleBtn);
+        capsuleRow.setAlignment(Pos.CENTER_LEFT);
 
-        Button settingsBtn = new Button("Ayarlar");
+        Button settingsBtn = new Button("Ayarlar & Sistem Merkezi");
         settingsBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.SETTINGS, 0.58, "m3-icon-primary"));
-        settingsBtn.getStyleClass().add("m3-btn-ghost");
-        settingsBtn.setTooltip(new Tooltip("Sistem, Sağlayıcı & Kriptografik Kasa Ayarları (Ctrl+,)"));
+        settingsBtn.getStyleClass().add("m3-btn-tonal");
+        settingsBtn.setMaxWidth(Double.MAX_VALUE);
+        settingsBtn.setMinWidth(Region.USE_PREF_SIZE);
+        settingsBtn.setTooltip(new Tooltip("Sistem, Profil (USER/SOUL), Sağlayıcı & Kriptografik Kasa Ayarları (Ctrl+,)"));
+        MotionEngine.attachTactilePhysics(settingsBtn);
         settingsBtn.setOnAction(e -> onOpenSettings.run());
 
-        HBox utilityRow = new HBox(2, exportCapsuleBtn, importCapsuleBtn, dockSpacer, settingsBtn);
-        utilityRow.setAlignment(Pos.CENTER_LEFT);
-
-        VBox bottomDock = new VBox(5, studioRow, utilityRow);
+        VBox bottomDock = new VBox(5, studioRow, capsuleRow, settingsBtn);
         bottomDock.getStyleClass().add("m3-sidebar-dock");
 
         getChildren().addAll(

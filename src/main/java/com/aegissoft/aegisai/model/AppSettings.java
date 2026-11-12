@@ -12,6 +12,17 @@ public final class AppSettings {
     private boolean maskPersonalFactsInCloud = false;
     private int uiFontSizePx = 13;
 
+    private String userNickname = "Kullanıcı";
+    private String userRoleOrBio = "";
+    private String userAvatarPath = "";
+    private boolean injectHermesMdFiles = true;
+    private boolean autoEnrichUserMd = true;
+    private boolean autoFallbackEnabled = true;
+    private boolean autoRetryOnRateLimitEnabled = true;
+    private int maxRateLimitRetries = 2;
+    private boolean autoGenerateChatTitle = true;
+    private boolean autoScrollDuringStream = true;
+
     private boolean pluginSubagentEnabled = true;
     private boolean pluginWebSearchEnabled = true;
     private boolean pluginAgentLoopEnabled = true;
@@ -424,5 +435,85 @@ public final class AppSettings {
 
     public void setPluginSessionSearchEnabled(boolean pluginSessionSearchEnabled) {
         this.pluginSessionSearchEnabled = pluginSessionSearchEnabled;
+    }
+
+    public String getUserNickname() {
+        return userNickname;
+    }
+
+    public void setUserNickname(String userNickname) {
+        this.userNickname = userNickname != null && !userNickname.isBlank() ? userNickname.trim() : "Kullanıcı";
+    }
+
+    public String getUserRoleOrBio() {
+        return userRoleOrBio;
+    }
+
+    public void setUserRoleOrBio(String userRoleOrBio) {
+        this.userRoleOrBio = userRoleOrBio != null ? userRoleOrBio : "";
+    }
+
+    public String getUserAvatarPath() {
+        return userAvatarPath;
+    }
+
+    public void setUserAvatarPath(String userAvatarPath) {
+        this.userAvatarPath = userAvatarPath != null ? userAvatarPath.trim() : "";
+    }
+
+    public boolean isInjectHermesMdFiles() {
+        return injectHermesMdFiles;
+    }
+
+    public void setInjectHermesMdFiles(boolean injectHermesMdFiles) {
+        this.injectHermesMdFiles = injectHermesMdFiles;
+    }
+
+    public boolean isAutoEnrichUserMd() {
+        return autoEnrichUserMd;
+    }
+
+    public void setAutoEnrichUserMd(boolean autoEnrichUserMd) {
+        this.autoEnrichUserMd = autoEnrichUserMd;
+    }
+
+    public boolean isAutoFallbackEnabled() {
+        return autoFallbackEnabled;
+    }
+
+    public void setAutoFallbackEnabled(boolean autoFallbackEnabled) {
+        this.autoFallbackEnabled = autoFallbackEnabled;
+    }
+
+    public boolean isAutoRetryOnRateLimitEnabled() {
+        return autoRetryOnRateLimitEnabled;
+    }
+
+    public void setAutoRetryOnRateLimitEnabled(boolean autoRetryOnRateLimitEnabled) {
+        this.autoRetryOnRateLimitEnabled = autoRetryOnRateLimitEnabled;
+    }
+
+    public int getMaxRateLimitRetries() {
+        return maxRateLimitRetries;
+    }
+
+    public void setMaxRateLimitRetries(int maxRateLimitRetries) {
+        this.maxRateLimitRetries = Math.max(0, Math.min(4, maxRateLimitRetries));
+    }
+
+    public boolean isAutoGenerateChatTitle() {
+        return autoGenerateChatTitle;
+    }
+
+    public void setAutoGenerateChatTitle(boolean autoGenerateChatTitle) {
+        this.autoGenerateChatTitle = autoGenerateChatTitle;
+    }
+
+    public boolean isAutoScrollDuringStream() {
+        return autoScrollDuringStream;
+    }
+
+    public void setAutoScrollDuringStream(boolean autoScrollDuringStream) {
+        this.autoScrollDuringStream = autoScrollDuringStream;
     }
 }

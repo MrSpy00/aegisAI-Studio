@@ -146,15 +146,16 @@ public final class MaterialDialog {
         contentBox.setPadding(new Insets(16, 20, 14, 20));
 
         HBox headerBox = new HBox(12);
-        headerBox.setAlignment(Pos.CENTER_LEFT);
+        headerBox.setAlignment(Pos.TOP_LEFT);
 
         StackPane iconBadge = new StackPane(AegisIcons.styledIcon(AegisIcons.WARNING, 0.85, "m3-icon-warning"));
-        iconBadge.setStyle("-fx-background-color: -m3-warning-bg; -fx-background-radius: 999; -fx-min-width: 36px; -fx-pref-width: 36px; -fx-min-height: 36px; -fx-pref-height: 36px;");
+        iconBadge.setStyle("-fx-background-color: -m3-warning-bg; -fx-background-radius: 999; -fx-min-width: 36px; -fx-pref-width: 36px; -fx-max-width: 36px; -fx-min-height: 36px; -fx-pref-height: 36px; -fx-max-height: 36px;");
 
         Label headerLabel = new Label(header != null ? header : "Bu işlemi gerçekleştirmek istediğinize emin misiniz?");
         headerLabel.getStyleClass().add("m3-title-medium");
         headerLabel.setWrapText(true);
-        headerLabel.setMaxWidth(440);
+        headerLabel.setMinHeight(Region.USE_PREF_SIZE);
+        headerLabel.setMaxWidth(450);
 
         headerBox.getChildren().addAll(iconBadge, headerLabel);
         contentBox.getChildren().add(headerBox);
@@ -228,7 +229,7 @@ public final class MaterialDialog {
         contentBox.setPadding(new Insets(16, 20, 14, 20));
 
         HBox headerBox = new HBox(12);
-        headerBox.setAlignment(Pos.CENTER_LEFT);
+        headerBox.setAlignment(Pos.TOP_LEFT);
 
         String iconPath = switch (type) {
             case WARNING -> AegisIcons.WARNING;
@@ -247,28 +248,54 @@ public final class MaterialDialog {
         };
 
         StackPane iconBadge = new StackPane(AegisIcons.styledIcon(iconPath, 0.85, iconClass));
-        iconBadge.setStyle("-fx-background-color: " + badgeBg + "; -fx-background-radius: 999; -fx-min-width: 36px; -fx-pref-width: 36px; -fx-min-height: 36px; -fx-pref-height: 36px;");
+        iconBadge.setStyle("-fx-background-color: " + badgeBg + "; -fx-background-radius: 999; -fx-min-width: 36px; -fx-pref-width: 36px; -fx-max-width: 36px; -fx-min-height: 36px; -fx-pref-height: 36px; -fx-max-height: 36px;");
 
-        Label headerLabel = new Label(header != null ? header : (type == DialogType.ERROR ? "İşlem Hatası Oluştu" : "Bilgi"));
+        String rawHeader = header != null ? header : (type == DialogType.ERROR ? "İşlem Hatası Oluştu" : "Bilgi");
+        String displayHeader = rawHeader;
+        String extraDetail = null;
+        if (rawHeader.length() > 140) {
+            int splitIdx = rawHeader.indexOf(": {");
+            if (splitIdx > 12) {
+                displayHeader = rawHeader.substring(0, splitIdx).trim();
+                extraDetail = rawHeader.substring(splitIdx + 2).trim();
+            } else {
+                displayHeader = type == DialogType.ERROR ? "Sağlayıcı Yanıt Hatası" : "Ayrıntılı Bildirim";
+                extraDetail = rawHeader;
+            }
+        }
+
+        Label headerLabel = new Label(displayHeader);
         headerLabel.getStyleClass().add("m3-title-medium");
         headerLabel.setWrapText(true);
-        headerLabel.setMaxWidth(440);
+        headerLabel.setMinHeight(Region.USE_PREF_SIZE);
+        headerLabel.setMaxWidth(450);
 
         headerBox.getChildren().addAll(iconBadge, headerLabel);
         contentBox.getChildren().add(headerBox);
 
-        if (content != null && !content.isBlank()) {
-            Label bodyLabel = new Label(content);
+        String combinedContent;
+        if (extraDetail != null && content != null && !content.isBlank()) {
+            combinedContent = content + "\n\nTeknik Detay:\n" + extraDetail;
+        } else if (extraDetail != null) {
+            combinedContent = extraDetail;
+        } else {
+            combinedContent = content;
+        }
+
+        if (combinedContent != null && !combinedContent.isBlank()) {
+            Label bodyLabel = new Label(combinedContent);
             bodyLabel.getStyleClass().add("m3-text-secondary");
             bodyLabel.setStyle("-fx-font-size: 12.5px; -fx-line-spacing: 2.5px;");
             bodyLabel.setWrapText(true);
-            bodyLabel.setMaxWidth(480);
+            bodyLabel.setMinHeight(Region.USE_PREF_SIZE);
+            bodyLabel.setMaxWidth(470);
 
-            if (content.length() > 240) {
+            if (combinedContent.length() > 180) {
                 ScrollPane scrollPane = new ScrollPane(bodyLabel);
                 scrollPane.setStyle("-fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0;");
                 scrollPane.setFitToWidth(true);
-                scrollPane.setMaxHeight(180);
+                scrollPane.setMinHeight(72);
+                scrollPane.setMaxHeight(200);
                 contentBox.getChildren().add(scrollPane);
             } else {
                 contentBox.getChildren().add(bodyLabel);

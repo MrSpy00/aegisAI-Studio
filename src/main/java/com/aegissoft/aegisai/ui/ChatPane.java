@@ -1,5 +1,6 @@
 package com.aegissoft.aegisai.ui;
 
+import javafx.animation.PauseTransition;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -13,6 +14,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
@@ -21,6 +23,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -45,7 +48,12 @@ public class ChatPane extends BorderPane {
     private Consumer<Integer> onRemoveAttachmentIndex;
     private boolean enterToSend = true;
     private boolean userScrolledUp = false;
+    private boolean autoScrollEnabled = true;
+    private boolean programmaticScroll = false;
     private ScrollBar verticalScrollBar;
+    private final PauseTransition deferredScrollSettle = new PauseTransition(Duration.millis(48));
+    private String userDisplayName = "Sen";
+    private String userAvatarPath = "";
 
     public ChatPane(
         Consumer<String> onSendText,
@@ -98,8 +106,23 @@ public class ChatPane extends BorderPane {
         bannerBox.getChildren().addAll(ctxDot, brainTransplantBanner, bannerSpacer, exportMdBtn, exportJsonBtn, cmdPaletteBtn);
         setTop(bannerBox);
 
-        messageListView.setCellFactory(lv -> new MessageCell());
+        messageListView.setCellFactory(lv -> new MessageCell(() -> userDisplayName, () -> userAvatarPath));
         messageListView.skinProperty().addListener((obs, oldSkin, newSkin) -> attachScrollObserver());
+        messageListView.addEventFilter(ScrollEvent.SCROLL, event -> {
+            if (event.getDeltaY() > 0.0) {
+                userScrolledUp = true;
+                setScrollFabVisible(!messageItems.isEmpty());
+            } else if (event.getDeltaY() < 0.0 && verticalScrollBar != null
+                    && verticalScrollBar.getValue() >= (verticalScrollBar.getMax() - 0.04)) {
+                userScrolledUp = false;
+                setScrollFabVisible(false);
+            }
+        });
+        deferredScrollSettle.setOnFinished(e -> {
+            if (!userScrolledUp && !messageItems.isEmpty()) {
+                pinScrollBarToBottom();
+            }
+        });
 
         emptyStateBox.getStyleClass().add("m3-empty-state");
         emptyStateBox.setAlignment(Pos.CENTER);
@@ -370,25 +393,68 @@ public class ChatPane extends BorderPane {
 
     private void attachScrollObserver() {
         javafx.application.Platform.runLater(() -> {
-            if (verticalScrollBar != null) return;
+            if (verticalScrollBar != null) {
+                return;
+            }
             var node = messageListView.lookup(".scroll-bar:vertical");
             if (node instanceof ScrollBar sb) {
                 verticalScrollBar = sb;
-                sb.valueProperty().addListener((obs, oldVal, newVal) -> updateScrollTracking(sb));
-                sb.maxProperty().addListener((obs, oldVal, newVal) -> updateScrollTracking(sb));
+                sb.valueProperty().addListener((obs, oldVal, newVal) -> {
+                    if (programmaticScroll) {
+                        return;
+                    }
+                    updateScrollTracking(sb);
+                });
+                sb.maxProperty().addListener((obs, oldVal, newVal) -> {
+                    if (!userScrolledUp && autoScrollEnabled && !messageItems.isEmpty()) {
+                        javafx.application.Platform.runLater(this::pinScrollBarToBottom);
+                    } else {
+                        updateScrollTracking(sb);
+                    }
+                });
+                sb.visibleAmountProperty().addListener((obs, oldVal, newVal) -> {
+                    if (!userScrolledUp && autoScrollEnabled && !messageItems.isEmpty()) {
+                        javafx.application.Platform.runLater(this::pinScrollBarToBottom);
+                    }
+                });
             }
         });
     }
 
     private void updateScrollTracking(ScrollBar sb) {
-        if (sb.getMax() <= sb.getMin()) {
+        if (!sb.isVisible() || sb.getMax() <= sb.getMin()) {
             userScrolledUp = false;
             setScrollFabVisible(false);
             return;
         }
-        boolean atBottom = sb.getValue() >= (sb.getMax() - 0.06);
-        userScrolledUp = !atBottom;
-        setScrollFabVisible(userScrolledUp && !messageItems.isEmpty());
+        boolean atBottom = sb.getValue() >= (sb.getMax() - 0.04);
+        if (atBottom) {
+            userScrolledUp = false;
+            setScrollFabVisible(false);
+        } else if (sb.isPressed() || sb.isHover()) {
+            userScrolledUp = true;
+            setScrollFabVisible(!messageItems.isEmpty());
+        } else {
+            setScrollFabVisible(userScrolledUp && !messageItems.isEmpty());
+        }
+    }
+
+    private void pinScrollBarToBottom() {
+        if (messageItems.isEmpty()) {
+            return;
+        }
+        attachScrollObserver();
+        int lastIndex = messageItems.size() - 1;
+        programmaticScroll = true;
+        try {
+            if (verticalScrollBar != null && verticalScrollBar.isVisible()) {
+                verticalScrollBar.setValue(verticalScrollBar.getMax());
+            } else {
+                messageListView.scrollTo(lastIndex);
+            }
+        } finally {
+            programmaticScroll = false;
+        }
     }
 
     private void setScrollFabVisible(boolean visible) {
@@ -437,8 +503,18 @@ public class ChatPane extends BorderPane {
         return messageItems;
     }
 
+    public void setAutoScrollEnabled(boolean autoScrollEnabled) {
+        this.autoScrollEnabled = autoScrollEnabled;
+    }
+
+    public void setUserIdentity(String displayName, String avatarPath) {
+        this.userDisplayName = (displayName != null && !displayName.isBlank()) ? displayName.trim() : "Sen";
+        this.userAvatarPath = avatarPath != null ? avatarPath.trim() : "";
+        messageListView.refresh();
+    }
+
     public void scrollToBottom() {
-        if (userScrolledUp) {
+        if (!autoScrollEnabled || userScrolledUp) {
             return;
         }
         forceScrollToBottom();
@@ -451,15 +527,18 @@ public class ChatPane extends BorderPane {
             return;
         }
         int lastIndex = messageItems.size() - 1;
-        messageListView.scrollTo(lastIndex);
+        programmaticScroll = true;
+        try {
+            messageListView.scrollTo(lastIndex);
+        } finally {
+            programmaticScroll = false;
+        }
         javafx.application.Platform.runLater(() -> {
-            attachScrollObserver();
-            if (verticalScrollBar != null) {
-                verticalScrollBar.setValue(verticalScrollBar.getMax());
-            } else {
-                messageListView.scrollTo(lastIndex);
+            if (!userScrolledUp) {
+                pinScrollBarToBottom();
             }
         });
+        deferredScrollSettle.playFromStart();
     }
 
     public void setStreamingState(boolean streaming) {

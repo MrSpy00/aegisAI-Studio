@@ -1364,12 +1364,37 @@
 .m3-status-busy { -fx-fill: -m3-warning; }
 .m3-status-error { -fx-fill: -m3-danger; }
 
+.m3-status-badge-ready {
+    -fx-font-size: 10px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -m3-success;
+    -fx-background-color: rgba(45, 198, 128, 0.16);
+    -fx-border-color: rgba(45, 198, 128, 0.35);
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-padding: 1 7 1 7;
+}
+
+.m3-status-badge-off {
+    -fx-font-size: 10px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -m3-text-muted;
+    -fx-background-color: -m3-surface-high;
+    -fx-border-color: -m3-outline-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-padding: 1 7 1 7;
+    -fx-opacity: 0.78;
+}
+
 .msg-avatar {
-    -fx-min-width: 22px;
-    -fx-min-height: 22px;
-    -fx-max-width: 22px;
-    -fx-max-height: 22px;
-    -fx-background-radius: 7px;
+    -fx-min-width: 24px;
+    -fx-min-height: 24px;
+    -fx-max-width: 24px;
+    -fx-max-height: 24px;
+    -fx-background-radius: 999px;
     -fx-alignment: center;
 }
 

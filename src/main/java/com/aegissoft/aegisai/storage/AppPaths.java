@@ -14,6 +14,9 @@ public final class AppPaths {
     private final Path memoriesDir;
     private final Path vaultFile;
     private final Path settingsFile;
+    private final Path userMdFile;
+    private final Path soulMdFile;
+    private final Path avatarsDir;
 
     public AppPaths() {
         this(Paths.get(System.getProperty("user.home"), ".aegisai"));
@@ -27,6 +30,9 @@ public final class AppPaths {
         this.memoriesDir = baseDir.resolve("memories");
         this.vaultFile = baseDir.resolve("vault.enc");
         this.settingsFile = baseDir.resolve("settings.json");
+        this.userMdFile = baseDir.resolve("USER.md");
+        this.soulMdFile = baseDir.resolve("SOUL.md");
+        this.avatarsDir = baseDir.resolve("avatars");
         ensureDirectories();
     }
 
@@ -36,6 +42,7 @@ public final class AppPaths {
             Files.createDirectories(conversationsDir);
             Files.createDirectories(personasDir);
             Files.createDirectories(memoriesDir);
+            Files.createDirectories(avatarsDir);
         } catch (IOException e) {
             throw new IllegalStateException("Yerel veri dizinleri oluşturulamadı: " + baseDir, e);
         }
@@ -67,5 +74,17 @@ public final class AppPaths {
 
     public Path getSettingsFile() {
         return settingsFile;
+    }
+
+    public Path getUserMdFile() {
+        return userMdFile;
+    }
+
+    public Path getSoulMdFile() {
+        return soulMdFile;
+    }
+
+    public Path getAvatarsDir() {
+        return avatarsDir;
     }
 }

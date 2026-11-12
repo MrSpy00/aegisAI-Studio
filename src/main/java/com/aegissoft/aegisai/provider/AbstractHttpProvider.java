@@ -27,10 +27,15 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public abstract class AbstractHttpProvider implements LLMProvider {
     protected static final ExecutorService VIRTUAL_EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
+    private static final Pattern RETRY_IN_SECONDS_PATTERN = Pattern.compile("(?i)try\\s+again\\s+in\\s+(\\d+(?:\\.\\d+)?)\\s*s");
     private static volatile boolean strictTlsVerification = true;
+    private static volatile boolean autoRetryOnRateLimitEnabled = true;
+    private static volatile int maxRateLimitRetries = 2;
 
     private static volatile HttpClient sharedStrictClient;
     private static volatile HttpClient sharedPermissiveClient;
@@ -51,6 +56,11 @@ public abstract class AbstractHttpProvider implements LLMProvider {
 
     public static boolean isStrictTlsVerification() {
         return strictTlsVerification;
+    }
+
+    public static void setRetryPolicy(boolean enabled, int maxRetries) {
+        autoRetryOnRateLimitEnabled = enabled;
+        maxRateLimitRetries = Math.max(0, Math.min(4, maxRetries));
     }
 
     protected HttpClient activeHttpClient() {
@@ -163,15 +173,37 @@ public abstract class AbstractHttpProvider implements LLMProvider {
                     .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8))
                     .build();
 
-                HttpResponse<InputStream> response = activeHttpClient().send(
-                    httpRequest,
-                    HttpResponse.BodyHandlers.ofInputStream()
-                );
-
-                int status = response.statusCode();
-                if (status != 200) {
+                HttpResponse<InputStream> response = null;
+                int attemptsAllowed = autoRetryOnRateLimitEnabled ? Math.max(0, maxRateLimitRetries) : 0;
+                for (int attempt = 0; attempt <= attemptsAllowed; attempt++) {
+                    if (session.isCancelled()) {
+                        break;
+                    }
+                    response = activeHttpClient().send(
+                        httpRequest,
+                        HttpResponse.BodyHandlers.ofInputStream()
+                    );
+                    int status = response.statusCode();
+                    if (status == 200) {
+                        break;
+                    }
                     String errBody = readErrorBodySafely(response.body());
-                    throw mapHttpStatusToException(status, errBody);
+                    long retryAfterSec = parseRetryAfterSeconds(response, errBody);
+                    boolean retryableStatus = status == 429 || status == 502 || status == 503 || status == 529;
+                    if (!retryableStatus || attempt >= attemptsAllowed || retryAfterSec > 12L) {
+                        throw mapHttpStatusToException(status, errBody, retryAfterSec);
+                    }
+                    long waitMs = retryAfterSec > 0
+                        ? Math.min(6500L, retryAfterSec * 1000L + 350L)
+                        : Math.min(4500L, 1200L * (attempt + 1L));
+                    Thread.sleep(waitMs);
+                }
+
+                if (session.isCancelled() || response == null) {
+                    long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
+                    listener.onComplete(ThinkingTagDemuxer.cleanThinkTags(accumulated.toString()), elapsedMs);
+                    future.complete(null);
+                    return;
                 }
 
                 InputStream bodyStream = response.body();
@@ -250,16 +282,42 @@ public abstract class AbstractHttpProvider implements LLMProvider {
     }
 
     protected ProviderException mapHttpStatusToException(int status, String errorBody) {
+        return mapHttpStatusToException(status, errorBody, 0L);
+    }
+
+    protected ProviderException mapHttpStatusToException(int status, String errorBody, long retryAfterSeconds) {
         String snippet = (errorBody != null && !errorBody.isBlank())
-            ? (errorBody.length() > 220 ? errorBody.substring(0, 220) + "..." : errorBody)
+            ? (errorBody.length() > 260 ? errorBody.substring(0, 260) + "..." : errorBody)
             : "HTTP " + status;
         if (status == 401 || status == 403) {
             return new AuthException(profile.getId(), status, profile.getDisplayName() + " kimlik doğrulama hatası (" + status + "): " + snippet);
         }
         if (status == 429) {
-            return new RateLimitException(profile.getId(), profile.getDisplayName() + " istek sınırı aşıldı (429): " + snippet);
+            return new RateLimitException(profile.getId(), profile.getDisplayName() + " istek sınırı aşıldı (429): " + snippet, retryAfterSeconds);
         }
         return new ConnectionException(profile.getId(), status, profile.getDisplayName() + " sunucu hatası (" + status + "): " + snippet);
+    }
+
+    private static long parseRetryAfterSeconds(HttpResponse<?> response, String errBody) {
+        if (response != null) {
+            Optional<String> hdr = response.headers().firstValue("retry-after");
+            if (hdr.isPresent()) {
+                try {
+                    return Math.max(0L, Long.parseLong(hdr.get().trim()));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        if (errBody != null && !errBody.isBlank()) {
+            Matcher m = RETRY_IN_SECONDS_PATTERN.matcher(errBody);
+            if (m.find()) {
+                try {
+                    return Math.max(1L, (long) Math.ceil(Double.parseDouble(m.group(1))));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        return 0L;
     }
 
     private static String readErrorBodySafely(InputStream stream) {

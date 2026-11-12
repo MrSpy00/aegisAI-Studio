@@ -83,8 +83,8 @@ public class InnerVoicePane extends BorderPane {
         this.onTriggerReflection = onTriggerReflection;
 
         getStyleClass().add("m3-drawer");
-        setPrefWidth(336);
-        setMinWidth(316);
+        setPrefWidth(352);
+        setMinWidth(328);
 
         buildLayout();
     }
@@ -239,7 +239,8 @@ public class InnerVoicePane extends BorderPane {
 
                 VBox box = new VBox(4);
                 box.getStyleClass().add("m3-opinion-card");
-                box.prefWidthProperty().bind(lv.widthProperty().subtract(20));
+                box.prefWidthProperty().bind(lv.widthProperty().subtract(34));
+                box.maxWidthProperty().bind(lv.widthProperty().subtract(34));
 
                 HBox header = new HBox(6);
                 header.setAlignment(Pos.CENTER_LEFT);
@@ -306,21 +307,19 @@ public class InnerVoicePane extends BorderPane {
         Label memTitle = new Label("KALICI HAFIZA");
         memTitle.getStyleClass().add("m3-section-header");
 
-        memorySearchField.setPromptText("Anı ara...");
+        memorySearchField.setPromptText("Anı veya etiket ara...");
+        memorySearchField.setMaxWidth(Double.MAX_VALUE);
         memorySearchField.textProperty().addListener((obs, oldV, q) -> refreshMemoriesList());
-        HBox.setHgrow(memorySearchField, Priority.ALWAYS);
 
         memoryFilterCombo.getItems().add("Tüm Katmanlar");
         for (MemoryType mt : MemoryType.values()) {
             memoryFilterCombo.getItems().add(mt.name() + " — " + mt.getTitle());
         }
         memoryFilterCombo.getSelectionModel().selectFirst();
-        memoryFilterCombo.setPrefWidth(124);
-        memoryFilterCombo.setMinWidth(110);
+        memoryFilterCombo.setMaxWidth(Double.MAX_VALUE);
         memoryFilterCombo.setOnAction(e -> refreshMemoriesList());
 
-        HBox memFilterRow = new HBox(6, memorySearchField, memoryFilterCombo);
-        memFilterRow.setAlignment(Pos.CENTER_LEFT);
+        VBox memFilterRow = new VBox(5, memorySearchField, memoryFilterCombo);
 
         memoryListView.setPrefHeight(240);
         memoryListView.setMinHeight(160);
@@ -340,7 +339,8 @@ public class InnerVoicePane extends BorderPane {
                 }
                 VBox card = new VBox(4);
                 card.getStyleClass().add("m3-memory-card");
-                card.prefWidthProperty().bind(lv.widthProperty().subtract(20));
+                card.prefWidthProperty().bind(lv.widthProperty().subtract(34));
+                card.maxWidthProperty().bind(lv.widthProperty().subtract(34));
 
                 HBox meta = new HBox(5);
                 meta.setAlignment(Pos.CENTER_LEFT);
@@ -498,7 +498,8 @@ public class InnerVoicePane extends BorderPane {
             {
                 label.setWrapText(true);
                 label.setStyle("-fx-font-size: 11.5px;");
-                label.prefWidthProperty().bind(lv.widthProperty().subtract(22));
+                label.prefWidthProperty().bind(lv.widthProperty().subtract(34));
+                label.maxWidthProperty().bind(lv.widthProperty().subtract(34));
             }
             @Override
             protected void updateItem(String item, boolean empty) {

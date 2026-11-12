@@ -12,6 +12,11 @@ import com.aegissoft.aegisai.model.Conversation;
 import com.aegissoft.aegisai.model.Persona;
 import com.aegissoft.aegisai.model.ProviderPreset;
 import com.aegissoft.aegisai.model.ProviderProfile;
+import com.aegissoft.aegisai.exception.ConnectionException;
+import com.aegissoft.aegisai.exception.ProviderException;
+import com.aegissoft.aegisai.exception.StorageException;
+import com.aegissoft.aegisai.model.MemoryEntry;
+import com.aegissoft.aegisai.model.MemoryType;
 import com.aegissoft.aegisai.model.Role;
 import com.aegissoft.aegisai.persona.PersonaPackService;
 import com.aegissoft.aegisai.persona.PersonaPromptBuilder;
@@ -27,6 +32,7 @@ import com.aegissoft.aegisai.service.ExportService;
 import com.aegissoft.aegisai.service.KeyVaultService;
 import com.aegissoft.aegisai.service.ProviderRegistry;
 import com.aegissoft.aegisai.service.StatsService;
+import com.aegissoft.aegisai.service.WorkspaceIdentityService;
 import com.aegissoft.aegisai.storage.AppPaths;
 import com.aegissoft.aegisai.storage.JsonConversationRepository;
 import com.aegissoft.aegisai.storage.JsonPersonaRepository;
@@ -68,6 +74,7 @@ public class ChatController {
     private final ChatService chatService;
     private final ExportService exportService;
     private final StatsService statsService;
+    private final WorkspaceIdentityService workspaceIdentityService;
     private final ContextCompressionService compressionService;
     private final ToolRegistry toolRegistry;
     private final ToolExecutionService toolExecutionService;
@@ -93,8 +100,10 @@ public class ChatController {
         this.personaRepository = new JsonPersonaRepository(appPaths);
         this.memoryStore = new JsonMemoryStore(appPaths);
         this.memoryRetriever = new HybridMemoryRetriever(memoryStore);
+        this.workspaceIdentityService = new WorkspaceIdentityService(appPaths);
         this.promptBuilder = new PersonaPromptBuilder();
         this.promptBuilder.setMaskPersonalFactsForCloud(appSettings.isMaskPersonalFactsInCloud());
+        this.promptBuilder.bindIdentitySource(workspaceIdentityService, appSettings);
         this.reflectionService = new ReflectionService(memoryStore, personaRepository);
         this.personaPackService = new PersonaPackService(personaRepository, memoryStore);
         this.personaRoomService = new PersonaRoomService(memoryRetriever, promptBuilder);
@@ -245,9 +254,13 @@ public class ChatController {
         mainView.setSidebarVisible(appSettings.isShowSidebarPanel());
         mainView.setInnerVoiceVisible(appSettings.isShowInnerVoicePanel());
         chatPane.setEnterToSend(appSettings.isEnterToSend());
+        chatPane.setAutoScrollEnabled(appSettings.isAutoScrollDuringStream());
+        chatPane.setUserIdentity(appSettings.getUserNickname(), appSettings.getUserAvatarPath());
         promptBuilder.setMaskPersonalFactsForCloud(appSettings.isMaskPersonalFactsInCloud());
+        promptBuilder.bindIdentitySource(workspaceIdentityService, appSettings);
         innerVoicePane.setCloudPrivacySelected(appSettings.isMaskPersonalFactsInCloud());
         AbstractHttpProvider.setStrictTlsVerification(appSettings.isStrictTlsVerification());
+        AbstractHttpProvider.setRetryPolicy(appSettings.isAutoRetryOnRateLimitEnabled(), appSettings.getMaxRateLimitRetries());
         chatService.setMaxInjectedMemories(appSettings.getMaxInjectedMemories());
     }
 
@@ -350,11 +363,25 @@ public class ChatController {
         }
         clearPendingAttachments();
 
+        if (appSettings.isAutoGenerateChatTitle() && isDefaultConversationTitle(activeConversation.getTitle())) {
+            String derived = deriveConversationTitle(rawText);
+            if (!derived.isBlank()) {
+                activeConversation.setTitle(derived);
+                conversationRepository.save(activeConversation);
+                sidebarPane.setConversations(conversationRepository.findAll(), activeConversation);
+            }
+        }
+
+        String displayUserAuthor = appSettings.getUserNickname() != null && !appSettings.getUserNickname().isBlank()
+            && !"Kullanıcı".equalsIgnoreCase(appSettings.getUserNickname())
+            ? appSettings.getUserNickname()
+            : "Sen";
+
         MessageViewModel userVm = new MessageViewModel(
             Role.USER,
             rawText,
             "",
-            "Sen",
+            displayUserAuthor,
             "",
             0L,
             attachmentNames
@@ -414,6 +441,32 @@ public class ChatController {
         String modelName,
         String accumulatedPrefix,
         int toolHop
+    ) {
+        Set<String> attempted = new HashSet<>();
+        attempted.add(activeBrainProfile.getId());
+        dispatchModelStream(
+            rawUserText,
+            fullPromptText,
+            attachmentNames,
+            assistantVm,
+            activeBrainProfile,
+            modelName,
+            accumulatedPrefix,
+            toolHop,
+            attempted
+        );
+    }
+
+    private void dispatchModelStream(
+        String rawUserText,
+        String fullPromptText,
+        List<String> attachmentNames,
+        MessageViewModel assistantVm,
+        ProviderProfile activeBrainProfile,
+        String modelName,
+        String accumulatedPrefix,
+        int toolHop,
+        Set<String> attemptedProfileIds
     ) {
         final StringBuilder streamAccumulator = new StringBuilder();
         final AtomicBoolean toolCallDetectedInStream = new AtomicBoolean(false);
@@ -505,6 +558,46 @@ public class ChatController {
                 @Override
                 public void onError(ProviderException exception) {
                     Platform.runLater(() -> {
+                        boolean canTryFallback = appSettings.isAutoFallbackEnabled()
+                            && activeConversation != null
+                            && (exception.getHttpStatus() == 429 || exception.getHttpStatus() >= 500 || exception instanceof ConnectionException);
+                        if (canTryFallback) {
+                            Optional<ProviderProfile> nextFallback = findNextReadyFallback(activeBrainProfile, attemptedProfileIds);
+                            if (nextFallback.isPresent()) {
+                                ProviderProfile fb = nextFallback.get();
+                                attemptedProfileIds.add(fb.getId());
+                                List<ChatMessage> rawMsgs = activeConversation.getMessages();
+                                if (!rawMsgs.isEmpty() && rawMsgs.get(rawMsgs.size() - 1).getRole() == Role.USER && !rawUserText.isBlank()) {
+                                    rawMsgs.remove(rawMsgs.size() - 1);
+                                }
+                                activeConversation.setActiveProfileId(fb.getId());
+                                String fbModel = fb.getDefaultModel() != null && !fb.getDefaultModel().isBlank()
+                                    ? fb.getDefaultModel()
+                                    : modelName;
+                                activeConversation.setActiveModel(fbModel);
+                                conversationRepository.save(activeConversation);
+                                updateBanner();
+                                mainView.setConnectionStatus(true, true, "Yedek beyin devrede (" + fb.getDisplayName() + ")");
+                                String switchNote = accumulatedPrefix
+                                    + "*[Otomatik Yedek Beyin Devrede (" + activeBrainProfile.getDisplayName()
+                                    + " → " + fb.getDisplayName() + " / " + fbModel + ")]*\n\n";
+                                assistantVm.contentProperty().set(switchNote);
+                                assistantVm.streamingProperty().set(true);
+                                chatPane.setStreamingState(true);
+                                dispatchModelStream(
+                                    rawUserText,
+                                    fullPromptText,
+                                    attachmentNames,
+                                    assistantVm,
+                                    fb,
+                                    fbModel,
+                                    switchNote,
+                                    toolHop,
+                                    attemptedProfileIds
+                                );
+                                return;
+                            }
+                        }
                         assistantVm.streamingProperty().set(false);
                         chatPane.setStreamingState(false);
                         mainView.setConnectionStatus(false, false, "Hata: " + exception.getErrorCode());
@@ -535,9 +628,59 @@ public class ChatController {
         innerVoicePane.refreshTelemetry();
         if (appSettings.isAutoMemoryExtractionEnabled() && activeConversation != null) {
             compressionService.extractMemoriesFromMessages(activeConversation.getMessages(), activeConversation.getPersonaId());
+            if (appSettings.isAutoEnrichUserMd()) {
+                for (MemoryEntry entry : memoryStore.all(activeConversation.getPersonaId())) {
+                    if (entry.getType() == MemoryType.USER_FACT) {
+                        workspaceIdentityService.appendLearnedFactIfAbsent(entry.getContent());
+                    }
+                }
+            }
             innerVoicePane.refreshTelemetry();
             refreshActivePersonaInspector();
         }
+    }
+
+    private Optional<ProviderProfile> findNextReadyFallback(ProviderProfile current, Set<String> excludedIds) {
+        if (current != null && current.getFallbackProfileId() != null && !current.getFallbackProfileId().isBlank()) {
+            String fbId = current.getFallbackProfileId();
+            if (!excludedIds.contains(fbId)) {
+                for (ProviderProfile candidate : providerRegistry.getAllProfiles()) {
+                    if (candidate.getId().equals(fbId) && (candidate.isLocalEndpoint() || keyVaultService.hasConfiguredKey(candidate))) {
+                        return Optional.of(candidate);
+                    }
+                }
+            }
+        }
+        for (ProviderProfile candidate : providerRegistry.getAllProfiles()) {
+            if (!excludedIds.contains(candidate.getId()) && keyVaultService.hasConfiguredKey(candidate)) {
+                return Optional.of(candidate);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean isDefaultConversationTitle(String title) {
+        return title == null || title.isBlank()
+            || "Yeni Sohbet".equalsIgnoreCase(title.trim())
+            || "Yeni Konsey".equalsIgnoreCase(title.trim());
+    }
+
+    private static String deriveConversationTitle(String promptText) {
+        if (promptText == null) {
+            return "Yeni Sohbet";
+        }
+        String clean = promptText.replaceAll("\\s+", " ").trim();
+        if (clean.isEmpty()) {
+            return "Yeni Sohbet";
+        }
+        if (clean.length() <= 46) {
+            return clean;
+        }
+        int cut = clean.lastIndexOf(' ', 44);
+        if (cut < 18) {
+            cut = 44;
+        }
+        return clean.substring(0, cut).trim() + "...";
     }
 
     private void registerAllSlashCommands() {
@@ -1230,6 +1373,7 @@ public class ChatController {
             providerRegistry,
             keyVaultService,
             appPaths,
+            workspaceIdentityService,
             personaRepository.findAll(),
             () -> {
                 settingsRepository.save(appSettings);
@@ -1274,7 +1418,7 @@ public class ChatController {
     }
 
     private void openCouncilRoom() {
-        new PersonaRoomPane(personaRoomService, personaRepository, providerRegistry)
+        new PersonaRoomPane(personaRoomService, personaRepository, providerRegistry, keyVaultService)
             .show(primaryStage, activeTheme);
     }
 

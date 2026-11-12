@@ -10,6 +10,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.FlowPane;
@@ -22,10 +24,19 @@ import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+
 public class MessageCell extends ListCell<MessageViewModel> {
     private static final Duration STREAM_RENDER_INTERVAL = Duration.millis(75);
     private static final Duration COPY_FEEDBACK_DURATION = Duration.seconds(2);
+    private static final Map<String, Image> AVATAR_CACHE = new ConcurrentHashMap<>();
 
+    private final Supplier<String> userDisplayNameSupplier;
+    private final Supplier<String> userAvatarPathSupplier;
     private MessageViewModel boundVm;
 
     private final VBox bodyContainer = new VBox();
@@ -88,9 +99,17 @@ public class MessageCell extends ListCell<MessageViewModel> {
     };
 
     public MessageCell() {
+        this(() -> "Sen", () -> "");
+    }
+
+    public MessageCell(Supplier<String> userDisplayNameSupplier, Supplier<String> userAvatarPathSupplier) {
+        this.userDisplayNameSupplier = userDisplayNameSupplier != null ? userDisplayNameSupplier : () -> "Sen";
+        this.userAvatarPathSupplier = userAvatarPathSupplier != null ? userAvatarPathSupplier : () -> "";
         row.setPadding(new Insets(4, 8, 4, 8));
         row.setAlignment(Pos.CENTER);
         lane.setMaxWidth(820);
+        bubble.setMinWidth(0);
+        bodyContainer.setMinWidth(0);
         HBox.setHgrow(lane, Priority.ALWAYS);
         header.setAlignment(Pos.CENTER_LEFT);
         attachRow.setAlignment(Pos.CENTER_LEFT);
@@ -199,7 +218,16 @@ public class MessageCell extends ListCell<MessageViewModel> {
         header.getChildren().clear();
         header.getChildren().add(buildAvatar(boundVm.getRole()));
 
-        Label author = new Label(boundVm.getAuthorLabel());
+        String rawAuthor = boundVm.getAuthorLabel();
+        String authorText = rawAuthor;
+        if (boundVm.getRole() == Role.USER) {
+            String customNick = userDisplayNameSupplier.get();
+            if (customNick != null && !customNick.isBlank()
+                    && (rawAuthor == null || rawAuthor.isBlank() || "Sen".equals(rawAuthor) || "Kullanıcı".equals(rawAuthor))) {
+                authorText = customNick.trim();
+            }
+        }
+        Label author = new Label(authorText);
         author.getStyleClass().add("m3-title-medium");
         author.setMinWidth(Region.USE_PREF_SIZE);
         header.getChildren().add(author);
@@ -296,6 +324,29 @@ public class MessageCell extends ListCell<MessageViewModel> {
 
     private Node buildAvatar(Role role) {
         if (role == Role.USER) {
+            String avatarPath = userAvatarPathSupplier.get();
+            Image loaded = loadAvatarImage(avatarPath);
+            if (loaded != null) {
+                ImageView iv = new ImageView(loaded);
+                iv.setFitWidth(24);
+                iv.setFitHeight(24);
+                iv.setPreserveRatio(false);
+                iv.setSmooth(true);
+                iv.setClip(new Circle(12, 12, 12));
+                StackPane sp = new StackPane(iv);
+                sp.getStyleClass().addAll("msg-avatar", "msg-avatar-user");
+                return sp;
+            }
+            String nick = userDisplayNameSupplier.get();
+            if (nick != null && !nick.isBlank() && !"Sen".equalsIgnoreCase(nick.trim()) && !"Kullanıcı".equalsIgnoreCase(nick.trim())) {
+                String clean = nick.trim();
+                String initials = clean.substring(0, Math.min(2, clean.length())).toUpperCase();
+                Label initLabel = new Label(initials);
+                initLabel.setStyle("-fx-font-size: 10px; -fx-font-weight: 800; -fx-text-fill: -m3-on-primary;");
+                StackPane sp = new StackPane(initLabel);
+                sp.getStyleClass().addAll("msg-avatar", "msg-avatar-user");
+                return sp;
+            }
             SVGPath userIcon = AegisIcons.styledIcon(AegisIcons.USER_AVATAR, 0.56);
             StackPane sp = new StackPane(userIcon);
             sp.getStyleClass().addAll("msg-avatar", "msg-avatar-user");
@@ -308,6 +359,24 @@ public class MessageCell extends ListCell<MessageViewModel> {
         } else {
             return new KrakenLogoView(20);
         }
+    }
+
+    private static Image loadAvatarImage(String pathStr) {
+        if (pathStr == null || pathStr.isBlank()) {
+            return null;
+        }
+        return AVATAR_CACHE.computeIfAbsent(pathStr.trim(), p -> {
+            try {
+                Path path = Path.of(p);
+                if (!Files.isRegularFile(path)) {
+                    return null;
+                }
+                Image img = new Image(path.toUri().toString(), 48, 48, true, true, false);
+                return img.isError() ? null : img;
+            } catch (Exception ex) {
+                return null;
+            }
+        });
     }
 
     private VBox buildReasoningAccordion(MessageViewModel vm) {

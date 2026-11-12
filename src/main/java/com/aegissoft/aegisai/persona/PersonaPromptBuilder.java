@@ -1,11 +1,13 @@
 package com.aegissoft.aegisai.persona;
 
+import com.aegissoft.aegisai.model.AppSettings;
 import com.aegissoft.aegisai.model.Goal;
 import com.aegissoft.aegisai.model.MemoryEntry;
 import com.aegissoft.aegisai.model.MemoryType;
 import com.aegissoft.aegisai.model.Mood;
 import com.aegissoft.aegisai.model.Opinion;
 import com.aegissoft.aegisai.model.Persona;
+import com.aegissoft.aegisai.service.WorkspaceIdentityService;
 
 import java.util.List;
 import java.util.Objects;
@@ -14,6 +16,8 @@ import java.util.Optional;
 public class PersonaPromptBuilder {
     private final AutonomyPolicy autonomyPolicy;
     private boolean maskPersonalFactsForCloud = false;
+    private WorkspaceIdentityService workspaceIdentityService;
+    private AppSettings appSettings;
 
     public PersonaPromptBuilder() {
         this(new AutonomyPolicy());
@@ -21,6 +25,11 @@ public class PersonaPromptBuilder {
 
     public PersonaPromptBuilder(AutonomyPolicy autonomyPolicy) {
         this.autonomyPolicy = Objects.requireNonNull(autonomyPolicy, "AutonomyPolicy null olamaz.");
+    }
+
+    public void bindIdentitySource(WorkspaceIdentityService workspaceIdentityService, AppSettings appSettings) {
+        this.workspaceIdentityService = workspaceIdentityService;
+        this.appSettings = appSettings;
     }
 
     public boolean isMaskPersonalFactsForCloud() {
@@ -56,6 +65,17 @@ public class PersonaPromptBuilder {
             sb.append("İletişim Tarzı: ").append(persona.getCommunicationStyle()).append("\n");
         }
         sb.append("\n");
+
+        if (workspaceIdentityService != null) {
+            String identityBlock = workspaceIdentityService.buildPromptIdentityBlock(
+                appSettings,
+                isLocalBrain,
+                maskPersonalFactsForCloud
+            );
+            if (!identityBlock.isBlank()) {
+                sb.append(identityBlock);
+            }
+        }
 
         if (!persona.getCoreValues().isEmpty()) {
             sb.append("[CORE_VALUES]\n");
