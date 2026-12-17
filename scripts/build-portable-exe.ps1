@@ -42,6 +42,7 @@ if ($null -ne $jpackageCmd) {
         --dest "dist" `
         --vendor "aegisSoft (aegissoft.com.tr)" `
         --app-version "1.0.0" `
+        --add-modules "java.base,java.desktop,java.logging,java.net.http,java.xml,jdk.crypto.ec,jdk.unsupported,jdk.localedata" `
         --java-options "-Dfile.encoding=UTF-8" `
         --java-options "-Dprism.lcdtext=false"
 

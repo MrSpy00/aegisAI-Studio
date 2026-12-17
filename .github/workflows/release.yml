@@ -1,0 +1,102 @@
+name: Release Build & Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build Portable Fat-JAR
+        shell: pwsh
+        run: mvn -B clean package -DskipTests
+
+      - name: Assemble Portable and Native Windows Bundles
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
+          $jarFile = Get-ChildItem "target" -Filter "aegisai-studio-*-portable.jar" | Select-Object -First 1
+          if ($null -eq $jarFile) { throw "Portable Fat-JAR was not generated in target/" }
+          $jarName = $jarFile.Name
+
+          $stage = "release\portable"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item $jarFile.FullName (Join-Path $stage $jarName) -Force
+          Copy-Item aegisAI-Studio.bat (Join-Path $stage "aegisAI-Studio.bat") -Force
+          Copy-Item README.md, LICENSE, .env.example, CHANGELOG.md $stage -Force
+          New-Item -ItemType Directory -Force -Path (Join-Path $stage "assets\logo") | Out-Null
+          Copy-Item "assets\logo\aegis-kraken.ico" (Join-Path $stage "assets\logo\aegis-kraken.ico") -Force
+
+          $launcherExe = Join-Path $stage "aegisAI-Studio.exe"
+          $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (Test-Path $csc) {
+            & $csc /nologo /optimize+ /target:winexe /win32icon:assets\logo\aegis-kraken.ico "/out:$launcherExe" scripts\Launcher.cs
+            if ($LASTEXITCODE -ne 0) { throw "Launcher compilation failed with exit code $LASTEXITCODE" }
+          } else {
+            Copy-Item "aegisAI-Studio.exe" $launcherExe -Force
+          }
+
+          Compress-Archive -Path "$stage\*" -DestinationPath "release\aegisAI-Studio-$version-windows-portable.zip" -Force
+
+          $nativeInput = "release\native-input"
+          New-Item -ItemType Directory -Force -Path $nativeInput | Out-Null
+          Copy-Item $jarFile.FullName (Join-Path $nativeInput $jarName) -Force
+          $nativeDest = "release\native"
+          jpackage --type app-image --name "aegisAI-Studio" --input $nativeInput --main-jar $jarName --main-class "com.aegissoft.aegisai.Launcher" --icon "assets\logo\aegis-kraken.ico" --dest $nativeDest --vendor "aegisSoft (aegissoft.com.tr)" --app-version $version --add-modules "java.base,java.desktop,java.logging,java.net.http,java.xml,jdk.crypto.ec,jdk.unsupported,jdk.localedata" --java-options "-Dfile.encoding=UTF-8" --java-options "-Dprism.lcdtext=false"
+          if ($LASTEXITCODE -ne 0) { throw "jpackage failed with exit code $LASTEXITCODE" }
+          Copy-Item README.md, LICENSE, .env.example, CHANGELOG.md (Join-Path $nativeDest "aegisAI-Studio") -Force
+          Compress-Archive -Path (Join-Path $nativeDest "aegisAI-Studio") -DestinationPath "release\aegisAI-Studio-$version-windows-x64.zip" -Force
+
+          Copy-Item $jarFile.FullName "release\aegisai-studio-$version-portable.jar" -Force
+
+          $assets = Get-ChildItem "release" -File | Where-Object { $_.Name -like "aegis*" } | Sort-Object Name
+          $sums = foreach ($asset in $assets) {
+            $hash = (Get-FileHash $asset.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($asset.Name)"
+          }
+          [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "release\SHA256SUMS.txt"), $sums, [System.Text.UTF8Encoding]::new($false))
+          Get-ChildItem "release" -File | Select-Object Name, Length
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
+          $repo = "${{ github.repository }}"
+          $assetFiles = @(
+            "release\aegisAI-Studio-$version-windows-portable.zip",
+            "release\aegisAI-Studio-$version-windows-x64.zip",
+            "release\aegisai-studio-$version-portable.jar",
+            "release\SHA256SUMS.txt"
+          )
+          foreach ($asset in $assetFiles) {
+            if (-not (Test-Path $asset)) { throw "Missing release asset: $asset" }
+          }
+          gh release view $tag --repo $repo 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $assetFiles --clobber --repo $repo
+          } else {
+            gh release create $tag $assetFiles --repo $repo --title "aegisAI Studio $tag" --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { throw "GitHub Release publish failed with exit code $LASTEXITCODE" }

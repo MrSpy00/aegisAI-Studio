@@ -13,6 +13,8 @@
 [![Design System](https://img.shields.io/badge/UI%2FUX-Material%20You%20(M3)-8E24AA?style=for-the-badge)](src/main/resources/styles/material-you-base.css)
 [![Security](https://img.shields.io/badge/Vault-AES--256--GCM%20Zero--Leak-2E7D32?style=for-the-badge)](src/main/java/com/aegissoft/aegisai/service/KeyVaultService.java)
 [![Tests](https://img.shields.io/badge/JUnit%205-60%20Passing%20(100%25)-2E7D32?style=for-the-badge&logo=junit5&logoColor=white)](src/test/java)
+[![Release](https://img.shields.io/github/v/release/MrSpy00/aegisAI-Studio?style=for-the-badge&label=Release&color=2E7D32)](https://github.com/MrSpy00/aegisAI-Studio/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MrSpy00/aegisAI-Studio/total?style=for-the-badge&logo=github&color=1565C0)](https://github.com/MrSpy00/aegisAI-Studio/releases/latest)
 [![aegisSoft](https://img.shields.io/badge/aegisSoft-aegissoft.com.tr-B71C1C?style=for-the-badge)](https://aegissoft.com.tr)
 [![GitHub](https://img.shields.io/badge/GitHub-MrSpy00-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/MrSpy00/aegisAI-Studio)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1E1A1D?style=for-the-badge)](LICENSE)
@@ -26,6 +28,8 @@
 <a href="docs/DEFENSE-PLAYBOOK.md"><b>UML &amp; CRC Savunma Rehberi</b></a>
 &nbsp;&nbsp;|&nbsp;&nbsp;
 <a href="classroom/01-Proje-Senaryosu-Amac-ve-Gereksinim.md"><b>Proje Senaryosu &amp; Gereksinimler</b></a>
+&nbsp;&nbsp;|&nbsp;&nbsp;
+<a href="https://github.com/MrSpy00/aegisAI-Studio/releases/latest"><b>Release İndir</b></a>
 
 </div>
 
@@ -135,8 +139,18 @@ com.aegissoft.aegisai
 
 ## 6. Kurulum, Portable Derleme (.jar / .exe) ve Otomatik Test Sistemi
 
+### Yöntem 0 — Hazır Release Paketini İndir ve Çalıştır (Önerilen)
+En son sürüm ve tüm paketler: **[GitHub Releases](https://github.com/MrSpy00/aegisAI-Studio/releases/latest)**
+
+| Release Paketi | Açıklama |
+| :--- | :--- |
+| `aegisAI-Studio-1.0.0-windows-x64.zip` | Gömülü Java 21 runtime içeren bağımsız Windows x64 uygulaması. Arşivi çıkarıp `aegisAI-Studio.exe` dosyasını çalıştırın; JDK kurulumu gerekmez. |
+| `aegisAI-Studio-1.0.0-windows-portable.zip` | `aegisAI-Studio.exe`, `aegisAI-Studio.bat` ve taşınabilir Fat-JAR içeren hafif paket. Java 21+ gerektirir. |
+| `aegisai-studio-1.0.0-portable.jar` | Tek dosyalık taşınabilir Fat-JAR. `java -jar aegisai-studio-1.0.0-portable.jar` ile çalışır. |
+| `SHA256SUMS.txt` | Tüm release dosyalarının SHA-256 doğrulama özetleri. |
+
 ### Yöntem 1 — Tek Tıkla Başlatma (`aegisAI-Studio.bat`)
-Proje kök dizinindeki **[`aegisAI-Studio.bat`](aegisAI-Studio.bat)** dosyasına çift tıklamanız yeterlidir.
+Proje kök dizinindeki **[`aegisAI-Studio.bat`](aegisAI-Studio.bat)** dosyasına çift tıklamanız yeterlidir. Maven Wrapper (`mvnw` / `mvnw.cmd`) eksik Maven sürümünü otomatik indirir.
 
 ### Yöntem 2 — Taşınabilir Tek Dosya JAR (`Portable Fat-JAR`) ve Yerel EXE (`aegisAI-Studio.exe`) ile Başlatma
 Doğrudan proje kök dizinindeki derlenmiş taşınabilir çalıştırıcıları kullanabilirsiniz:
@@ -207,8 +221,18 @@ Architected by **[MrSpy00](https://github.com/MrSpy00)** at **[aegisSoft (aegiss
 
 ## 3. Build, Portable Packaging (`.jar` / `.exe`) & Automated Verification
 
+### 0. Download Prebuilt Release (Recommended)
+Latest version and all packages: **[GitHub Releases](https://github.com/MrSpy00/aegisAI-Studio/releases/latest)**
+
+| Release Package | Description |
+| :--- | :--- |
+| `aegisAI-Studio-1.0.0-windows-x64.zip` | Self-contained Windows x64 app image with bundled Java 21 runtime. Extract and run `aegisAI-Studio.exe`; no JDK installation required. |
+| `aegisAI-Studio-1.0.0-windows-portable.zip` | Lightweight bundle with `aegisAI-Studio.exe`, `aegisAI-Studio.bat`, and the portable Fat-JAR. Requires Java 21+. |
+| `aegisai-studio-1.0.0-portable.jar` | Standalone portable Fat-JAR; run with `java -jar aegisai-studio-1.0.0-portable.jar`. |
+| `SHA256SUMS.txt` | SHA-256 checksums for all release assets. |
+
 ### 1. One-Click Windows Launch (`aegisAI-Studio.bat` / `aegisAI-Studio.exe`)
-Double-click **[`aegisAI-Studio.bat`](aegisAI-Studio.bat)** or **[`aegisAI-Studio.exe`](aegisAI-Studio.exe)** in the project root.
+Double-click **[`aegisAI-Studio.bat`](aegisAI-Studio.bat)** or **[`aegisAI-Studio.exe`](aegisAI-Studio.exe)** in the project root. The Maven Wrapper (`mvnw` / `mvnw.cmd`) downloads Maven automatically if it is missing.
 
 ### 2. Build Portable Executable Fat-JAR
 ```powershell

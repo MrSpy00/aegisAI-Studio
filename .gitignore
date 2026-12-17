@@ -1,6 +1,7 @@
 # === Build & Package Outputs ===
 target/
 dist/
+release/
 out/
 bin/
 *.class
@@ -8,6 +9,11 @@ bin/
 !aegisai-studio-1.0.0-portable.jar
 *.exe
 !aegisAI-Studio.exe
+*.msi
+*.dmg
+*.deb
+*.rpm
+*.AppImage
 !mvnw
 !mvnw.cmd
 
@@ -89,6 +95,19 @@ tmp/
 *.7z
 *.tar
 *.gz
+hs_err_pid*
+replay_pid*
+*.hprof
+*.jfr
+*.dmp
+~$*
+*.lck
+
+# === Required Tracked Project Files (intentionally NOT ignored) ===
+# .github/workflows/*.yml        -> CI and tag-triggered release automation
+# .mvn/wrapper/*, mvnw, mvnw.cmd  -> Maven Wrapper scripts and configuration
+# classroom/                      -> Course delivery docs, diagrams and media
+# aegisai-studio-1.0.0-portable.jar, aegisAI-Studio.exe -> Root launchers
 
 # === Classroom Local-Only Duplicates ===
 # The canonical project, build and portable JAR live in the repository root.
