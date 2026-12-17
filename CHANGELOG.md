@@ -10,7 +10,8 @@ All notable changes to **aegisAI Studio** are documented here.
 - Multi-persona council room, autonomous tool loop, sub-agent teams, and session-end reflection.
 - Four-tier key management: AES-256-GCM vault, local `.env`, OS environment variables, and volatile session memory.
 - Material You JavaFX desktop interface with custom window chrome, Markdown engine, command palette, and 8-category settings center.
-- Official Maven wrapper (`only-script`), GitHub Actions release workflow, Dependabot, security policy, and `.gitattributes`.
+- Official Maven wrapper (`only-script`), GitHub Actions release workflow, security policy, and `.gitattributes`.
+- Repository security settings: dependency vulnerability alerts, automated security fixes, secret scanning with push protection, and private vulnerability reporting.
 - `SecretFileGuard` blocking `.env`, keys, certificates, and sensitive directories from LLM tools, workspace search, and chat attachments.
 
 ### Security
