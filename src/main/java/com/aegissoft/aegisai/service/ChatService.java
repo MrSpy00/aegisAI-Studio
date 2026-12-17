@@ -2,6 +2,7 @@ package com.aegissoft.aegisai.service;
 
 import com.aegissoft.aegisai.exception.ProviderException;
 import com.aegissoft.aegisai.memory.MemoryRetriever;
+import com.aegissoft.aegisai.model.AppSettings;
 import com.aegissoft.aegisai.model.ChatMessage;
 import com.aegissoft.aegisai.model.ChatRequest;
 import com.aegissoft.aegisai.model.Conversation;
@@ -28,6 +29,7 @@ public class ChatService {
     private final PersonaPromptBuilder promptBuilder;
     private final ReflectionService reflectionService;
     private ContextCompressionService compressionService;
+    private AppSettings appSettings;
     private volatile int maxInjectedMemories = 8;
 
     public ChatService(
@@ -44,6 +46,10 @@ public class ChatService {
         this.memoryRetriever = Objects.requireNonNull(memoryRetriever);
         this.promptBuilder = Objects.requireNonNull(promptBuilder);
         this.reflectionService = Objects.requireNonNull(reflectionService);
+    }
+
+    public void setAppSettings(AppSettings appSettings) {
+        this.appSettings = appSettings;
     }
 
     public void setCompressionService(ContextCompressionService compressionService) {
@@ -116,13 +122,14 @@ public class ChatService {
             hasNewDisplayMessage
         );
 
+        boolean useStream = appSettings == null || appSettings.isStreamResponses();
         ChatRequest request = ChatRequest.builder()
             .model(modelToUse)
             .temperature(primaryBrain.getProfile().getTemperature())
             .maxTokens(primaryBrain.getProfile().getMaxTokens())
             .systemContext(ctx.compiledSystemContext())
             .messages(requestMessages)
-            .stream(true)
+            .stream(useStream)
             .build();
 
         final StringBuilder reasoningBuffer = new StringBuilder();

@@ -1,0 +1,338 @@
+@startuml aegisAI_Studio_Architecture
+skinparam backgroundColor #FAF8F6
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #B71C1C
+skinparam classHeaderBackgroundColor #FFEBEE
+skinparam arrowColor #8E24AA
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+
+title aegisAI Studio — "Kişi Kalır, Model Değişir" (Persistent Persona & Replaceable Brain) OOP Architecture
+
+package "com.aegissoft.aegisai.model (Domain Layer)" {
+  enum Role {
+    SYSTEM
+    USER
+    ASSISTANT
+    COUNCIL_MEMBER
+  }
+
+  enum ProviderProtocol {
+    OPENAI_COMPATIBLE
+    OLLAMA_NATIVE
+    ANTHROPIC_NATIVE
+  }
+
+  enum KeySourceType {
+    NONE
+    ENV_VAR
+    SESSION_MEMORY
+    ENCRYPTED_VAULT
+  }
+
+  enum MemoryType {
+    USER_FACT
+    EPISODIC
+    SELF_OPINION
+    TECHNICAL_CONTEXT
+    REFLECTION_INSIGHT
+  }
+
+  class Persona {
+    - id : String
+    - name : String
+    - roleTitle : String
+    - identityFrame : String
+    - communicationStyle : String
+    - coreValues : List<String>
+    - mood : Mood
+    - opinions : List<Opinion>
+    - goals : List<Goal>
+    - reflectionJournal : List<ReflectionRecord>
+    - snapshots : List<PersonaSnapshot>
+    - autonomousObjectionEnabled : boolean
+    - evolutionGeneration : int
+    + captureSnapshot(reasonLabel : String) : void
+    + restoreSnapshot(snapshot : PersonaSnapshot) : void
+    + upsertOpinion(topic : String, stance : String, confidence : double, rationale : String) : void
+    + addReflectionRecord(record : ReflectionRecord) : void
+  }
+
+  class Mood {
+    - valence : double
+    - energy : double
+    - trust : double
+    - curiosity : double
+    - statusSummary : String
+    + applyDelta(dV : double, dE : double, dT : double, dC : double, summary : String) : void
+    + relaxTowardNeutral() : void
+  }
+
+  class Opinion {
+    - topic : String
+    - stance : String
+    - confidence : double
+    - rationale : String
+  }
+
+  class Goal {
+    - id : String
+    - description : String
+    - priority : int
+    - progress : double
+    - completed : boolean
+  }
+
+  class ReflectionRecord {
+    - id : String
+    - conversationTitle : String
+    - brainUsed : String
+    - journalNarrative : String
+    - memoriesAdded : int
+    - opinionsUpdated : int
+  }
+
+  class PersonaSnapshot {
+    - snapshotId : String
+    - generation : int
+    - label : String
+    - moodSnapshot : Mood
+    - opinionsSnapshot : List<Opinion>
+  }
+
+  class MemoryEntry {
+    - id : String
+    - personaId : String
+    - type : MemoryType
+    - content : String
+    - importance : double
+    - pinned : boolean
+    - tags : List<String>
+  }
+
+  class Conversation {
+    - id : String
+    - title : String
+    - personaId : String
+    - activeProfileId : String
+    - activeModel : String
+    - messages : List<ChatMessage>
+    + addMessage(message : ChatMessage) : void
+    + removeLastAssistantMessage() : boolean
+  }
+
+  class ChatMessage {
+    - id : String
+    - role : Role
+    - content : String
+    - reasoningContent : String
+    - personaId : String
+    - modelName : String
+    - elapsedMs : long
+  }
+
+  class ProviderProfile {
+    - id : String
+    - displayName : String
+    - preset : ProviderPreset
+    - protocol : ProviderProtocol
+    - baseUrl : String
+    - defaultModel : String
+    - temperature : double
+    - maxTokens : int
+    - keySourceType : KeySourceType
+  }
+
+  class ChatRequest {
+    - model : String
+    - temperature : double
+    - maxTokens : int
+    - systemContext : String
+    - messages : List<ChatMessage>
+    - stream : boolean
+    + {static} builder() : Builder
+  }
+
+  Persona *-- "1" Mood : Composition
+  Persona *-- "0..*" Opinion : Composition
+  Persona *-- "0..*" Goal : Composition
+  Persona *-- "0..*" ReflectionRecord : Composition
+  Persona *-- "0..*" PersonaSnapshot : Composition
+  Conversation *-- "0..*" ChatMessage : Composition
+  Conversation --> "1" Persona : Association (personaId)
+}
+
+package "com.aegissoft.aegisai.provider (Brain Layer — Polymorphic Wire Protocols)" {
+  interface LLMProvider {
+    + getId() : String
+    + getDisplayName() : String
+    + getProfile() : ProviderProfile
+    + chat(request : ChatRequest, listener : StreamListener) : StreamSession
+    + healthCheck() : CompletableFuture<Boolean>
+    + listAvailableModels() : CompletableFuture<List<String>>
+  }
+
+  interface StreamListener {
+    + onToken(token : String) : void
+    + onReasoningToken(thinkingToken : String) : void
+    + onComplete(fullText : String, elapsedMs : long) : void
+    + onError(exception : ProviderException) : void
+  }
+
+  abstract class AbstractHttpProvider {
+    # profile : ProviderProfile
+    # keyVaultService : KeyVaultService
+    # httpClient : HttpClient
+    + chat(request : ChatRequest, listener : StreamListener) : StreamSession
+    # {abstract} buildHttpRequest(request : ChatRequest, apiKey : Optional<String>) : HttpRequest
+    # {abstract} parseStreamLine(line : String, listener : StreamListener, fullTextBuilder : StringBuilder) : boolean
+  }
+
+  class OpenAiCompatibleProvider {
+    # buildHttpRequest(...) : HttpRequest
+    # parseStreamLine(...) : boolean
+  }
+
+  class OllamaProvider {
+    # buildHttpRequest(...) : HttpRequest
+    # parseStreamLine(...) : boolean
+  }
+
+  class AnthropicProvider {
+    # buildHttpRequest(...) : HttpRequest
+    # parseStreamLine(...) : boolean
+  }
+
+  class ProviderFactory {
+    + {static} create(profile : ProviderProfile, keyVault : KeyVaultService) : LLMProvider
+  }
+
+  LLMProvider <|.. AbstractHttpProvider
+  AbstractHttpProvider <|-- OpenAiCompatibleProvider
+  AbstractHttpProvider <|-- OllamaProvider
+  AbstractHttpProvider <|-- AnthropicProvider
+  ProviderFactory ..> LLMProvider : Creates
+}
+
+package "com.aegissoft.aegisai.memory & storage (Persistence Layer)" {
+  interface Repository<T, ID> {
+    + save(entity : T) : void
+    + findById(id : ID) : Optional<T>
+    + findAll() : List<T>
+    + deleteById(id : ID) : boolean
+  }
+
+  interface MemoryStore {
+    + add(personaId : String, entry : MemoryEntry) : void
+    + all(personaId : String) : List<MemoryEntry>
+    + update(personaId : String, updated : MemoryEntry) : void
+    + delete(personaId : String, entryId : String) : void
+  }
+
+  interface MemoryRetriever {
+    + relevant(persona : Persona, userInput : String, limit : int) : List<MemoryEntry>
+  }
+
+  class HybridMemoryRetriever {
+    - memoryStore : MemoryStore
+    + relevant(persona : Persona, userInput : String, limit : int) : List<MemoryEntry>
+    + computeScore(entry : MemoryEntry, queryTokens : Set<String>, nowMs : long) : double
+  }
+
+  MemoryRetriever <|.. HybridMemoryRetriever
+  HybridMemoryRetriever --> MemoryStore : Collaborates
+}
+
+package "com.aegissoft.aegisai.persona & service (Cognitive Engine & Services)" {
+  class PersonaPromptBuilder {
+    + buildSystemContext(persona : Persona, memories : List<MemoryEntry>, userQuery : String, compactMode : boolean) : String
+  }
+
+  class ReflectionService {
+    - memoryStore : MemoryStore
+    - personaRepository : Repository<Persona, String>
+    + reflectAsync(persona : Persona, conv : Conversation, brain : LLMProvider) : CompletableFuture<Optional<ReflectionRecord>>
+    + parseAndApplyReflectionSafely(...) : Optional<ReflectionRecord>
+  }
+
+  class PersonaPackService {
+    + exportPersonaPack(persona : Persona, targetFile : Path) : void
+    + importPersonaPack(sourceFile : Path) : Persona
+    - computePayloadHash(persona : Persona, memories : List<MemoryEntry>) : String
+  }
+
+  class PersonaRoomService {
+    + startTopic(topicOrPrompt : String) : void
+    + executeParticipantTurn(participant : CouncilParticipant, allParticipants : List<CouncilParticipant>, roundNumber : int, uiListener : StreamListener) : StreamSession
+    + executeModeratorSynthesis(synthesizer : CouncilParticipant, allParticipants : List<CouncilParticipant>, uiListener : StreamListener) : StreamSession
+  }
+
+  class ContextCompressionService {
+    - memoryStore : MemoryStore
+    - conversationRepository : JsonConversationRepository
+    + shouldAutoCompress(conversation : Conversation, settings : AppSettings) : boolean
+    + compressAsync(conversation : Conversation, personaId : String, provider : LLMProvider) : CompletableFuture<CompressionResult>
+  }
+
+  class KeyVaultService {
+    + resolveKey(profile : ProviderProfile) : Optional<String>
+    + changeMasterPassphrase(newPassphrase : String) : void
+    + putVaultKey(profileId : String, apiKey : String) : void
+  }
+
+  class ChatService {
+    - providerRegistry : ProviderRegistry
+    - conversationRepository : Repository<Conversation, String>
+    - personaRepository : Repository<Persona, String>
+    - memoryRetriever : MemoryRetriever
+    - promptBuilder : PersonaPromptBuilder
+    - reflectionService : ReflectionService
+    - compressionService : ContextCompressionService
+    + prepareContext(conv : Conversation, userPrompt : String) : PreparedContext
+    + sendMessage(...) : StreamSession
+    + triggerReflection(conv : Conversation) : CompletableFuture<Optional<ReflectionRecord>>
+  }
+
+  ChatService --> PersonaPromptBuilder
+  ChatService --> MemoryRetriever
+  ChatService --> ReflectionService
+  ChatService --> ContextCompressionService
+  ChatService --> LLMProvider
+}
+
+package "com.aegissoft.aegisai.tool (Autonomous Tool & Agent Layer)" {
+  interface Tool {
+    + getDefinition() : ToolDefinition
+    + execute(argument : String) : CompletableFuture<ToolResult>
+  }
+
+  class ToolRegistry {
+    + getTool(name : String) : Optional<Tool>
+    + getAllDefinitions() : List<ToolDefinition>
+    + buildToolsSystemInstruction() : String
+  }
+
+  class ToolExecutionService {
+    + parseFirstToolCall(text : String) : Optional<ParsedToolCall>
+    + executeParsedCall(ptc : ParsedToolCall) : CompletableFuture<Optional<ToolResult>>
+  }
+
+  class SubagentTool
+  class AgentTeamsTool
+  class ShellCommandTool
+  class WebSearchTool
+  class ReadFileTool
+
+  Tool <|.. SubagentTool
+  Tool <|.. AgentTeamsTool
+  Tool <|.. ShellCommandTool
+  Tool <|.. WebSearchTool
+  Tool <|.. ReadFileTool
+  ToolRegistry o-- Tool
+  ToolExecutionService --> ToolRegistry
+  SubagentTool --> LLMProvider
+  AgentTeamsTool --> LLMProvider
+}
+
+@enduml

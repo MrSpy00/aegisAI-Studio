@@ -38,7 +38,8 @@ public class AnthropicProvider extends AbstractHttpProvider {
 
     @Override
     protected URI buildChatEndpointUri() {
-        String base = profile.getBaseUrl();
+        String raw = profile.getBaseUrl().trim();
+        String base = raw.endsWith("/") ? raw.substring(0, raw.length() - 1) : raw;
         if (base.endsWith("/v1/messages") || base.endsWith("/messages")) {
             return URI.create(base);
         }
@@ -73,18 +74,40 @@ public class AnthropicProvider extends AbstractHttpProvider {
         root.addProperty("temperature", request.getTemperature());
         root.addProperty("stream", request.isStream());
 
+        StringBuilder systemBuilder = new StringBuilder();
         if (request.getSystemContext() != null && !request.getSystemContext().isBlank()) {
-            root.addProperty("system", request.getSystemContext());
+            systemBuilder.append(request.getSystemContext().trim());
+        }
+
+        List<String[]> normalizedTurns = new ArrayList<>();
+        for (ChatMessage msg : request.getMessages()) {
+            if (msg.getRole() == Role.SYSTEM) {
+                if (msg.getContent() != null && !msg.getContent().isBlank()) {
+                    if (!systemBuilder.isEmpty()) {
+                        systemBuilder.append("\n\n");
+                    }
+                    systemBuilder.append(msg.getContent().trim());
+                }
+                continue;
+            }
+            String wireRole = msg.getRole() == Role.USER ? "user" : "assistant";
+            String content = msg.getContent() != null ? msg.getContent() : "";
+            if (!normalizedTurns.isEmpty() && normalizedTurns.get(normalizedTurns.size() - 1)[0].equals(wireRole)) {
+                normalizedTurns.get(normalizedTurns.size() - 1)[1] += "\n\n" + content;
+            } else {
+                normalizedTurns.add(new String[]{ wireRole, content });
+            }
+        }
+
+        if (!systemBuilder.isEmpty()) {
+            root.addProperty("system", systemBuilder.toString());
         }
 
         JsonArray messagesArr = new JsonArray();
-        for (ChatMessage msg : request.getMessages()) {
-            if (msg.getRole() == Role.SYSTEM) {
-                continue;
-            }
+        for (String[] turn : normalizedTurns) {
             JsonObject m = new JsonObject();
-            m.addProperty("role", msg.getRole() == Role.USER ? "user" : "assistant");
-            m.addProperty("content", msg.getContent());
+            m.addProperty("role", turn[0]);
+            m.addProperty("content", turn[1]);
             messagesArr.add(m);
         }
         root.add("messages", messagesArr);
@@ -97,16 +120,22 @@ public class AnthropicProvider extends AbstractHttpProvider {
             return false;
         }
         String trimmed = line.trim();
-        if (!trimmed.startsWith("data:")) {
-            return false;
+        String payload = trimmed;
+        if (trimmed.startsWith("data:")) {
+            payload = trimmed.substring(5).trim();
         }
-        String payload = trimmed.substring(5).trim();
         if (!payload.startsWith("{")) {
             return false;
         }
         try {
             JsonObject obj = JsonParser.parseString(payload).getAsJsonObject();
             String type = obj.has("type") ? obj.get("type").getAsString() : "";
+            if ("error".equals(type) && obj.has("error") && obj.get("error").isJsonObject()) {
+                JsonObject errObj = obj.getAsJsonObject("error");
+                String msg = errObj.has("message") ? errObj.get("message").getAsString() : errObj.toString();
+                listener.onError(new ConnectionException(profile.getId(), profile.getDisplayName() + " akış hatası: " + msg, null));
+                return true;
+            }
             if ("message_stop".equals(type)) {
                 return true;
             }
@@ -125,6 +154,21 @@ public class AnthropicProvider extends AbstractHttpProvider {
                         listener.onToken(text);
                     }
                 }
+            } else if ("message".equals(type) && obj.has("content") && obj.get("content").isJsonArray()) {
+                for (JsonElement el : obj.getAsJsonArray("content")) {
+                    if (el.isJsonObject()) {
+                        JsonObject block = el.getAsJsonObject();
+                        String bType = block.has("type") ? block.get("type").getAsString() : "";
+                        if ("thinking".equals(bType) && block.has("thinking")) {
+                            listener.onReasoningToken(block.get("thinking").getAsString());
+                        } else if ("text".equals(bType) && block.has("text")) {
+                            String txt = block.get("text").getAsString();
+                            accumulated.append(txt);
+                            listener.onToken(txt);
+                        }
+                    }
+                }
+                return true;
             }
         } catch (Exception ignored) {
         }
@@ -139,7 +183,8 @@ public class AnthropicProvider extends AbstractHttpProvider {
         }
         long startNs = System.nanoTime();
         try {
-            String base = profile.getBaseUrl();
+            String raw = profile.getBaseUrl().trim();
+            String base = raw.endsWith("/") ? raw.substring(0, raw.length() - 1) : raw;
             String endpoint = base.endsWith("/v1") ? base + "/models" : (base.endsWith("/models") ? base : base + "/v1/models");
             HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
                 .uri(URI.create(endpoint))

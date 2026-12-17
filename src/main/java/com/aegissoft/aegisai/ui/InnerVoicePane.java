@@ -221,8 +221,8 @@ public class InnerVoicePane extends BorderPane {
         Label opTitle = new Label("EVRİLEN GÖRÜŞLER");
         opTitle.getStyleClass().add("m3-section-header");
 
-        opinionListView.setPrefHeight(150);
-        opinionListView.setMinHeight(110);
+        opinionListView.setPrefHeight(168);
+        opinionListView.setMinHeight(150);
         opinionListView.getStyleClass().add("m3-nav-list");
         Label opEmpty = new Label("Henüz kayıtlı görüş yok");
         opEmpty.getStyleClass().add("m3-label-muted");
@@ -237,10 +237,11 @@ public class InnerVoicePane extends BorderPane {
                     return;
                 }
 
-                VBox box = new VBox(4);
+                VBox box = new VBox(5);
                 box.getStyleClass().add("m3-opinion-card");
-                box.prefWidthProperty().bind(lv.widthProperty().subtract(34));
-                box.maxWidthProperty().bind(lv.widthProperty().subtract(34));
+                box.setMinHeight(Region.USE_PREF_SIZE);
+                box.prefWidthProperty().bind(lv.widthProperty().subtract(28));
+                box.maxWidthProperty().bind(lv.widthProperty().subtract(28));
 
                 HBox header = new HBox(6);
                 header.setAlignment(Pos.CENTER_LEFT);
@@ -248,6 +249,7 @@ public class InnerVoicePane extends BorderPane {
                 Label topicLbl = new Label(item.getTopic());
                 topicLbl.setStyle("-fx-font-weight: 700; -fx-font-size: 11.5px;");
                 topicLbl.setWrapText(true);
+                topicLbl.setMinHeight(Region.USE_PREF_SIZE);
                 HBox.setHgrow(topicLbl, Priority.ALWAYS);
 
                 Label confLbl = new Label("%" + (int) Math.round(item.getConfidence() * 100));
@@ -259,6 +261,7 @@ public class InnerVoicePane extends BorderPane {
                 Label stanceLbl = new Label(item.getStance());
                 stanceLbl.setStyle("-fx-font-size: 11.5px; -fx-text-fill: -m3-text-secondary;");
                 stanceLbl.setWrapText(true);
+                stanceLbl.setMinHeight(Region.USE_PREF_SIZE);
 
                 ProgressBar bar = new ProgressBar(item.getConfidence());
                 bar.setMaxWidth(Double.MAX_VALUE);
@@ -269,6 +272,7 @@ public class InnerVoicePane extends BorderPane {
                     Label ratLbl = new Label(item.getRationale());
                     ratLbl.setStyle("-fx-font-size: 10.5px; -fx-font-style: italic; -fx-text-fill: -m3-text-muted;");
                     ratLbl.setWrapText(true);
+                    ratLbl.setMinHeight(Region.USE_PREF_SIZE);
                     box.getChildren().add(ratLbl);
                 }
 
@@ -363,6 +367,7 @@ public class InnerVoicePane extends BorderPane {
 
                 Label contentLbl = new Label(item.getContent());
                 contentLbl.setWrapText(true);
+                contentLbl.setMinHeight(Region.USE_PREF_SIZE);
                 contentLbl.getStyleClass().add("m3-text-primary");
                 contentLbl.setStyle("-fx-font-size: 11.5px;");
 
@@ -497,6 +502,7 @@ public class InnerVoicePane extends BorderPane {
             private final Label label = new Label();
             {
                 label.setWrapText(true);
+                label.setMinHeight(Region.USE_PREF_SIZE);
                 label.setStyle("-fx-font-size: 11.5px;");
                 label.prefWidthProperty().bind(lv.widthProperty().subtract(34));
                 label.maxWidthProperty().bind(lv.widthProperty().subtract(34));
@@ -518,7 +524,7 @@ public class InnerVoicePane extends BorderPane {
 
         VBox snapCard = new VBox(6);
         snapCard.getStyleClass().add("m3-card");
-        Label sTitle = new Label("ZAMAN YOLCULUĞU (SNAPSHOT)");
+        Label sTitle = new Label("DURUM YEDEKLERİ (SNAPSHOT)");
         sTitle.getStyleClass().add("m3-section-header");
         snapshotCombo.setMaxWidth(Double.MAX_VALUE);
 

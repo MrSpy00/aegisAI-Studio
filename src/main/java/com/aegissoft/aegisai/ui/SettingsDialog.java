@@ -12,6 +12,8 @@ import com.aegissoft.aegisai.service.KeyVaultService;
 import com.aegissoft.aegisai.service.ProviderRegistry;
 import com.aegissoft.aegisai.service.WorkspaceIdentityService;
 import com.aegissoft.aegisai.storage.AppPaths;
+import com.aegissoft.aegisai.storage.JsonPersonaRepository;
+import com.aegissoft.aegisai.storage.Repository;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -68,6 +70,7 @@ public final class SettingsDialog {
     private final KeyVaultService keyVaultService;
     private final AppPaths appPaths;
     private final WorkspaceIdentityService workspaceIdentityService;
+    private final Repository<Persona, String> personaRepository;
     private final List<Persona> personas;
     private final Runnable onSettingsSaved;
     private final BiConsumer<ProviderProfile, String> onApplyActiveBrain;
@@ -133,6 +136,32 @@ public final class SettingsDialog {
         Runnable onSettingsSaved,
         BiConsumer<ProviderProfile, String> onApplyActiveBrain
     ) {
+        this(
+            owner,
+            settings,
+            providerRegistry,
+            keyVaultService,
+            appPaths,
+            workspaceIdentityService,
+            new JsonPersonaRepository(appPaths),
+            personas,
+            onSettingsSaved,
+            onApplyActiveBrain
+        );
+    }
+
+    public SettingsDialog(
+        Stage owner,
+        AppSettings settings,
+        ProviderRegistry providerRegistry,
+        KeyVaultService keyVaultService,
+        AppPaths appPaths,
+        WorkspaceIdentityService workspaceIdentityService,
+        Repository<Persona, String> personaRepository,
+        List<Persona> personas,
+        Runnable onSettingsSaved,
+        BiConsumer<ProviderProfile, String> onApplyActiveBrain
+    ) {
         this.settings = settings;
         this.providerRegistry = providerRegistry;
         this.keyVaultService = keyVaultService;
@@ -140,7 +169,10 @@ public final class SettingsDialog {
         this.workspaceIdentityService = workspaceIdentityService != null
             ? workspaceIdentityService
             : new WorkspaceIdentityService(appPaths);
-        this.personas = personas != null ? personas : List.of();
+        this.personaRepository = personaRepository != null
+            ? personaRepository
+            : new JsonPersonaRepository(appPaths);
+        this.personas = new ArrayList<>(personas != null ? personas : this.personaRepository.findAll());
         this.onSettingsSaved = onSettingsSaved;
         this.onApplyActiveBrain = onApplyActiveBrain;
 
@@ -216,8 +248,8 @@ public final class SettingsDialog {
 
     private VBox buildNavigationSidebar() {
         VBox nav = new VBox(4);
-        nav.setPrefWidth(220);
-        nav.setMinWidth(210);
+        nav.setPrefWidth(246);
+        nav.setMinWidth(240);
         nav.setPadding(new Insets(12, 10, 12, 12));
         nav.setStyle("-fx-background-color: -m3-surface-low; -fx-border-color: transparent -m3-outline-subtle transparent transparent; -fx-border-width: 0 1 0 0;");
 
@@ -270,6 +302,7 @@ public final class SettingsDialog {
         Label sumDesc = new Label("Tüm ayarlar ve şifreli API anahtarları yerel diskinizde (~/.aegisai) atomik olarak saklanır.");
         sumDesc.getStyleClass().add("muted-label");
         sumDesc.setWrapText(true);
+        sumDesc.setMinHeight(Region.USE_PREF_SIZE);
         summaryCard.getChildren().addAll(sumTitle, sumDesc);
 
         nav.getChildren().addAll(spacer, summaryCard);
@@ -388,6 +421,7 @@ public final class SettingsDialog {
                     ? "-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: -m3-text-primary;"
                     : "-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: -m3-text-muted;");
                 nameLbl.setWrapText(true);
+                nameLbl.setMinHeight(Region.USE_PREF_SIZE);
                 HBox.setHgrow(nameLbl, Priority.ALWAYS);
 
                 Label stateBadge = new Label(ready ? (item.isLocalEndpoint() ? "Yerel" : "Hazır") : "Kapalı");
@@ -402,6 +436,7 @@ public final class SettingsDialog {
                 Label subLbl = new Label(meta);
                 subLbl.getStyleClass().add("muted-label");
                 subLbl.setStyle("-fx-font-size: 10.5px;");
+                subLbl.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
 
                 cellBox.getChildren().addAll(topRow, subLbl);
                 setGraphic(cellBox);
@@ -586,6 +621,7 @@ public final class SettingsDialog {
         probeResultLabel = new Label("Sağlayıcının sunduğu gerçek aktif modelleri çekmek için 'Test Et & Modelleri Çek' butonuna tıklayın.");
         probeResultLabel.getStyleClass().add("muted-label");
         probeResultLabel.setWrapText(true);
+        probeResultLabel.setMinHeight(Region.USE_PREF_SIZE);
 
         TextField filterDiscoveredField = new TextField();
         filterDiscoveredField.setPromptText("Sorgulanan modeller içinde filtrele (örn: qwen, claude, deepseek, llama, gemini)...");
@@ -978,15 +1014,35 @@ public final class SettingsDialog {
         Label sysPrefixLbl = new Label("Küresel Sistem Yönergesi Öneki (Tüm Personaların Önüne Eklenir):");
         sysPrefixLbl.setStyle("-fx-font-weight: bold;");
         TextArea sysPrefixArea = new TextArea(settings.getGlobalSystemInstructionPrefix());
+        sysPrefixArea.getStyleClass().add("m3-settings-textarea");
         sysPrefixArea.setPrefRowCount(4);
         sysPrefixArea.setPromptText("Örn: Yanıtlarında her zaman temiz mimari prensiplerini gözet ve gereksiz dolgu cümlelerinden kaçın...");
         sysPrefixArea.textProperty().addListener((obs, o, n) -> settings.setGlobalSystemInstructionPrefix(n));
+
+        Button applyAllProfilesBtn = new Button("Varsayılan Sıcaklık / Token / Zaman Aşımını Tüm Profillere Uygula");
+        applyAllProfilesBtn.getStyleClass().add("m3-btn-tonal");
+        applyAllProfilesBtn.setMinWidth(Region.USE_PREF_SIZE);
+        applyAllProfilesBtn.setOnAction(e -> {
+            for (ProviderProfile p : providerRegistry.getAllProfiles()) {
+                p.setTemperature(settings.getGlobalTemperature());
+                p.setMaxTokens(settings.getGlobalMaxTokens());
+                p.setTimeoutSeconds(settings.getRequestTimeoutSeconds());
+                providerRegistry.saveProfile(p);
+            }
+            if (onSettingsSaved != null) {
+                onSettingsSaved.run();
+            }
+            MaterialDialog.showInfo(dialogStage, "Parametreler Uygulandı", "Küresel çıkarım varsayılanları tüm profillere yazıldı",
+                String.format(Locale.US, "Temperature: %.2f · Max Tokens: %d · Zaman Aşımı: %d sn",
+                    settings.getGlobalTemperature(), settings.getGlobalMaxTokens(), settings.getRequestTimeoutSeconds()));
+        });
 
         box.getChildren().addAll(
             title,
             tempValLbl, tempSlider,
             tokensRow,
             timeoutRow,
+            applyAllProfilesBtn,
             streamRow,
             autoDiscoverRow,
             autoCompressRow,
@@ -1055,6 +1111,159 @@ public final class SettingsDialog {
             memCountLbl.setText("Her İstemde (Prompt) Enjekte Edilecek Maksimum Hafıza Kaydı: " + count);
         });
 
+        VBox studioCard = new VBox(10);
+        studioCard.getStyleClass().add("surface-card");
+        Label studioHeader = new Label("PERSONA STÜDYOSU (OLUŞTUR · DÜZENLE · SİL)");
+        studioHeader.getStyleClass().add("section-title");
+
+        ComboBox<Persona> editPersonaCombo = new ComboBox<>(FXCollections.observableArrayList(personas));
+        editPersonaCombo.setMaxWidth(Double.MAX_VALUE);
+
+        TextField pNameField = new TextField();
+        pNameField.setPromptText("Persona adı (örn: aegis, Sentinel, Mimar)");
+        TextField pRoleField = new TextField();
+        pRoleField.setPromptText("Uzmanlık rolü (örn: Sistem Güvenlik Mimarı)");
+        TextField pStyleField = new TextField();
+        pStyleField.setPromptText("İletişim üslubu (örn: Keskin, kanıta dayalı, yüksek sinyalli)");
+
+        TextArea pIdentityArea = new TextArea();
+        pIdentityArea.getStyleClass().add("m3-settings-textarea");
+        pIdentityArea.setPrefRowCount(4);
+        pIdentityArea.setWrapText(true);
+        pIdentityArea.setPromptText("Kimlik çerçevesi (Identity Frame)...");
+
+        TextArea pValuesArea = new TextArea();
+        pValuesArea.getStyleClass().add("m3-settings-textarea");
+        pValuesArea.setPrefRowCount(3);
+        pValuesArea.setWrapText(true);
+        pValuesArea.setPromptText("Çekirdek değerler (her satıra bir değer)...");
+
+        final boolean[] autoObjFlag = { true };
+        AegisToggleSwitch autoObjSwitch = new AegisToggleSwitch(true, v -> autoObjFlag[0] = v);
+        HBox autoObjRow = new HBox(10, new Label("Yapıcı Teknik İtiraz (AutonomyPolicy):"), new Region(), autoObjSwitch);
+        autoObjRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(autoObjRow.getChildren().get(1), Priority.ALWAYS);
+
+        Runnable loadPersonaIntoStudio = () -> {
+            Persona sel = editPersonaCombo.getValue();
+            if (sel == null) {
+                return;
+            }
+            pNameField.setText(sel.getName());
+            pRoleField.setText(sel.getRoleTitle());
+            pStyleField.setText(sel.getCommunicationStyle());
+            pIdentityArea.setText(sel.getIdentityFrame());
+            pValuesArea.setText(String.join("\n", sel.getCoreValues()));
+            autoObjFlag[0] = sel.isAutonomousObjectionEnabled();
+            autoObjSwitch.setSelected(sel.isAutonomousObjectionEnabled());
+        };
+        editPersonaCombo.setOnAction(e -> loadPersonaIntoStudio.run());
+        if (!personas.isEmpty()) {
+            editPersonaCombo.getSelectionModel().selectFirst();
+            loadPersonaIntoStudio.run();
+        }
+
+        Button newPersonaBtn = new Button("+ Yeni Persona");
+        newPersonaBtn.getStyleClass().add("m3-btn-tonal");
+        newPersonaBtn.setMinWidth(Region.USE_PREF_SIZE);
+        newPersonaBtn.setOnAction(e -> {
+            Persona created = new Persona(
+                "persona-custom-" + (System.currentTimeMillis() % 100000),
+                "Yeni Uzman",
+                "Yazılım & Sistem Uzmanı",
+                "Sen bağımsız, yerel hafızasını koruyan ve kanıta dayalı analiz üreten kalıcı bir yapay zeka uzmanısın."
+            );
+            personaRepository.save(created);
+            personas.clear();
+            personas.addAll(personaRepository.findAll());
+            editPersonaCombo.setItems(FXCollections.observableArrayList(personas));
+            editPersonaCombo.getSelectionModel().select(created);
+            personaCombo.setItems(FXCollections.observableArrayList(personas));
+            loadPersonaIntoStudio.run();
+            if (onSettingsSaved != null) {
+                onSettingsSaved.run();
+            }
+        });
+
+        Button savePersonaBtn = new Button("Personayı Kaydet");
+        savePersonaBtn.getStyleClass().add("m3-btn-filled");
+        savePersonaBtn.setMinWidth(Region.USE_PREF_SIZE);
+        savePersonaBtn.setOnAction(e -> {
+            Persona sel = editPersonaCombo.getValue();
+            if (sel == null) {
+                return;
+            }
+            try {
+                if (!pNameField.getText().isBlank()) {
+                    sel.setName(pNameField.getText().trim());
+                }
+                sel.setRoleTitle(pRoleField.getText() != null ? pRoleField.getText().trim() : "");
+                sel.setCommunicationStyle(pStyleField.getText() != null ? pStyleField.getText().trim() : "");
+                if (!pIdentityArea.getText().isBlank()) {
+                    sel.setIdentityFrame(pIdentityArea.getText().trim());
+                }
+                List<String> vals = new ArrayList<>();
+                if (pValuesArea.getText() != null) {
+                    for (String line : pValuesArea.getText().split("\\r?\\n")) {
+                        if (!line.isBlank()) {
+                            vals.add(line.trim());
+                        }
+                    }
+                }
+                sel.setCoreValues(vals);
+                sel.setAutonomousObjectionEnabled(autoObjFlag[0]);
+                personaRepository.save(sel);
+                personas.clear();
+                personas.addAll(personaRepository.findAll());
+                editPersonaCombo.setItems(FXCollections.observableArrayList(personas));
+                editPersonaCombo.getSelectionModel().select(sel);
+                personaCombo.setItems(FXCollections.observableArrayList(personas));
+                if (onSettingsSaved != null) {
+                    onSettingsSaved.run();
+                }
+                MaterialDialog.showInfo(dialogStage, "Persona Kaydedildi", sel.getName() + " güncellendi", "Kimlik çerçevesi ve çekirdek değerler diske kaydedildi.");
+            } catch (Exception ex) {
+                MaterialDialog.showWarning(dialogStage, "Doğrulama Hatası", "Persona kaydedilemedi", ex.getMessage());
+            }
+        });
+
+        Button delPersonaBtn = new Button("Sil");
+        delPersonaBtn.getStyleClass().add("m3-btn-danger");
+        delPersonaBtn.setMinWidth(Region.USE_PREF_SIZE);
+        delPersonaBtn.setOnAction(e -> {
+            Persona sel = editPersonaCombo.getValue();
+            if (sel == null || personas.size() <= 1) {
+                return;
+            }
+            if (MaterialDialog.showConfirm(dialogStage, "Personayı Sil", "\"" + sel.getName() + "\" silinsin mi?", "Seçili persona kalıcı olarak kaldırılacaktır.")) {
+                personaRepository.deleteById(sel.getId());
+                personas.clear();
+                personas.addAll(personaRepository.findAll());
+                editPersonaCombo.setItems(FXCollections.observableArrayList(personas));
+                personaCombo.setItems(FXCollections.observableArrayList(personas));
+                if (!personas.isEmpty()) {
+                    editPersonaCombo.getSelectionModel().selectFirst();
+                    loadPersonaIntoStudio.run();
+                }
+                if (onSettingsSaved != null) {
+                    onSettingsSaved.run();
+                }
+            }
+        });
+
+        FlowPane studioBtns = new FlowPane(8, 6, newPersonaBtn, savePersonaBtn, delPersonaBtn);
+        studioCard.getChildren().addAll(
+            studioHeader,
+            editPersonaCombo,
+            createGridLabel("Ad:"), pNameField,
+            createGridLabel("Rol Unvanı:"), pRoleField,
+            createGridLabel("İletişim Tarzı:"), pStyleField,
+            createGridLabel("Kimlik Çerçevesi (Identity Frame):"), pIdentityArea,
+            createGridLabel("Çekirdek Değerler (Her satıra bir ilke):"), pValuesArea,
+            autoObjRow,
+            studioBtns
+        );
+
         box.getChildren().addAll(
             title,
             defaultPersonaRow,
@@ -1062,7 +1271,8 @@ public final class SettingsDialog {
             memoryExtractRow,
             transplantBannerRow,
             memCountLbl,
-            memSlider
+            memSlider,
+            studioCard
         );
         return box;
     }
@@ -1127,7 +1337,7 @@ public final class SettingsDialog {
 
         TextField nicknameField = new TextField(settings.getUserNickname());
         nicknameField.setMinWidth(0);
-        nicknameField.setPromptText("Örn: MrSpy, Ahmet, Takma Adınız...");
+        nicknameField.setPromptText("Örn: Ada, Deniz, Takma Adınız...");
         nicknameField.textProperty().addListener((obs, o, n) -> settings.setUserNickname(n));
 
         TextField bioField = new TextField(settings.getUserRoleOrBio());
@@ -1366,10 +1576,24 @@ public final class SettingsDialog {
             settings::setEnterToSend
         );
 
+        Label fontLbl = new Label("Arayüz Yazı Tipi Boyutu: " + settings.getUiFontSizePx() + " px");
+        Slider fontSlider = new Slider(11, 18, settings.getUiFontSizePx());
+        fontSlider.setMajorTickUnit(1);
+        fontSlider.setMinorTickCount(0);
+        fontSlider.setSnapToTicks(true);
+        fontSlider.valueProperty().addListener((obs, o, n) -> {
+            int px = (int) Math.round(n.doubleValue());
+            settings.setUiFontSizePx(px);
+            fontLbl.setText("Arayüz Yazı Tipi Boyutu: " + px + " px");
+            rootPane.setStyle("-fx-font-size: " + px + "px;");
+        });
+
         box.getChildren().addAll(
             title,
             themeSub,
             themeCardsRow,
+            fontLbl,
+            fontSlider,
             compactRow,
             enterToSendRow,
             mdRow,
@@ -1389,12 +1613,13 @@ public final class SettingsDialog {
 
         VBox archCard = new VBox(6);
         archCard.getStyleClass().add("surface-card");
-        Label archTitle = new Label("3 Katmanlı Sıfır-Sızıntı (Zero-Leak) Kimlik Doğrulama");
+        Label archTitle = new Label("4 Katmanlı Sıfır-Sızıntı (Zero-Leak) Kimlik Doğrulama");
         archTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 13.5px;");
         Label archDesc = new Label(
             "1. Katman: AES-256-GCM Kriptografik Kasa (~/.aegisai/vault.enc) — PBKDF2-HMAC-SHA256 (256-bit anahtar, 96-bit rastgele IV).\n" +
             "2. Katman: Yerel .env Dosyası (.gitignore ile Git'ten izole edilmiştir).\n" +
             "3. Katman: İşletim Sistemi Ortam Değişkenleri (System.getenv).\n" +
+            "4. Katman: Uçucu Oturum Belleği (RAM) — yalnızca oturum boyunca tutulur, uygulama kapanınca silinir.\n" +
             "Kaynak kodda veya GitHub deposunda hiçbir zaman düz metin (plaintext) API anahtarı bulunmaz."
         );
         archDesc.getStyleClass().add("muted-label");
@@ -1422,6 +1647,68 @@ public final class SettingsDialog {
             settings::setStrictTlsVerification
         );
 
+        VBox passphraseCard = new VBox(8);
+        passphraseCard.getStyleClass().add("surface-card");
+        Label ppTitle = new Label("AES-256-GCM Kasa Ana Parolası (Master Passphrase)");
+        ppTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 13px;");
+        Label ppStatus = new Label(
+            keyVaultService.isVaultLocked()
+                ? "Durum: Kasa kilitli (özel ana parolanızı girerek kilidi açın)"
+                : (keyVaultService.isUsingDefaultPassphrase()
+                    ? "Durum: Varsayılan yerel anahtar devrede (" + keyVaultService.getVaultKeyCount() + " anahtar yüklü)"
+                    : "Durum: Özel ana parola aktif (" + keyVaultService.getVaultKeyCount() + " anahtar şifreli)")
+        );
+        ppStatus.getStyleClass().add("muted-label");
+
+        PasswordField masterPassField = new PasswordField();
+        masterPassField.setPromptText("Yeni veya mevcut kasa ana parolanızı girin...");
+        HBox.setHgrow(masterPassField, Priority.ALWAYS);
+
+        Button unlockBtn = new Button("Kasayı Aç");
+        unlockBtn.getStyleClass().add("m3-btn-tonal");
+        unlockBtn.setMinWidth(Region.USE_PREF_SIZE);
+        unlockBtn.setOnAction(e -> {
+            String p = masterPassField.getText();
+            if (p == null || p.isBlank()) {
+                return;
+            }
+            try {
+                keyVaultService.setMasterPassphrase(p);
+                masterPassField.clear();
+                ppStatus.setText("Durum: Kasa başarıyla açıldı (" + keyVaultService.getVaultKeyCount() + " anahtar yüklü).");
+                if (onSettingsSaved != null) {
+                    onSettingsSaved.run();
+                }
+            } catch (StorageException ex) {
+                MaterialDialog.showError(dialogStage, "Kasa Kilidi Açılamadı", "Parola doğrulanamadı", ex.getMessage());
+            }
+        });
+
+        Button rotatePassBtn = new Button("Parolayı Değiştir & Yeniden Şifrele");
+        rotatePassBtn.getStyleClass().add("m3-btn-filled");
+        rotatePassBtn.setMinWidth(Region.USE_PREF_SIZE);
+        rotatePassBtn.setOnAction(e -> {
+            String p = masterPassField.getText();
+            if (p == null || p.trim().length() < 4) {
+                MaterialDialog.showWarning(dialogStage, "Zayıf Parola", "En az 4 karakterlik bir parola girin", "Güvenliğiniz için daha güçlü bir parola belirleyin.");
+                return;
+            }
+            try {
+                keyVaultService.changeMasterPassphrase(p.trim());
+                masterPassField.clear();
+                ppStatus.setText("Durum: Kasa yeni ana parolayla yeniden şifrelendi (" + keyVaultService.getVaultKeyCount() + " anahtar).");
+                if (onSettingsSaved != null) {
+                    onSettingsSaved.run();
+                }
+            } catch (StorageException ex) {
+                MaterialDialog.showError(dialogStage, "Parola Değiştirme Hatası", "Kasa yeniden şifrelenemedi", ex.getMessage());
+            }
+        });
+
+        HBox ppInputRow = new HBox(8, masterPassField, unlockBtn, rotatePassBtn);
+        ppInputRow.setAlignment(Pos.CENTER_LEFT);
+        passphraseCard.getChildren().addAll(ppTitle, ppStatus, ppInputRow);
+
         Label statusListTitle = new Label("SAĞLAYICI ANAHTAR DURUM ÖZETİ (MASKELENMİŞ)");
         statusListTitle.getStyleClass().add("section-title");
 
@@ -1435,7 +1722,7 @@ public final class SettingsDialog {
             vaultSummaryList.getItems().add(p.getDisplayName() + "  —  " + state);
         }
 
-        box.getChildren().addAll(title, archCard, vaultPriorityRow, redactRow, strictTlsRow, statusListTitle, vaultSummaryList);
+        box.getChildren().addAll(title, archCard, passphraseCard, vaultPriorityRow, redactRow, strictTlsRow, statusListTitle, vaultSummaryList);
         return box;
     }
 
@@ -1455,12 +1742,13 @@ public final class SettingsDialog {
             "• Sağlayıcı Profilleri: " + appPaths.getProfilesFile().toAbsolutePath() + "\n" +
             "• Uygulama Ayarları: " + appPaths.getSettingsFile().toAbsolutePath() + "\n" +
             "• Şifreli Kasa (AES-256-GCM): " + appPaths.getVaultFile().toAbsolutePath() + "\n" +
-            "• Persona Varlıkları: " + appPaths.getPersonasDir().toAbsolutePath() + "\n" +
+            "• Persona Profilleri: " + appPaths.getPersonasDir().toAbsolutePath() + "\n" +
             "• Çok Katmanlı Hafıza: " + appPaths.getMemoriesDir().toAbsolutePath() + "\n" +
             "• Hermes Kimlik Dosyaları: " + appPaths.getUserMdFile().toAbsolutePath() + " / " + appPaths.getSoulMdFile().toAbsolutePath()
         );
         pDetails.getStyleClass().add("muted-label");
         pDetails.setWrapText(true);
+        pDetails.setMinHeight(Region.USE_PREF_SIZE);
 
         Button openDirBtn = new Button("Yerel Veri Klasörünü Aç (~/.aegisai)");
         openDirBtn.getStyleClass().add("m3-btn-tonal");
@@ -1494,7 +1782,7 @@ public final class SettingsDialog {
         aboutHeader.setAlignment(Pos.CENTER_LEFT);
         aboutHeader.getChildren().add(new KrakenLogoView(42));
         VBox aboutTitles = new VBox(2);
-        Label appName = new Label("aegisAI Studio v1.0.0 — Kalıcı Persona Varlığı & Çoklu Beyin Çalışma İstasyonu");
+        Label appName = new Label("aegisAI Studio v1.0.0 — Kalıcı Persona & Çoklu Sağlayıcı Çalışma İstasyonu");
         appName.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
         Label authorLbl = new Label("Geliştirici: MrSpy (aegisSoft)");
         authorLbl.getStyleClass().add("muted-label");
@@ -1531,8 +1819,8 @@ public final class SettingsDialog {
     }
 
     private Node buildPluginsAndToolsTab() {
-        VBox box = new VBox(16);
-        box.setPadding(new Insets(20, 24, 20, 24));
+        VBox box = new VBox(14);
+        box.getStyleClass().add("settings-section-card");
 
         Label title = new Label("Eklentiler, Ajan Döngüsü & Sistem Araçları");
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 16px;");
@@ -1585,62 +1873,35 @@ public final class SettingsDialog {
         HBox agentTeamsRow = buildPluginRow(
             AegisIcons.COUNCIL,
             "Ajan Takımları (Agent Teams)",
-            "Çoklu ajan iş birliğini, rol listesini ve paylaşılan görev panosunu etkinleştirir.",
+            "Çoklu persona uzman takımını gerçek paralel LLM çağrılarıyla ortak analiz için çalıştırır.",
             true,
             settings.isPluginAgentTeamsEnabled(),
             settings::setPluginAgentTeamsEnabled
         );
 
-        HBox voiceInputRow = buildPluginRow(
-            AegisIcons.MIC,
-            "Sesli Giriş (Voice Input)",
-            "Ses kayıtlarını yerel olarak yazıya döker; ilk kullanım yerel bağımlılık kurulumu gerektirir.",
-            true,
-            settings.isPluginVoiceInputEnabled(),
-            settings::setPluginVoiceInputEnabled
-        );
-
         HBox autoAuthRow = buildPluginRow(
             AegisIcons.SHIELD,
             "Otonom Yetki Denetimi",
-            "Her araç çağrısından önce risk ve izin seviyesini modelle değerlendiren onay katmanını ekler.",
-            true,
+            "Kabuk ve sistem araçlarında yüksek riskli veya yıkıcı komutları çalıştırmadan önce engeller.",
+            false,
             settings.isPluginAutoAuthReviewEnabled(),
             settings::setPluginAutoAuthReviewEnabled
         );
 
-        HBox devToolsRow = buildPluginRow(
-            AegisIcons.SLIDERS,
-            "Geliştirici Araçları",
-            "Ham oturum verilerini, gruplanmış mesaj akışını ve Java arka uç durumunu denetler.",
-            true,
-            settings.isPluginDevToolsEnabled(),
-            settings::setPluginDevToolsEnabled
-        );
-
-        HBox transReasoningRow = buildPluginRow(
-            AegisIcons.GLOBE,
-            "Düşünce Süreci Çevirisi",
-            "Genişletilmiş akıl yürütme bloklarını seçili çeviri servisiyle Türkçeleştirir.",
-            true,
-            settings.isPluginReasoningTranslationEnabled(),
-            settings::setPluginReasoningTranslationEnabled
-        );
-
         HBox persistTermRow = buildPluginRow(
             AegisIcons.ZAP,
-            "Kalıcı Terminaller",
-            "Araç çağrıları arasında arka plan kabuk oturumlarını canlı tutar.",
-            true,
+            "Kalıcı Çalışma Dizini (Terminal Oturumu)",
+            "Kabuk araç çağrıları arasında çalışma dizinini (cd) oturum boyunca canlı tutar.",
+            false,
             settings.isPluginPersistentTerminalsEnabled(),
             settings::setPluginPersistentTerminalsEnabled
         );
 
         HBox sessionSearchRow = buildPluginRow(
             AegisIcons.DATABASE,
-            "Oturum Geçmişi Araması",
-            "Ajanların mevcut çalışma alanındaki önceki sohbet oturumlarını arayıp okumasına izin verir.",
-            true,
+            "Oturum & Hafıza Araması",
+            "Ajanların önceki sohbet oturumları ve kalıcı hafıza kayıtları arasında arama yapmasına izin verir.",
+            false,
             settings.isPluginSessionSearchEnabled(),
             settings::setPluginSessionSearchEnabled
         );
@@ -1650,7 +1911,7 @@ public final class SettingsDialog {
             builtinHeader,
             subagentRow, webSearchRow, agentLoopRow, shellRow,
             expHeader,
-            agentTeamsRow, voiceInputRow, autoAuthRow, devToolsRow, transReasoningRow, persistTermRow, sessionSearchRow
+            agentTeamsRow, autoAuthRow, persistTermRow, sessionSearchRow
         );
         return box;
     }
@@ -1689,6 +1950,7 @@ public final class SettingsDialog {
         Label sLbl = new Label(subtitle);
         sLbl.getStyleClass().add("muted-label");
         sLbl.setWrapText(true);
+        sLbl.setMinHeight(Region.USE_PREF_SIZE);
         texts.getChildren().addAll(titleRow, sLbl);
         HBox.setHgrow(texts, Priority.ALWAYS);
 
@@ -1716,6 +1978,7 @@ public final class SettingsDialog {
         Label sLbl = new Label(subtitle);
         sLbl.getStyleClass().add("muted-label");
         sLbl.setWrapText(true);
+        sLbl.setMinHeight(Region.USE_PREF_SIZE);
         texts.getChildren().addAll(tLbl, sLbl);
         HBox.setHgrow(texts, Priority.ALWAYS);
 

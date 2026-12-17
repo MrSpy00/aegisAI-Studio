@@ -54,7 +54,7 @@ public class SlashCommandPopup extends VBox {
 
         header.getChildren().addAll(title, countBadge, spacer, hint);
 
-        listView.setStyle("-fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0;");
+        listView.getStyleClass().add("m3-nav-list");
         listView.setCellFactory(lv -> new CommandListCell());
         VBox.setVgrow(listView, Priority.ALWAYS);
 
@@ -175,13 +175,14 @@ public class SlashCommandPopup extends VBox {
                 row.setPadding(new Insets(5, 8, 5, 8));
 
                 Label cmdLabel = new Label(item.command());
-                cmdLabel.getStyleClass().add("m3-slash-name");
-                cmdLabel.setStyle("-fx-font-family: 'JetBrains Mono', 'Consolas', monospace; -fx-background-color: -m3-surface-low; -fx-background-radius: 6px; -fx-padding: 3 8 3 8;");
+                cmdLabel.getStyleClass().add("m3-cmd-badge");
+                cmdLabel.setMinWidth(Region.USE_PREF_SIZE);
 
                 VBox details = new VBox(2);
                 Label desc = new Label(item.description());
                 desc.getStyleClass().add("m3-text-secondary");
-                desc.setStyle("-fx-font-size: 12px;");
+                desc.setWrapText(true);
+                desc.setMinHeight(Region.USE_PREF_SIZE);
 
                 Label syntax = new Label(item.syntax() != null && !item.syntax().isBlank() ? item.syntax() : item.command());
                 syntax.getStyleClass().add("m3-slash-syntax");
@@ -191,10 +192,11 @@ public class SlashCommandPopup extends VBox {
 
                 Label catLabel = new Label(item.category());
                 catLabel.getStyleClass().add("m3-slash-category");
+                catLabel.setMinWidth(Region.USE_PREF_SIZE);
 
                 row.getChildren().addAll(cmdLabel, details, catLabel);
                 setGraphic(row);
-                setStyle("-fx-background-color: transparent;");
+                setText(null);
             }
         }
     }

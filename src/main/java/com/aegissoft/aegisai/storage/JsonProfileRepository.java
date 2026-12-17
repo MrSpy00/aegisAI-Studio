@@ -38,18 +38,11 @@ public class JsonProfileRepository implements Repository<ProviderProfile, String
         if (Files.exists(file)) {
             try {
                 String json = Files.readString(file, StandardCharsets.UTF_8);
-                if (json.contains("profile-mock") || json.contains("neural-sim")) {
-                    needsRewrite = true;
-                }
                 List<ProviderProfile> loaded = gson.fromJson(json, LIST_TYPE);
                 if (loaded != null) {
                     cache.clear();
                     for (ProviderProfile p : loaded) {
-                        if (p == null || p.getId() == null || "profile-mock".equalsIgnoreCase(p.getId())) {
-                            needsRewrite = true;
-                            continue;
-                        }
-                        if (p.getDisplayName() != null && p.getDisplayName().toLowerCase().contains("simülasyon")) {
+                        if (p == null || p.getId() == null || p.getId().isBlank()) {
                             needsRewrite = true;
                             continue;
                         }

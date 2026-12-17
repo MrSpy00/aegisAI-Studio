@@ -51,12 +51,12 @@ class KeyVaultSecurityTest {
     @DisplayName("ExportService produces Markdown transcripts and formats source code attachments")
     void exportServiceGeneratesMarkdownAndAttachments(@TempDir Path tempDir) throws Exception {
         ExportService exportService = new ExportService();
-        Conversation conv = new Conversation("Security Review", "persona-aegis-prime", "profile-1", "Hermes-3-Llama-3.1-70B");
+        Conversation conv = new Conversation("Security Review", "persona-aegis", "profile-1", "Hermes-3-Llama-3.1-70B");
         conv.addMessage(new ChatMessage(Role.USER, "Check this encryption routine."));
         ChatMessage reply = ChatMessage.assistantMessage(
                 "AES-256-GCM with 96-bit IV is properly configured.",
-                "persona-aegis-prime",
-                "aegisAI",
+                "persona-aegis",
+                "aegis",
                 "profile-1",
                 "Hermes-3-Llama-3.1-70B",
                 210L

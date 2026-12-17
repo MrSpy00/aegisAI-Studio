@@ -118,9 +118,19 @@ public class ChatController {
         );
         this.compressionService = new ContextCompressionService(memoryStore, conversationRepository);
         this.chatService.setCompressionService(compressionService);
+        this.chatService.setAppSettings(appSettings);
         this.exportService = new ExportService();
         this.statsService = new StatsService(conversationRepository);
-        this.toolRegistry = new ToolRegistry(appSettings, appPaths);
+        this.toolRegistry = new ToolRegistry(
+            appSettings,
+            appPaths,
+            memoryStore,
+            this::resolveActiveReadyBrain,
+            personaRepository,
+            memoryRetriever,
+            promptBuilder
+        );
+        this.promptBuilder.bindToolRegistry(toolRegistry);
         this.toolExecutionService = new ToolExecutionService(toolRegistry);
 
         try {
@@ -224,7 +234,7 @@ public class ChatController {
             ProviderProfile prof = providerRegistry.getProvider(defaultProfId).getProfile();
             String defaultPersonaId = appSettings.getDefaultPersonaId() != null && !appSettings.getDefaultPersonaId().isBlank()
                 ? appSettings.getDefaultPersonaId()
-                : "persona-aegis-prime";
+                : "persona-aegis";
 
             Conversation initialConv = new Conversation(
                 "Yeni Sohbet",
@@ -247,6 +257,7 @@ public class ChatController {
     public void applyAppSettings() {
         this.activeTheme = ThemeManager.fromName(appSettings.getThemeName());
         ThemeManager.applyThemeQuiet(mainView, activeTheme);
+        mainView.setStyle("-fx-font-size: " + appSettings.getUiFontSizePx() + "px;");
         mainView.getStyleClass().remove("m3-compact");
         if (appSettings.isCompactMode()) {
             mainView.getStyleClass().add("m3-compact");
@@ -256,12 +267,17 @@ public class ChatController {
         chatPane.setEnterToSend(appSettings.isEnterToSend());
         chatPane.setAutoScrollEnabled(appSettings.isAutoScrollDuringStream());
         chatPane.setUserIdentity(appSettings.getUserNickname(), appSettings.getUserAvatarPath());
+        chatPane.setMarkdownAndTelemetrySuppliers(appSettings::isEnableMarkdownRendering, appSettings::isShowMessageTelemetry);
         promptBuilder.setMaskPersonalFactsForCloud(appSettings.isMaskPersonalFactsInCloud());
         promptBuilder.bindIdentitySource(workspaceIdentityService, appSettings);
+        promptBuilder.bindToolRegistry(toolRegistry);
         innerVoicePane.setCloudPrivacySelected(appSettings.isMaskPersonalFactsInCloud());
+        keyVaultService.setPreferVaultOverEnv(appSettings.isPreferVaultOverEnv());
         AbstractHttpProvider.setStrictTlsVerification(appSettings.isStrictTlsVerification());
+        AbstractHttpProvider.setRedactSecretsInLogs(appSettings.isRedactSecretsInLogs());
         AbstractHttpProvider.setRetryPolicy(appSettings.isAutoRetryOnRateLimitEnabled(), appSettings.getMaxRateLimitRetries());
         chatService.setMaxInjectedMemories(appSettings.getMaxInjectedMemories());
+        chatService.setAppSettings(appSettings);
     }
 
     public void createNewConversation() {
@@ -638,6 +654,34 @@ public class ChatController {
             innerVoicePane.refreshTelemetry();
             refreshActivePersonaInspector();
         }
+        if (activeConversation != null && compressionService.shouldAutoCompress(activeConversation, appSettings)) {
+            Conversation convSnapshot = activeConversation;
+            LLMProvider brain = providerRegistry.getProvider(convSnapshot.getActiveProfileId());
+            compressionService.compressAsync(convSnapshot, convSnapshot.getPersonaId(), brain)
+                .thenAccept(res -> Platform.runLater(() -> {
+                    if (res.success() && activeConversation != null && activeConversation.getId().equals(convSnapshot.getId())) {
+                        selectConversation(activeConversation);
+                        mainView.setConnectionStatus(true, false,
+                            String.format("Otomatik Bağlam Sıkıştırma: %d → %d mesaj (%%%s tasarruf)",
+                                res.messagesBefore(), res.messagesAfter(), res.savingsPercentage()));
+                    }
+                }));
+        }
+    }
+
+    private Optional<LLMProvider> resolveActiveReadyBrain() {
+        if (activeConversation != null) {
+            LLMProvider current = providerRegistry.getProvider(activeConversation.getActiveProfileId());
+            if (current != null && (current.getProfile().isLocalEndpoint() || keyVaultService.hasConfiguredKey(current.getProfile()))) {
+                return Optional.of(current);
+            }
+        }
+        for (ProviderProfile p : providerRegistry.getAllProfiles()) {
+            if (p.isLocalEndpoint() || keyVaultService.hasConfiguredKey(p)) {
+                return Optional.ofNullable(providerRegistry.getProvider(p.getId()));
+            }
+        }
+        return Optional.empty();
     }
 
     private Optional<ProviderProfile> findNextReadyFallback(ProviderProfile current, Set<String> excludedIds) {
@@ -1196,7 +1240,12 @@ public class ChatController {
         models.addAll(newBrainProfile.getCachedModels());
         mainView.populateModels(new ArrayList<>(models), newBrainProfile.getDefaultModel());
         updateBanner();
-        mainView.setConnectionStatus(true, false, "Beyin Nakli: " + newBrainProfile.getDisplayName());
+        if (appSettings.isShowBrainTransplantNotification()) {
+            mainView.setConnectionStatus(true, false, "Beyin Nakli: " + newBrainProfile.getDisplayName());
+        }
+        if (appSettings.isAutoDiscoverModelsOnSelect() && (newBrainProfile.getCachedModels().isEmpty() || newBrainProfile.isLocalEndpoint())) {
+            handleProbeModelsAndHealthSilently();
+        }
     }
 
     private void handleModelChanged(String newModel) {
@@ -1296,7 +1345,7 @@ public class ChatController {
             new FileChooser.ExtensionFilter("Tüm Dosyalar (*.*)", "*.*"),
             new FileChooser.ExtensionFilter("Kaynak Kod Dosyaları (*.java, *.py, *.ts, *.js, *.rs, *.go, *.cpp, *.c, *.cs, *.kt, *.swift, *.dart, *.zig, *.rb, *.php)", "*.java", "*.py", "*.pyw", "*.pyx", "*.ipynb", "*.ts", "*.tsx", "*.js", "*.jsx", "*.rs", "*.go", "*.cpp", "*.c", "*.h", "*.hpp", "*.cs", "*.kt", "*.kts", "*.swift", "*.dart", "*.zig", "*.rb", "*.php", "*.scala", "*.lua", "*.r", "*.jl", "*.hs", "*.ex", "*.erl", "*.clj", "*.m", "*.asm", "*.s", "*.sol"),
             new FileChooser.ExtensionFilter("Web & Stil Dosyaları (*.html, *.css, *.scss, *.vue, *.svelte, *.astro)", "*.html", "*.htm", "*.css", "*.scss", "*.sass", "*.less", "*.vue", "*.svelte", "*.astro"),
-            new FileChooser.ExtensionFilter("Yapılandırma & Veri (*.json, *.yaml, *.xml, *.toml, *.sql, *.graphql, *.env, *.ini, *.proto)", "*.json", "*.json5", "*.jsonc", "*.yaml", "*.yml", "*.xml", "*.toml", "*.sql", "*.graphql", "*.gql", "*.env", "*.properties", "*.ini", "*.conf", "*.proto", "*.gradle", "*.cmake"),
+            new FileChooser.ExtensionFilter("Yapılandırma & Veri (*.json, *.yaml, *.xml, *.toml, *.sql, *.graphql, *.ini, *.proto)", "*.json", "*.json5", "*.jsonc", "*.yaml", "*.yml", "*.xml", "*.toml", "*.sql", "*.graphql", "*.gql", "*.properties", "*.ini", "*.conf", "*.proto", "*.gradle", "*.cmake"),
             new FileChooser.ExtensionFilter("Kabuk & Sistem Betikleri (*.sh, *.bash, *.zsh, *.ps1, *.bat, *.cmd)", "*.sh", "*.bash", "*.zsh", "*.fish", "*.ps1", "*.psm1", "*.bat", "*.cmd"),
             new FileChooser.ExtensionFilter("Dokümantasyon & Metin (*.md, *.txt, *.rst, *.adoc, *.tex, *.csv, *.log)", "*.md", "*.markdown", "*.mdx", "*.txt", "*.rst", "*.adoc", "*.tex", "*.csv", "*.tsv", "*.log")
         );
@@ -1374,6 +1423,7 @@ public class ChatController {
             keyVaultService,
             appPaths,
             workspaceIdentityService,
+            personaRepository,
             personaRepository.findAll(),
             () -> {
                 settingsRepository.save(appSettings);
@@ -1418,8 +1468,23 @@ public class ChatController {
     }
 
     private void openCouncilRoom() {
-        new PersonaRoomPane(personaRoomService, personaRepository, providerRegistry, keyVaultService)
-            .show(primaryStage, activeTheme);
+        PersonaRoomPane roomPane = new PersonaRoomPane(personaRoomService, personaRepository, providerRegistry, keyVaultService);
+        roomPane.setOnImportTranscriptToChat((topic, transcript) -> {
+            String title = (topic != null && !topic.isBlank())
+                ? "Konsey: " + deriveConversationTitle(topic)
+                : "Konsey Tartışması";
+            String personaId = activeConversation != null ? activeConversation.getPersonaId() : appSettings.getDefaultPersonaId();
+            String profileId = activeConversation != null ? activeConversation.getActiveProfileId() : appSettings.getDefaultProfileId();
+            ProviderProfile prof = providerRegistry.getProvider(profileId).getProfile();
+            Conversation imported = new Conversation(title, personaId, prof.getId(), prof.getDefaultModel());
+            for (ChatMessage m : transcript) {
+                imported.addMessage(m);
+            }
+            conversationRepository.save(imported);
+            sidebarPane.setConversations(conversationRepository.findAll(), imported);
+            selectConversation(imported);
+        });
+        roomPane.show(primaryStage, activeTheme);
     }
 
     public void openCommandPalette() {
@@ -1430,7 +1495,7 @@ public class ChatController {
             new CommandPaletteDialog.CommandEntry("/reflect", "Aktif oturum için Persona Yansıma Döngüsünü başlat", this::triggerReflectionNow),
             new CommandPaletteDialog.CommandEntry("/council", "Çoklu Persona Konsey Odasını (Tartışma Arenası) aç", this::openCouncilRoom),
             new CommandPaletteDialog.CommandEntry("/brain", "Beyin (Sağlayıcı) Profilleri ve AES-256-GCM Anahtar Kasasını yönet", this::openProfilesDialog),
-            new CommandPaletteDialog.CommandEntry("/persona", "Yaşayan Persona Varlıklarını oluştur veya düzenle", this::openPersonasDialog),
+            new CommandPaletteDialog.CommandEntry("/persona", "Persona profillerini oluştur veya düzenle", this::openPersonasDialog),
             new CommandPaletteDialog.CommandEntry("/new", "Yeni sohbet oturumu başlat (Ctrl+N)", this::createNewConversation),
             new CommandPaletteDialog.CommandEntry("/clear", "Mevcut sohbet mesajlarını temizle", this::clearConversationMessages),
             new CommandPaletteDialog.CommandEntry("/compress", "Sohbet bağlamını sıkıştır ve anıları kalıcı belleğe aktar", this::handleExecuteContextCompression),

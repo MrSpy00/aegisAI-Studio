@@ -1,5 +1,7 @@
 package com.aegissoft.aegisai.tool;
 
+import com.aegissoft.aegisai.service.SecretFileGuard;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,9 +48,9 @@ public final class WorkspaceSearchTool implements Tool {
                         String fileName = rel.getFileName() != null
                             ? rel.getFileName().toString().toLowerCase(java.util.Locale.ROOT)
                             : "";
-                        return !relStr.contains(".git")
-                            && !relStr.contains("target")
-                            && !ReadFileTool.isSensitiveSecretFile(fileName);
+                        return !SecretFileGuard.isSensitivePath(rel)
+                            && !SecretFileGuard.isSensitiveFileName(fileName)
+                            && !relStr.toLowerCase(java.util.Locale.ROOT).contains("target");
                     })
                     .map(Path::toString)
                     .filter(p -> query.isEmpty() || p.toLowerCase(java.util.Locale.ROOT).contains(query))

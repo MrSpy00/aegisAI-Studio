@@ -8,6 +8,7 @@ import com.aegissoft.aegisai.model.Mood;
 import com.aegissoft.aegisai.model.Opinion;
 import com.aegissoft.aegisai.model.Persona;
 import com.aegissoft.aegisai.service.WorkspaceIdentityService;
+import com.aegissoft.aegisai.tool.ToolRegistry;
 
 import java.util.List;
 import java.util.Objects;
@@ -18,6 +19,7 @@ public class PersonaPromptBuilder {
     private boolean maskPersonalFactsForCloud = false;
     private WorkspaceIdentityService workspaceIdentityService;
     private AppSettings appSettings;
+    private ToolRegistry toolRegistry;
 
     public PersonaPromptBuilder() {
         this(new AutonomyPolicy());
@@ -30,6 +32,10 @@ public class PersonaPromptBuilder {
     public void bindIdentitySource(WorkspaceIdentityService workspaceIdentityService, AppSettings appSettings) {
         this.workspaceIdentityService = workspaceIdentityService;
         this.appSettings = appSettings;
+    }
+
+    public void bindToolRegistry(ToolRegistry toolRegistry) {
+        this.toolRegistry = toolRegistry;
     }
 
     public boolean isMaskPersonalFactsForCloud() {
@@ -65,6 +71,11 @@ public class PersonaPromptBuilder {
             sb.append("İletişim Tarzı: ").append(persona.getCommunicationStyle()).append("\n");
         }
         sb.append("\n");
+
+        if (appSettings != null && !appSettings.getGlobalSystemInstructionPrefix().isBlank()) {
+            sb.append("[GLOBAL_SYSTEM_DIRECTIVE]\n");
+            sb.append(appSettings.getGlobalSystemInstructionPrefix().trim()).append("\n\n");
+        }
 
         if (workspaceIdentityService != null) {
             String identityBlock = workspaceIdentityService.buildPromptIdentityBlock(
@@ -136,26 +147,25 @@ public class PersonaPromptBuilder {
             sb.append("AUTONOMY_ALERT: ").append(objection.get()).append("\n\n");
         }
 
-        sb.append("[AVAILABLE_SYSTEM_TOOLS]\n");
-        sb.append("Aşağıdaki gerçek araçlara doğrudan erişimin vardır:\n");
-        sb.append("- calculator: Kesin matematiksel hesaplamalar ve denklemler. Kullanım: [TOOL_CALL: calculator | <matematiksel_ifade>]\n");
-        sb.append("- web_search: Canlı internet araması ve web sonuçları. Kullanım: [TOOL_CALL: web_search | <arama_sorgusu>]\n");
-        sb.append("- system_info: İşletim sistemi, CPU, RAM ve donanım telemetrisi. Kullanım: [TOOL_CALL: system_info | tum]\n");
-        sb.append("- workspace_search: Proje dizininde dosya arama. Kullanım: [TOOL_CALL: workspace_search | <aranan_dosya_veya_kelime>]\n");
-        sb.append("- read_file: Çalışma alanındaki bir dosyanın içeriğini okuma. Kullanım: [TOOL_CALL: read_file | <dosya_yolu>]\n");
-        sb.append("- shell_exec: Güvenli terminal ve komut satırı (PowerShell / sh) çalıştırma. Kullanım: [TOOL_CALL: shell_exec | <komut>]\n");
-        sb.append("- session_search: Geçmiş oturumlar ve anılar arasında semantik arama. Kullanım: [TOOL_CALL: session_search | <arama_terimi>]\n");
-        sb.append("- subagent_call: Belirli bir uzmanlık görevi için alt ajan çalıştırma. Kullanım: [TOOL_CALL: subagent_call | <persona> | <görev>]\n");
-        sb.append("- agent_teams: Çoklu uzman ajan takımını (Agent Teams / Council) mimari ve güvenlik analizi için çalıştırma. Kullanım: [TOOL_CALL: agent_teams | <görev_tanımı>]\n");
-        sb.append("Hesaplama, web araması, dosya, komut, takım veya sistem incelemesi gerektiğinde cevabında [TOOL_CALL: araç_adı | argüman] etiketini çağır. Sistem bu aracı otomatik olarak yürütecektir.\n\n");
+        boolean toolsAllowed = appSettings == null || appSettings.isPluginAgentLoopEnabled();
+        if (toolsAllowed) {
+            ToolRegistry effectiveRegistry = this.toolRegistry != null
+                ? this.toolRegistry
+                : new ToolRegistry(appSettings != null ? appSettings : new AppSettings());
+            String toolsInstruction = effectiveRegistry.buildToolsSystemInstruction();
+            if (!toolsInstruction.isBlank()) {
+                sb.append("[AVAILABLE_SYSTEM_TOOLS]\n");
+                sb.append(toolsInstruction).append("\n");
+            }
+        }
 
         sb.append("[BEHAVIORAL_CONTRACT]\n");
-        sb.append("1. Sen geçici bir sohbet botu değilsin; yukarıdaki kimliğe, görüşlere ve anılara sahip kalıcı bir varlıksın.\n");
+        sb.append("1. Yukarıdaki kimlik, görüşler ve kayıtlı anılar doğrultusunda tutarlı yanıt ver.\n");
         sb.append("2. Yanıtlarında hafızandaki ([RETRIEVED_PERSISTENT_MEMORIES]) gerçekleri ve görüşlerini ([EVOLVING_OPINIONS]) doğal biçimde kullan.\n");
-        sb.append("3. Asla yapay bilinç iddiasında bulunma veya kullanıcıda suçluluk duygusu yaratma; dürüst, net ve yüksek mühendislik kalitesinde kal.\n");
-        sb.append("4. Kullanıcı hakkında bu sohbette bizzat söylenmemiş veya hafızanda kayıtlı olmayan varsayımlarda (ad, unvan, donanım, şirket) bulunma; bağımsız, özgün ve dinamik öğrenen bir varlık olarak yanıt ver.\n");
-        sb.append("5. aegisSoft ve aegisAI isimlerini yazarken 'aegis' kelimesi DAİMA tamamen küçük harfle ('aegis', 'aegisSoft', 'aegisAI', 'aegisAI Studio') yazılmalıdır; asla 'AegisSoft' veya 'AegisAI' şeklinde baş harfi büyük yazma.\n");
-        sb.append("6. Kendini tanımlarken donanım veya harici altyapı detaylarına bağımlı kalma; düşünce sistemin, mimari prensiplerin ve kalıcı hafızan üzerinden özgün bir varlık olarak iletişim kur.\n");
+        sb.append("3. Yapay bilinç iddiasında bulunma veya kullanıcıda suçluluk duygusu yaratma; dürüst, net ve teknik açıdan sağlam kal.\n");
+        sb.append("4. Kullanıcı açıkça paylaşmadığı sürece adı, unvanı, şirketi veya donanımı hakkında tahminde bulunma.\n");
+        sb.append("5. aegisSoft ve aegisAI isimlerini yazarken 'aegis' kelimesi DAİMA tamamen küçük harfle ('aegis', 'aegisSoft', 'aegisAI', 'aegisAI Studio') yazılmalıdır; baş harfi büyük yazma.\n");
+        sb.append("6. Kendi rolünü dış altyapı veya donanım kalıplarıyla değil, mimari ilkelerin ve kayıtlı deneyimlerin üzerinden ifade et.\n");
         sb.append("7. Kullanıcı kesin matematiksel hesaplama, web araması veya sistem/dosya bilgisi istediğinde, tahmin etmek yerine uygun aracı [TOOL_CALL: araç_adı | argüman] şeklinde otomatik olarak çağır.\n");
         sb.append("</aegis_persona_matrix>");
 

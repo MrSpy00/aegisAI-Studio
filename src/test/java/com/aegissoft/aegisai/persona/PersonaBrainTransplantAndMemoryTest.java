@@ -57,9 +57,9 @@ class PersonaBrainTransplantAndMemoryTest {
         MemoryEntry highRelevance = new MemoryEntry(
                 testPersona.getId(),
                 MemoryType.USER_FACT,
-                "Kullanıcının ana iş istasyonunda RTX 5070 Ti 12GB GPU ve Ryzen 9 9955HX üzerinde yerel Qwen modelleri çalışıyor",
+                "Kullanıcının yerel sunucusunda 12GB VRAM GPU üzerinde kuantize Qwen modelleri çalışıyor",
                 0.96,
-                List.of("hardware", "gpu", "rtx", "qwen")
+                List.of("hardware", "gpu", "vram", "qwen")
         );
         MemoryEntry mediumRelevance = new MemoryEntry(
                 testPersona.getId(),
@@ -75,7 +75,7 @@ class PersonaBrainTransplantAndMemoryTest {
 
         List<MemoryEntry> results = retriever.relevant(
                 testPersona,
-                "RTX 5070 Ti GPU donanımımda hangi yerel Qwen modeli çalışır?",
+                "12GB GPU VRAM donanımımda hangi yerel Qwen modeli çalışır?",
                 2
         );
 
@@ -135,12 +135,12 @@ class PersonaBrainTransplantAndMemoryTest {
             brainB.setDefaultModel("qwen2.5-coder-32b-instruct");
             registry.saveProfile(brainB);
 
-            Persona aegis = personaRepo.findById("persona-aegis-ai").orElseGet(() -> personaRepo.findById("persona-aegis-prime").orElseThrow());
+            Persona aegis = personaRepo.findById("persona-aegis").orElseThrow();
 
             memoryStore.add(aegis.getId(), new MemoryEntry(
                     aegis.getId(),
                     MemoryType.USER_FACT,
-                    "MrSpy Java 21 ile Kraken logolu ve Material You temalı aegisAI Studio geliştiriyor.",
+                    "Geliştirici Java 21 ile Kraken logolu ve Material You temalı aegisAI Studio geliştiriyor.",
                     0.99,
                     List.of("aegisai", "java", "kraken", "material")
             ));
@@ -150,7 +150,7 @@ class PersonaBrainTransplantAndMemoryTest {
 
             ChatService.PreparedContext ctxA = chatService.prepareContext(conv, "Kraken logolu Java projemiz hakkında ne hatırlıyorsun?");
             assertEquals("brain-a-claude", ctxA.provider().getId());
-            assertTrue(ctxA.compiledSystemContext().contains("aegisAI"));
+            assertTrue(ctxA.compiledSystemContext().contains("aegis"));
             assertTrue(ctxA.compiledSystemContext().contains("Kraken logolu"));
 
             CountDownLatch latchA = new CountDownLatch(1);
@@ -236,7 +236,7 @@ class PersonaBrainTransplantAndMemoryTest {
         JsonMemoryStore memoryStore = new JsonMemoryStore(appPaths);
 
         ReflectionService reflectionService = new ReflectionService(memoryStore, personaRepo);
-        Persona persona = personaRepo.findById("persona-aegis-ai").orElseGet(() -> personaRepo.findById("persona-aegis-prime").orElseThrow());
+        Persona persona = personaRepo.findById("persona-aegis").orElseThrow();
         int initialMemories = memoryStore.all(persona.getId()).size();
 
         String validJson = """

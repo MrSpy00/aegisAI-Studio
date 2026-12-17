@@ -23,8 +23,10 @@ public final class ShellCommandTool implements Tool {
     private static final int MAX_OUTPUT_CHARS = 4000;
     private static final long TIMEOUT_SECONDS = 10;
     private static final Set<String> BLOCKED_COMMANDS = Set.of(
-        "rm -rf /", "rm -rf ~", "rmdir /s /q c:\\", "del /f /s /q c:\\",
-        "remove-item -recurse -force c:\\", "format ", "mkfs", "drop database", "shutdown"
+        "rm -rf /", "rm -rf ~", "rm -rf *", "rmdir /s /q c:\\", "del /f /s /q c:\\",
+        "remove-item -recurse -force c:\\", "format ", "mkfs", "drop database", "shutdown",
+        "restart-computer", "stop-computer", "bcdedit", "diskpart", "cipher /w",
+        "-encodedcommand", " -enc ", "invoke-expression", "iex(", "iex "
     );
 
     private static volatile Path currentDirectory = Path.of(System.getProperty("user.dir", "."));
@@ -96,26 +98,41 @@ public final class ShellCommandTool implements Tool {
             try {
                 Process process = pb.start();
                 StringBuilder output = new StringBuilder();
-                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        if (output.length() < MAX_OUTPUT_CHARS) {
-                            output.append(line).append('\n');
+                CompletableFuture<Void> readerFuture = CompletableFuture.runAsync(() -> {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            if (output.length() < MAX_OUTPUT_CHARS) {
+                                output.append(line).append('\n');
+                            }
                         }
+                    } catch (Exception ignored) {
                     }
-                }
+                });
 
                 boolean finished = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
                 long elapsed = System.currentTimeMillis() - start;
                 if (!finished) {
                     process.destroyForcibly();
+                    readerFuture.cancel(true);
                     return ToolResult.error("shell_exec", "Komut zaman aşımına uğradı (" + TIMEOUT_SECONDS + " sn).", elapsed);
+                }
+
+                try {
+                    readerFuture.get(1, TimeUnit.SECONDS);
+                } catch (Exception ignored) {
                 }
 
                 int exitCode = process.exitValue();
                 String text = output.toString().trim();
+                if (text.length() >= MAX_OUTPUT_CHARS) {
+                    text = text + "\n...(çıktı " + MAX_OUTPUT_CHARS + " karakter sınırından dolayı kırpıldı)";
+                }
                 if (text.isEmpty()) {
-                    text = "[Komut başarıyla çalıştırıldı (Çıkış kodu: " + exitCode + ")]";
+                    text = "[Komut tamamlandı (Çıkış kodu: " + exitCode + ")]";
+                }
+                if (exitCode != 0) {
+                    return ToolResult.error("shell_exec", "Çıkış Kodu: " + exitCode + "\n\n" + text, elapsed);
                 }
                 return ToolResult.ok("shell_exec", "Çıkış Kodu: " + exitCode + "\n\n" + text, elapsed);
             } catch (Exception e) {

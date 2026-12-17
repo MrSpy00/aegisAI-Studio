@@ -29,6 +29,7 @@ public class SidebarPane extends VBox {
     private final ObservableList<Conversation> displayedConversations = FXCollections.observableArrayList();
     private final ListView<Conversation> conversationListView = new ListView<>(displayedConversations);
     private final TextField searchField = new TextField();
+    private final ExportService exportService = new ExportService();
     private List<Conversation> allConversations = List.of();
 
     public SidebarPane(
@@ -308,7 +309,6 @@ public class SidebarPane extends VBox {
         java.io.File dest = chooser.showSaveDialog(owner);
         if (dest != null) {
             try {
-                ExportService exportService = new ExportService();
                 if (isMarkdown) {
                     exportService.exportToMarkdownFile(conversation, dest.toPath());
                 } else {

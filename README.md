@@ -12,7 +12,7 @@
 [![Providers](https://img.shields.io/badge/Providers-42%20Live%20Endpoints-1565C0?style=for-the-badge)](src/main/java/com/aegissoft/aegisai/model/ProviderPreset.java)
 [![Design System](https://img.shields.io/badge/UI%2FUX-Material%20You%20(M3)-8E24AA?style=for-the-badge)](src/main/resources/styles/material-you-base.css)
 [![Security](https://img.shields.io/badge/Vault-AES--256--GCM%20Zero--Leak-2E7D32?style=for-the-badge)](src/main/java/com/aegissoft/aegisai/service/KeyVaultService.java)
-[![Tests](https://img.shields.io/badge/JUnit%205-50%20Passing%20(100%25)-2E7D32?style=for-the-badge&logo=junit5&logoColor=white)](src/test/java)
+[![Tests](https://img.shields.io/badge/JUnit%205-60%20Passing%20(100%25)-2E7D32?style=for-the-badge&logo=junit5&logoColor=white)](src/test/java)
 [![aegisSoft](https://img.shields.io/badge/aegisSoft-aegissoft.com.tr-B71C1C?style=for-the-badge)](https://aegissoft.com.tr)
 [![GitHub](https://img.shields.io/badge/GitHub-MrSpy00-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/MrSpy00/aegisAI-Studio)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1E1A1D?style=for-the-badge)](LICENSE)
@@ -25,7 +25,7 @@
 &nbsp;&nbsp;|&nbsp;&nbsp;
 <a href="docs/DEFENSE-PLAYBOOK.md"><b>UML &amp; CRC Savunma Rehberi</b></a>
 &nbsp;&nbsp;|&nbsp;&nbsp;
-<a href="docs/MASTER-BLUEPRINT-COMPLETE.md"><b>Tam Master Blueprint</b></a>
+<a href="classroom/01-Proje-Senaryosu-Amac-ve-Gereksinim.md"><b>Proje Senaryosu &amp; Gereksinimler</b></a>
 
 </div>
 
@@ -36,16 +36,16 @@
 
 ## 1. Vizyon ve Çekirdek Felsefe: *"Kişi Kalır, Model Değişir"*
 
-Geleneksel yapay zeka masaüstü ve web istemcilerinde bir "karakter" veya "asistan" yalnızca modele gönderilen geçici bir `systemPrompt` metninden ibarettir. Modeli değiştirdiğinizde, yeni bir sohbet açtığınızda veya uygulamayı kapattığınızda o varlığın hafızası, deneyimleri, içsel çıkarımları ve sizinle kurduğu entelektüel bağ tamamen silinir.
+Geleneksel yapay zeka masaüstü ve web istemcilerinde bir "karakter" veya "asistan" yalnızca modele gönderilen geçici bir `systemPrompt` metninden ibarettir. Modeli değiştirdiğinizde, yeni bir sohbet açtığınızda veya uygulamayı kapattığınızda o oturuma ait hafıza, çıkarımlar ve çalışma bağlamı tamamen kaybolur.
 
-**[aegisSoft (aegissoft.com.tr)](https://aegissoft.com.tr)** bünyesinde **[MrSpy00](https://github.com/MrSpy00)** tarafından geliştirilen **aegisAI Studio**, bu paradigmayı kökten değiştirir:
+**[aegisSoft (aegissoft.com.tr)](https://aegissoft.com.tr)** bünyesinde **[MrSpy00](https://github.com/MrSpy00)** tarafından geliştirilen **aegisAI Studio**, bu sorunu basit bir ayrım yaparak çözer:
 
-> **Model yalnızca değiştirilebilir bir "Beyin"dir (`LLMProvider`); asıl varlık ise yerel diskinizde yaşayan, öğrenen, görüş geliştiren ve evrilen "Kişi"dir (`Persona`).**
+> **Model yalnızca değiştirilebilir bir "Beyin"dir (`LLMProvider`); asıl kalıcı yapı ise yerel diskinizde saklanan, öğrenen ve güncellenen "Kişi"dir (`Persona`).**
 
-1. **Yaşayan Kalıcı Varlık (`Persona`):** Her Persona; kendi **Kimlik Çerçevesine (`identityFrame`)**, **Çekirdek Değerlerine (`coreValues`)**, 4 boyutlu **Duygu ve Biliş Vektörüne (`Mood`: Valence, Energy, Trust, Curiosity)**, konular üzerindeki **Evrilen Görüşlerine (`List<Opinion>`)**, **Otonom Hedeflerine (`List<Goal>`)**, **İçsel Yansıma Günlüğüne (`List<ReflectionRecord>`)**, **Zaman Yolculuğu Durum Kopyalarına (`List<PersonaSnapshot>`)** ve kendine ait **Uzun Süreli Hafıza Deposuna (`MemoryStore`)** sahiptir.
+1. **Kalıcı `Persona` Modeli:** Her Persona; kendi **Kimlik Çerçevesine (`identityFrame`)**, **Temel İlkelerine (`coreValues`)**, 4 boyutlu **Duygu Vektörüne (`Mood`: Valence, Energy, Trust, Curiosity)**, konu bazlı **Görüşlerine (`List<Opinion>`)**, **Hedeflerine (`List<Goal>`)**, **Yansıma Günlüğüne (`List<ReflectionRecord>`)**, **Durum Yedeklerine (`List<PersonaSnapshot>`)** ve kendine ait **Uzun Süreli Hafıza Deposuna (`MemoryStore`)** sahiptir.
 2. **Canlı Beyin Nakli (*Live Brain Transplant*):** Bir sohbetin tam ortasında buluttaki **Claude Sonnet 4**, **DeepSeek R1**, **OpenCode Zen**, **NVIDIA NIM**, **EVREN LLM** veya **Nous Hermes 3** modelinden yerel ekran kartınızda (**Ollama**, **LM Studio**, **vLLM** veya **llama.cpp** üzerinde çalışan **Qwen 3.8 27B**) çalışan bir modele tek tıklamayla geçiş yapabilirsiniz. `PersonaPromptBuilder` ve `HybridMemoryRetriever`, personanın o ana kadarki tüm anılarını, ruh halini ve görüşlerini yeni beyne enjekte eder; **model değişir ama karşınızdaki "Kişi" aynı kalır.**
-3. **Oturum Sonu Bilişsel Evrim (`ReflectionService`):** Görüşme sonunda Persona, diyaloğu arka planda analiz ederek yeni bilgiler (`USER_FACT`, `TECHNICAL_CONTEXT`, `EPISODIC`, `SELF_OPINION`) çıkarır, konular hakkındaki görüş güven skorlarını günceller ve kendi ağzından birinci tekil şahıs bir içsel günlük yazar.
-4. **Yapıcı Teknik İtiraz (`AutonomyPolicy`):** Sıradan asistanların "dalkavukluk" (*sycophancy*) hastalığına karşı `AutonomyPolicy`, kullanıcının kendi çekirdek değerleriyle veya sağlam yazılım mimarisi ilkeleriyle çelişen taleplerine (ör. *"API anahtarını doğrudan koda gömelim"*, *"Tüm sınıfları tek dosyada birleştirelim"*) kanıta dayalı, saygılı ama net biçimde itiraz etme yeteneği kazandırır.
+3. **Oturum Sonu Yansıma (`ReflectionService`):** Görüşme sonunda Persona, diyaloğu arka planda inceleyerek yeni bilgiler (`USER_FACT`, `TECHNICAL_CONTEXT`, `EPISODIC`, `SELF_OPINION`) çıkarır, konular hakkındaki görüş güven skorlarını günceller ve kendi ağzından birinci tekil şahıs bir günlük kaydı ekler.
+4. **Yapıcı Teknik İtiraz (`AutonomyPolicy`):** Asistanın her fikri sorgusuz onaylamasını önlemek için `AutonomyPolicy`, kullanıcının kendi ilkeleriyle veya temel yazılım mimarisi kurallarıyla çelişen taleplerine (ör. *"API anahtarını doğrudan koda gömelim"*, *"Tüm sınıfları tek dosyada birleştirelim"*) kanıta dayalı, saygılı ama net biçimde itiraz eder.
 
 ---
 
@@ -62,7 +62,7 @@ Geleneksel yapay zeka masaüstü ve web istemcilerinde bir "karakter" veya "asis
 | **Vektörel SVG İkon Sistemi (`AegisIcons`)** | `AegisIcons` + JavaFX `SVGPath` | Tüm arayüz butonlarında sistem fontu bağımlılıklarını ortadan kaldıran, kırık kutu (`[]`) gliflerini sıfırlayan yüksek çözünürlüklü vektör SVG grafikleri. |
 | **70+ Yazılım Dilinde Kod ve Sohbet Aktarımı** | `ExportService` + `FileChooser` Filtreleri | C++, Rust, Go, Python, Java, TypeScript, Kotlin, Dart dahil 70'ten fazla dilde kanonik sözdizimi tespiti ve Markdown/JSON/TXT dışa aktarma. |
 | **Temaya Entegre Özel Pencere Çerçevesi** | `StageStyle.UNDECORATED` + `WindowChromeHelper` | Standart Windows başlık çubuğunu kaldırarak temayla bütünleşik özel başlık çubuğu (`─`, `□`/`❐`, `✕`), sürükleme, çift tıkla ekranı kaplama ve 8 yönlü kenar boyutlandırma sunar. |
-| **6 Kategorili Ayarlar Merkezi** | `SettingsDialog` + `AppSettings` + `AegisToggleSwitch` | Görünüm & Tema, 42 Sağlayıcı & Canlı Model Keşfi, Model & Üretim, Persona & Bilişsel Evrim, Güvenlik & Anahtar Kasası ve Depolama & Kısayollar kategorilerini tek merkezde toplar. |
+| **8 Kategorili Ayarlar Merkezi** | `SettingsDialog` + `AppSettings` + `AegisToggleSwitch` | Sağlayıcılar & Canlı Modeller, Çıkarım Motoru, Persona/Hafıza/Otonomi, USER/SOUL Kimliği, Görünüm/Tema, AES-256 Kasa & Güvenlik, Eklentiler & Araçlar ile Depolama & Kısayollar sekmelerini tek merkezde toplar. |
 | **Hibrit Hafıza Arama Motoru** | `HybridMemoryRetriever` (`MemoryRetriever` Stratejisi) | BM25 benzeri kelime/kök örtüşmesi, anlamsal etiket eşleşmesi, önem ağırlığı (`[0.0 - 1.0]`), üstel zaman aşımı (recency decay) ve sabitlenmiş (pinned) anı önceliğini birleştirir. |
 | **Konsey Odası (Multi-Persona Council)** | `PersonaRoomService` + `PersonaRoomPane` | Birden fazla Persona'yı (*aegisAI*, *Prof. Ada*, *Sentinel*, *Hermes Polymath*) farklı beyinlerle aynı teknik problem etrafında çok turlu tartışmaya sokar. |
 | **Taşınabilir `.aegis` Kapsülleri** | `PersonaPackService` | Bir Persona'yı tüm hafızası, görüşleri ve evrim geçmişiyle birlikte **SHA-256** doğrulamalı `.aegis` dosyası olarak dışa/içe aktarır (**API anahtarları asla kapsüle dahil edilmez**). |
@@ -115,7 +115,7 @@ com.aegissoft.aegisai
 │   └── ProviderFactory.java                  # Factory deseniyle protokole göre sağlayıcı üreticisi
 ├── memory/                                   # Uzun Süreli Hafıza ve Hibrit Geri Çağırma Katmanı
 │   └── MemoryStore.java, JsonMemoryStore.java, MemoryRetriever.java, HybridMemoryRetriever.java
-├── persona/                                  # Bilişsel Evrim, Beyin Nakli ve Konsey Motoru
+├── persona/                                  # Yansıma, Beyin Nakli ve Konsey Motoru
 │   └── PersonaPromptBuilder.java, AutonomyPolicy.java, ReflectionService.java, PersonaPackService.java, PersonaRoomService.java
 ├── storage/                                  # Yerel Disk Kalıcılık Katmanı (~/.aegisai/)
 │   └── AppPaths.java, Repository.java, JsonConversationRepository.java, JsonPersonaRepository.java, JsonProfileRepository.java, JsonSettingsRepository.java
@@ -125,7 +125,7 @@ com.aegissoft.aegisai
 │   └── AegisException, ProviderException, AuthException, RateLimitException, ConnectionException, StorageException
 └── ui/                                       # Material You (M3) JavaFX Arayüz Katmanı
     ├── WindowChromeHelper.java               # Özel başlık çubuğu sürükleme ve 8 yönlü kenar boyutlandırma motoru
-    ├── SettingsDialog.java & AegisToggleSwitch.java # 6 kategorili Ayarlar & 42 Sağlayıcı Merkezi
+    ├── SettingsDialog.java & AegisToggleSwitch.java # 8 kategorili Ayarlar & 42 Sağlayıcı Merkezi
     ├── MarkdownRenderer.java & MessageCell.java # Zengin Markdown ve kod bloğu oluşturucu
     ├── ThemeManager.java, MotionEngine.java, AegisIcons.java, KrakenLogoView.java
     └── MainView.java, ChatController.java, SidebarPane.java, ChatPane.java, InnerVoicePane.java, PersonaRoomPane.java
@@ -158,7 +158,7 @@ Yeniden derlemek için:
 powershell -ExecutionPolicy Bypass -File .\scripts\build-portable-exe.ps1
 ```
 
-### Yöntem 4 — Geliştirici Modunda Çalıştırma ve 50 Otomatik Denetim Testi
+### Yöntem 4 — Geliştirici Modunda Çalıştırma ve 60 Otomatik Denetim Testi
 ```powershell
 .\mvnw.cmd clean test
 .\mvnw.cmd javafx:run
@@ -174,13 +174,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-portable-exe.ps1
 
 In conventional AI desktop and web clients, a "persona" or "assistant" is nothing more than a transient `systemPrompt` string sent to an API endpoint. Whenever you switch models, start a new chat, or restart the client, that entity's memory, lived context, evolving technical opinions, and intellectual rapport with you vanish completely.
 
-Architected by **[MrSpy00](https://github.com/MrSpy00)** at **[aegisSoft (aegissoft.com.tr)](https://aegissoft.com.tr)**, **aegisAI Studio** fundamentally redefines this paradigm:
+Architected by **[MrSpy00](https://github.com/MrSpy00)** at **[aegisSoft (aegissoft.com.tr)](https://aegissoft.com.tr)**, **aegisAI Studio** solves this with a clean separation:
 
-> **An LLM is merely a replaceable "Brain" (`LLMProvider`); the true entity is the "Persona" (`Persona`) that lives, remembers, forms opinions, and evolves on your local disk.**
+> **An LLM is merely a replaceable "Brain" (`LLMProvider`); the persistent entity is the "Persona" (`Persona`) stored with its memory and opinions on your local disk.**
 
-1. **Persistent Living Entity (`Persona`):** Every Persona owns its **Identity Frame (`identityFrame`)**, **Core Values (`coreValues`)**, a 4-dimensional **Psychological & Cognitive Vector (`Mood`: Valence, Energy, Trust, Curiosity)**, **Evolving Opinions (`List<Opinion>`)**, **Autonomous Goals (`List<Goal>`)**, an **Inner Reflection Journal (`List<ReflectionRecord>`)**, **Time-Travel State Snapshots (`List<PersonaSnapshot>`)**, and a dedicated **Long-Term Memory Store (`MemoryStore`)**.
-2. **Live Brain Transplant (*Runtime Model Swapping*):** Mid-conversation, you can seamlessly switch across **42 real cloud and local providers** (**OpenCode**, **Anthropic Claude**, **Google Gemini**, **NVIDIA NIM**, **DeepSeek**, **EVREN LLM**, **OpenRouter**, **Nous Hermes**, **Ollama**, **LM Studio**, **vLLM**). `PersonaPromptBuilder` and `HybridMemoryRetriever` dynamically compile the Persona's identity, current mood, relevant opinions, and highest-scoring memories into a model-agnostic cognitive frame—**the model changes, but the Persona stays the same.**
-3. **Post-Session Cognitive Evolution (`ReflectionService`):** At the end of a session, the Persona asynchronously reflects on the dialogue, extracts durable memories (`USER_FACT`, `TECHNICAL_CONTEXT`, `EPISODIC`, `SELF_OPINION`), updates its opinion confidence scores, adjusts its mood vector, and writes a first-person journal entry.
+1. **Persistent `Persona` Model:** Every Persona owns its **Identity Frame (`identityFrame`)**, **Core Values (`coreValues`)**, a 4-dimensional **Mood Vector (`Mood`: Valence, Energy, Trust, Curiosity)**, **Opinions (`List<Opinion>`)**, **Goals (`List<Goal>`)**, a **Reflection Journal (`List<ReflectionRecord>`)**, **State Snapshots (`List<PersonaSnapshot>`)**, and a dedicated **Long-Term Memory Store (`MemoryStore`)**.
+2. **Live Brain Transplant (*Runtime Model Swapping*):** Mid-conversation, you can seamlessly switch across **42 real cloud and local providers** (**OpenCode**, **Anthropic Claude**, **Google Gemini**, **NVIDIA NIM**, **DeepSeek**, **EVREN LLM**, **OpenRouter**, **Nous Hermes**, **Ollama**, **LM Studio**, **vLLM**). `PersonaPromptBuilder` and `HybridMemoryRetriever` dynamically compile the Persona's identity, current mood, relevant opinions, and highest-scoring memories into a model-agnostic prompt block—**the model changes, but the Persona stays the same.**
+3. **Post-Session Reflection (`ReflectionService`):** At the end of a session, the Persona asynchronously reviews the dialogue, extracts durable memories (`USER_FACT`, `TECHNICAL_CONTEXT`, `EPISODIC`, `SELF_OPINION`), updates its opinion confidence scores, adjusts its mood vector, and writes a first-person journal entry.
 4. **Principled Technical Objection (`AutonomyPolicy`):** Built-in anti-sycophancy guidelines empower the Persona to respectfully challenge architectural anti-patterns or requests that violate its core engineering values.
 
 ---
@@ -198,7 +198,7 @@ Architected by **[MrSpy00](https://github.com/MrSpy00)** at **[aegisSoft (aegiss
 | **High-DPI Vector SVG Icons (`AegisIcons`)** | `AegisIcons` + JavaFX `SVGPath` | Eliminates OS font-dependent emoji glyphs with crisp vector SVG paths, preventing broken square box (`[]`) tofu artifacts across all Windows versions. |
 | **70+ Language Code & Chat Export** | `ExportService` + `FileChooser` Filters | Canonical syntax detection across 70+ languages (C++, Rust, Go, Python, Java, TS, Kotlin, Dart) and Markdown/JSON/TXT export filters. |
 | **Custom Theme-Integrated Window Chrome** | `StageStyle.UNDECORATED` + `WindowChromeHelper` | Replaces the native OS titlebar with a theme-integrated header bar (`─`, `□`/`❐`, `✕`), window drag, double-click maximize/restore, and 8-edge resize. |
-| **6-Category Settings Center** | `SettingsDialog` + `AppSettings` + `AegisToggleSwitch` | Centralizes Appearance & Theme, 42 Providers & Live Model Probing, Generation Defaults, Persona & Cognitive Evolution, Security & Key Vault, and Storage & Shortcuts. |
+| **8-Category Settings Center** | `SettingsDialog` + `AppSettings` + `AegisToggleSwitch` | Centralizes Providers & Live Probing, Inference Parameters, Persona/Memory/Autonomy, USER/SOUL Profile, Appearance/Theme, Security & AES-256 Vault, Tools & Plugins, and Storage & Shortcuts. |
 | **Rich Native Markdown Renderer** | `MarkdownRenderer` + `MessageCell` | Converts headings, bold/italic spans, inline code badges, tables, blockquotes, lists, and copyable fenced code blocks into styled JavaFX nodes. |
 | **Hybrid Memory Retrieval** | `HybridMemoryRetriever` (`MemoryRetriever` Strategy) | Combines BM25-inspired token/stem overlap, semantic tag matching, importance weighting (`[0.0 - 1.0]`), exponential recency decay, and pinned memory boosts. |
 | **4-Tier Zero-Leak Key Vault** | `KeyVaultService` | Supports automatic `.env` parsing, OS environment variables (`ENV_VAR`), volatile RAM (`SESSION_MEMORY`), and **AES-256-GCM + PBKDF2 (`ENCRYPTED_VAULT`)**. |
@@ -221,7 +221,7 @@ java -jar aegisai-studio-1.0.0-portable.jar
 powershell -ExecutionPolicy Bypass -File .\scripts\build-portable-exe.ps1
 ```
 
-### 4. Run the 50 Automated JUnit 5 Verification & Security Audit Tests
+### 4. Run the 60 Automated JUnit 5 Verification & Security Audit Tests
 ```powershell
 .\mvnw.cmd clean test
 ```

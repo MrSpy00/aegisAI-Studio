@@ -82,16 +82,6 @@ public class App extends Application {
                 applyNativeWindowIcon(stage.getTitle());
             }
         });
-        new java.util.Timer(true).schedule(new java.util.TimerTask() {
-            @Override
-            public void run() {
-                javafx.application.Platform.runLater(() -> {
-                    if (stage.isShowing() && stage.isFocused()) {
-                        applyNativeWindowIcon(stage.getTitle());
-                    }
-                });
-            }
-        }, 300);
     }
 
     private static void initAppUserModelId() {

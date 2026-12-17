@@ -1,7 +1,14 @@
 package com.aegissoft.aegisai.tool;
 
+import com.aegissoft.aegisai.memory.JsonMemoryStore;
+import com.aegissoft.aegisai.memory.MemoryRetriever;
+import com.aegissoft.aegisai.memory.MemoryStore;
 import com.aegissoft.aegisai.model.AppSettings;
+import com.aegissoft.aegisai.model.Persona;
+import com.aegissoft.aegisai.persona.PersonaPromptBuilder;
+import com.aegissoft.aegisai.provider.LLMProvider;
 import com.aegissoft.aegisai.storage.AppPaths;
+import com.aegissoft.aegisai.storage.Repository;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -10,19 +17,42 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 public final class ToolRegistry {
     private final Map<String, Tool> tools = new ConcurrentHashMap<>();
     private final AppSettings settings;
     private final AppPaths appPaths;
+    private final MemoryStore memoryStore;
+    private final Supplier<Optional<LLMProvider>> activeBrainSupplier;
+    private final Repository<Persona, String> personaRepository;
+    private final MemoryRetriever memoryRetriever;
+    private final PersonaPromptBuilder promptBuilder;
 
     public ToolRegistry(AppSettings settings) {
         this(settings, new AppPaths());
     }
 
     public ToolRegistry(AppSettings settings, AppPaths appPaths) {
+        this(settings, appPaths, new JsonMemoryStore(appPaths), Optional::empty, null, null, null);
+    }
+
+    public ToolRegistry(
+        AppSettings settings,
+        AppPaths appPaths,
+        MemoryStore memoryStore,
+        Supplier<Optional<LLMProvider>> activeBrainSupplier,
+        Repository<Persona, String> personaRepository,
+        MemoryRetriever memoryRetriever,
+        PersonaPromptBuilder promptBuilder
+    ) {
         this.settings = Objects.requireNonNull(settings, "settings null olamaz.");
         this.appPaths = Objects.requireNonNull(appPaths, "appPaths null olamaz.");
+        this.memoryStore = memoryStore != null ? memoryStore : new JsonMemoryStore(appPaths);
+        this.activeBrainSupplier = activeBrainSupplier != null ? activeBrainSupplier : Optional::empty;
+        this.personaRepository = personaRepository;
+        this.memoryRetriever = memoryRetriever;
+        this.promptBuilder = promptBuilder;
         registerDefaults();
     }
 
@@ -34,9 +64,9 @@ public final class ToolRegistry {
         register(new WebSearchTool());
         register(new ShellCommandTool(settings));
         register(new SessionSearchTool(appPaths));
-        register(new MemoryInspectorTool(appPaths));
-        register(new SubagentTool());
-        register(new AgentTeamsTool());
+        register(new MemoryInspectorTool(appPaths, memoryStore));
+        register(new SubagentTool(activeBrainSupplier, personaRepository, memoryRetriever, promptBuilder));
+        register(new AgentTeamsTool(activeBrainSupplier, personaRepository, memoryRetriever, promptBuilder));
     }
 
     public void register(Tool tool) {
@@ -85,6 +115,7 @@ public final class ToolRegistry {
                 list.add(t.getDefinition());
             }
         }
+        list.sort((a, b) -> a.getName().compareToIgnoreCase(b.getName()));
         return Collections.unmodifiableList(list);
     }
 
@@ -94,14 +125,15 @@ public final class ToolRegistry {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("<available_tools>\n");
-        sb.append("Aşağıdaki yerel sistem araçlarını kullanabilirsin. Bir aracı tetiklemek için yanıtında doğrudan şu formatı kullan:\n");
-        sb.append("[TOOL_CALL: araç_adı | argüman]\n");
-        sb.append("veya <tool_call name=\"araç_adı\">argüman</tool_call>\n\n");
+        sb.append("Aşağıdaki gerçek yerel/çevrimiçi araçlara doğrudan erişimin vardır. ");
+        sb.append("Bir aracı tetiklemek istediğinde yanıtında yalnızca şu formatı kullan:\n");
+        sb.append("[TOOL_CALL: araç_adı | argüman]\n\n");
         for (ToolDefinition d : defs) {
-            sb.append("- ").append(d.getName()).append(": ").append(d.getDescription()).append(" (Örnek: `").append(d.getUsageExample()).append("`)\n");
+            sb.append("- ").append(d.getName()).append(": ").append(d.getDescription())
+              .append(" (Kullanım: `[TOOL_CALL: ").append(d.getName()).append(" | argüman]`, Örnek: `")
+              .append(d.getUsageExample()).append("`)\n");
         }
-        sb.append("</available_tools>\n");
+        sb.append("Doğrulanması gereken hesaplama, web araması, dosya/kod incelemesi veya sistem bilgisi istendiğinde tahmin yürütmek yerine ilgili aracı çağır.");
         return sb.toString();
     }
 }

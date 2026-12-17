@@ -1,7 +1,6 @@
 package com.aegissoft.aegisai.storage;
 
 import com.aegissoft.aegisai.model.Conversation;
-import com.aegissoft.aegisai.model.ProviderPreset;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
@@ -93,18 +92,8 @@ public class JsonConversationRepository implements Repository<Conversation, Stri
             if (conv == null || conv.getId() == null || conv.getId().isBlank()) {
                 return Optional.empty();
             }
-            if ("Mimari & Beyin Nakli Gösterimi".equals(conv.getTitle())
-                || raw.contains("aegis-neural-sim")
-                || (conv.getActiveModel() != null && conv.getActiveModel().contains("aegis-neural-sim"))) {
-                try {
-                    Files.deleteIfExists(path);
-                } catch (IOException ignored) {
-                }
-                return Optional.empty();
-            }
-            if ("profile-mock".equals(conv.getActiveProfileId())) {
-                conv.setActiveProfileId(ProviderPreset.OPENROUTER.getProfileId());
-                conv.setActiveModel(ProviderPreset.OPENROUTER.getDefaultModel());
+            if ("persona-aegis-prime".equals(conv.getPersonaId()) || "persona-aegis-ai".equals(conv.getPersonaId())) {
+                conv.setPersonaId("persona-aegis");
                 save(conv);
             }
             return Optional.of(conv);

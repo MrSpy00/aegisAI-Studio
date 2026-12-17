@@ -21,25 +21,31 @@ public final class WebSearchTool implements Tool {
         "web_search Java 21 Virtual Threads"
     );
 
-    private static final Pattern RESULT_SNIPPET = Pattern.compile(
-        "<a[^>]+class=\"result__snippet\"[^>]*>(.*?)</a>",
+    private static final Pattern RESULT_TITLE_LINK = Pattern.compile(
+        "<a[^>]+class=\"result__a\"[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>",
         Pattern.CASE_INSENSITIVE | Pattern.DOTALL
     );
 
-    private static final Pattern RESULT_URL = Pattern.compile(
-        "<a[^>]+class=\"result__url\"[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>",
+    private static final Pattern RESULT_SNIPPET = Pattern.compile(
+        "<a[^>]+class=\"result__snippet\"[^>]*>(.*?)</a>",
         Pattern.CASE_INSENSITIVE | Pattern.DOTALL
     );
 
     private static final Pattern HTML_TAGS = Pattern.compile("<[^>]+>");
 
     private final HttpClient httpClient;
+    private final HttpClient directHttpClient;
 
     public WebSearchTool() {
         this.httpClient = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_2)
             .connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
+        this.directHttpClient = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_2)
+            .connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.NEVER)
             .build();
     }
 
@@ -108,37 +114,175 @@ public final class WebSearchTool implements Tool {
     }
 
     private ToolResult fetchDirectDomainSnippet(String target, long elapsed) {
-        String url = target.startsWith("http") ? target : "https://" + target;
+        String input = target.startsWith("http") ? target : "https://" + target;
+        URI currentUri;
         try {
-            HttpRequest siteReq = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(6))
-                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
-                .GET()
-                .build();
-            HttpResponse<String> resp = httpClient.send(siteReq, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            String title = "Site Başlığı Belirsiz";
-            Matcher titleMatcher = Pattern.compile("<title>(.*?)</title>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL).matcher(resp.body());
-            if (titleMatcher.find()) {
-                title = sanitize(titleMatcher.group(1));
-            }
-            return ToolResult.ok("web_search", "Hedef URL Doğrulandı (" + url + "):\nBaşlık: " + title + "\nHTTP Durumu: " + resp.statusCode(), elapsed);
+            currentUri = URI.create(input);
         } catch (Exception ex) {
-            return ToolResult.ok("web_search", "Hedef URL: " + url + " sorgulandı ancak güvenlik doğrulaması devrede.", elapsed);
+            return ToolResult.error("web_search", "Geçersiz URL: " + input, elapsed);
+        }
+        for (int hop = 0; hop <= 3; hop++) {
+            String scheme = currentUri.getScheme() == null ? "" : currentUri.getScheme().toLowerCase(java.util.Locale.ROOT);
+            if (!scheme.equals("http") && !scheme.equals("https")) {
+                return ToolResult.error("web_search", "Güvenlik kuralı: Yalnızca HTTP/HTTPS adresleri sorgulanabilir: " + currentUri, elapsed);
+            }
+            if (isPrivateOrLoopbackHost(currentUri)) {
+                return ToolResult.error("web_search", "Güvenlik kuralı: Yerel veya özel ağ adresleri (SSRF) sorgulanamaz: " + currentUri, elapsed);
+            }
+            try {
+                HttpRequest siteReq = HttpRequest.newBuilder()
+                    .uri(currentUri)
+                    .timeout(Duration.ofSeconds(6))
+                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+                    .GET()
+                    .build();
+                HttpResponse<String> resp = directHttpClient.send(siteReq, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (isRedirectStatus(resp.statusCode())) {
+                    String location = resp.headers().firstValue("location").orElse("").trim();
+                    if (!location.isEmpty() && hop < 3) {
+                        currentUri = currentUri.resolve(location);
+                        continue;
+                    }
+                }
+                String title = "Site Başlığı Belirsiz";
+                Matcher titleMatcher = Pattern.compile("<title>(.*?)</title>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL).matcher(resp.body());
+                if (titleMatcher.find()) {
+                    title = sanitize(titleMatcher.group(1));
+                }
+                return ToolResult.ok("web_search", "Hedef URL Doğrulandı (" + currentUri + "):\nBaşlık: " + title + "\nHTTP Durumu: " + resp.statusCode(), elapsed);
+            } catch (Exception ex) {
+                return ToolResult.error("web_search", "Hedef URL sorgulanamadı (" + currentUri + "): " + ex.getMessage(), elapsed);
+            }
+        }
+        return ToolResult.error("web_search", "Hedef URL çok fazla yönlendirme içeriyor: " + input, elapsed);
+    }
+
+    private static boolean isRedirectStatus(int status) {
+        return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+    }
+
+    public static boolean isPrivateOrLoopbackHost(URI uri) {
+        if (uri == null || uri.getHost() == null || uri.getHost().isBlank()) {
+            return true;
+        }
+        String host = uri.getHost().trim().toLowerCase();
+        if ("localhost".equals(host) || host.endsWith(".local") || host.endsWith(".internal")) {
+            return true;
+        }
+        try {
+            java.net.InetAddress[] addresses = java.net.InetAddress.getAllByName(host);
+            if (addresses.length == 0) {
+                return true;
+            }
+            for (java.net.InetAddress addr : addresses) {
+                if (addr.isAnyLocalAddress()
+                    || addr.isLoopbackAddress()
+                    || addr.isLinkLocalAddress()
+                    || addr.isSiteLocalAddress()
+                    || addr.isMulticastAddress()
+                    || isNonPublicAddress(addr)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (Exception e) {
+            return true;
         }
     }
 
+    private static boolean isNonPublicAddress(java.net.InetAddress addr) {
+        byte[] bytes = addr.getAddress();
+        if (bytes.length == 4) {
+            int b0 = bytes[0] & 0xFF;
+            int b1 = bytes[1] & 0xFF;
+            int b2 = bytes[2] & 0xFF;
+            if (b0 == 0 || b0 >= 240) {
+                return true;
+            }
+            if (b0 == 100 && b1 >= 64 && b1 <= 127) {
+                return true;
+            }
+            if (b0 == 192 && b1 == 0 && b2 == 0) {
+                return true;
+            }
+            if (b0 == 198 && (b1 == 18 || b1 == 19)) {
+                return true;
+            }
+            return false;
+        }
+        if (bytes.length == 16) {
+            int first = bytes[0] & 0xFF;
+            return first == 0xFC || first == 0xFD;
+        }
+        return false;
+    }
+
     private List<String> parseResults(String html) {
-        List<String> results = new ArrayList<>();
-        Matcher matcher = RESULT_SNIPPET.matcher(html);
-        while (matcher.find() && results.size() < 5) {
-            String rawSnippet = matcher.group(1);
-            String clean = sanitize(rawSnippet);
+        List<String> titles = new ArrayList<>();
+        List<String> urls = new ArrayList<>();
+        Matcher linkMatcher = RESULT_TITLE_LINK.matcher(html);
+        while (linkMatcher.find() && titles.size() < 5) {
+            String rawHref = decodeDdgHref(linkMatcher.group(1));
+            String cleanTitle = sanitize(linkMatcher.group(2));
+            if (!cleanTitle.isBlank()) {
+                titles.add(cleanTitle);
+                urls.add(rawHref);
+            }
+        }
+
+        List<String> snippets = new ArrayList<>();
+        Matcher snippetMatcher = RESULT_SNIPPET.matcher(html);
+        while (snippetMatcher.find() && snippets.size() < 5) {
+            String clean = sanitize(snippetMatcher.group(1));
             if (!clean.isBlank()) {
-                results.add(clean);
+                snippets.add(clean);
+            }
+        }
+
+        int count = Math.max(titles.size(), snippets.size());
+        List<String> results = new ArrayList<>();
+        for (int i = 0; i < Math.min(count, 5); i++) {
+            StringBuilder item = new StringBuilder();
+            if (i < titles.size()) {
+                item.append("**").append(titles.get(i)).append("**");
+                if (i < urls.size() && !urls.get(i).isBlank()) {
+                    item.append(" (").append(urls.get(i)).append(")");
+                }
+            }
+            if (i < snippets.size()) {
+                if (!item.isEmpty()) {
+                    item.append("\n   ");
+                }
+                item.append(snippets.get(i));
+            }
+            if (!item.isEmpty()) {
+                results.add(item.toString());
             }
         }
         return results;
+    }
+
+    private static String decodeDdgHref(String href) {
+        if (href == null || href.isBlank()) {
+            return "";
+        }
+        String clean = href.replace("&amp;", "&");
+        int idx = clean.indexOf("uddg=");
+        if (idx >= 0) {
+            String encoded = clean.substring(idx + 5);
+            int amp = encoded.indexOf('&');
+            if (amp >= 0) {
+                encoded = encoded.substring(0, amp);
+            }
+            try {
+                return java.net.URLDecoder.decode(encoded, StandardCharsets.UTF_8);
+            } catch (Exception ignored) {
+            }
+        }
+        if (clean.startsWith("//")) {
+            return "https:" + clean;
+        }
+        return clean;
     }
 
     private static String sanitize(String raw) {

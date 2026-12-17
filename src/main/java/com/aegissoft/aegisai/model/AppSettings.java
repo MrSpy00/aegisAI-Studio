@@ -44,7 +44,7 @@ public final class AppSettings {
     private boolean autoDiscoverModelsOnSelect = true;
     private String globalSystemInstructionPrefix = "";
 
-    private String defaultPersonaId = "persona-aegis-ai";
+    private String defaultPersonaId = "persona-aegis";
     private boolean autoCompressEnabled = false;
     private int autoCompressMessageThreshold = 36;
     private int autoCompressTokenThreshold = 36000;
@@ -251,8 +251,10 @@ public final class AppSettings {
     }
 
     public String getDefaultPersonaId() {
-        if (defaultPersonaId == null || defaultPersonaId.isBlank() || "persona-aegis-prime".equals(defaultPersonaId)) {
-            return "persona-aegis-ai";
+        if (defaultPersonaId == null || defaultPersonaId.isBlank()
+            || "persona-aegis-prime".equals(defaultPersonaId)
+            || "persona-aegis-ai".equals(defaultPersonaId)) {
+            return "persona-aegis";
         }
         return defaultPersonaId;
     }

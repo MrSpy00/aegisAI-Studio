@@ -108,10 +108,13 @@ public class CommandPaletteDialog {
                     row.setPadding(new Insets(6, 10, 6, 10));
 
                     Label cmdLabel = new Label(item.command());
-                    cmdLabel.setStyle("-fx-font-family: 'Consolas', 'Courier New', monospace; -fx-font-weight: bold; -fx-text-fill: -m3-primary; -fx-background-color: -m3-surface-low; -fx-background-radius: 6px; -fx-padding: 3 8 3 8; -fx-font-size: 12.5px;");
+                    cmdLabel.getStyleClass().add("m3-cmd-badge");
+                    cmdLabel.setMinWidth(Region.USE_PREF_SIZE);
 
                     Label descLabel = new Label(item.description());
-                    descLabel.setStyle("-fx-text-fill: -m3-text-primary; -fx-font-size: 12.5px;");
+                    descLabel.getStyleClass().add("m3-text-primary");
+                    descLabel.setWrapText(true);
+                    descLabel.setMinHeight(Region.USE_PREF_SIZE);
                     HBox.setHgrow(descLabel, Priority.ALWAYS);
 
                     row.getChildren().addAll(cmdLabel, descLabel);

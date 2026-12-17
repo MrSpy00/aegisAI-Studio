@@ -31,7 +31,7 @@ class ContextCompressionServiceTest {
         settings.setAutoCompressMessageThreshold(6);
         settings.setAutoCompressTokenThreshold(5000);
 
-        Conversation conv = new Conversation("Test Oturumu", "persona-aegis-ai", "test-brain", "test-model");
+        Conversation conv = new Conversation("Test Oturumu", "persona-aegis", "test-brain", "test-model");
         assertFalse(service.shouldAutoCompress(conv, settings));
 
         for (int i = 0; i < 5; i++) {
@@ -54,12 +54,12 @@ class ContextCompressionServiceTest {
         List<ChatMessage> messages = List.of(
             ChatMessage.userMessage("Kullanıcı mimari olarak Java 21 ve Maven kullanımını tercih ediyor.", List.of()),
             new ChatMessage(Role.ASSISTANT, "Anlaşıldı, projemizde polimorfizm ve nesne yönelimli temiz tasarım kural olarak benimsenmiştir."),
-            ChatMessage.userMessage("Geliştirici ana makinesinde RTX 5070 Ti ekran kartı üzerinde yerel modeller çalıştırıyor.", List.of())
+            ChatMessage.userMessage("Sistem yöneticisi yerel sunucu üzerinde açık kaynak modelleri çalıştırıyor.", List.of())
         );
 
-        int count = service.extractMemoriesFromMessages(messages, "persona-aegis-ai");
+        int count = service.extractMemoriesFromMessages(messages, "persona-aegis");
         assertTrue(count >= 1);
-        var memories = memoryStore.all("persona-aegis-ai");
+        var memories = memoryStore.all("persona-aegis");
         assertFalse(memories.isEmpty());
         assertTrue(memories.stream().anyMatch(m -> m.getTags().contains("auto-compaction")));
     }
@@ -72,7 +72,7 @@ class ContextCompressionServiceTest {
         JsonConversationRepository convRepo = new JsonConversationRepository(appPaths);
         ContextCompressionService service = new ContextCompressionService(memoryStore, convRepo);
 
-        Conversation conv = new Conversation("Kompaksiyon Testi", "persona-aegis-ai", "test-brain", "test-model");
+        Conversation conv = new Conversation("Kompaksiyon Testi", "persona-aegis", "test-brain", "test-model");
         for (int i = 0; i < 15; i++) {
             conv.addMessage(ChatMessage.userMessage("Kullanıcı Mesajı #" + i + " - aegisAI Studio mimarisinde kalıcı persona hafızası, sıfır mock ilkesi, 42 sağlayıcı protokolü ve çok katmanlı token tasarrufu analizi yürütülmektedir.", List.of()));
             conv.addMessage(new ChatMessage(Role.ASSISTANT, "Asistan Yanıtı #" + i + " - Sistem kuralları başarıyla doğrulanmıştır. Her bir sağlayıcı OpenAI SSE, Anthropic SSE ve yerel modeller üzerinden çalışacak şekilde yapılandırılmıştır."));
@@ -82,7 +82,7 @@ class ContextCompressionServiceTest {
         int initialSize = conv.getMessages().size();
         assertEquals(30, initialSize);
 
-        ContextCompressionService.CompressionResult result = service.compress(conv, "persona-aegis-ai", null);
+        ContextCompressionService.CompressionResult result = service.compress(conv, "persona-aegis", null);
 
         assertTrue(result.success());
         assertEquals(30, result.messagesBefore());

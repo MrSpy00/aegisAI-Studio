@@ -62,6 +62,7 @@ public class PersonaRoomPane {
     private final JsonPersonaRepository personaRepository;
     private final ProviderRegistry providerRegistry;
     private final KeyVaultService keyVaultService;
+    private java.util.function.BiConsumer<String, List<com.aegissoft.aegisai.model.ChatMessage>> onImportTranscriptToChat;
 
     private int currentTurnIndex = 0;
     private int completedTurnsCount = 0;
@@ -119,6 +120,10 @@ public class PersonaRoomPane {
         this.personaRepository = personaRepository;
         this.providerRegistry = providerRegistry;
         this.keyVaultService = keyVaultService;
+    }
+
+    public void setOnImportTranscriptToChat(java.util.function.BiConsumer<String, List<com.aegissoft.aegisai.model.ChatMessage>> callback) {
+        this.onImportTranscriptToChat = callback;
     }
 
     private boolean isProfileReady(ProviderProfile p) {
@@ -224,7 +229,7 @@ public class PersonaRoomPane {
         seatsGrid.add(buildSeatBox(seat3), 2, 0);
 
         TextField topicField = new TextField(
-            "Bir yapay zeka uygulamasında 'Persona' neden yalnızca bir system prompt olmamalı, diskte yaşayan kalıcı bir varlık olmalıdır?"
+            "Bir yapay zeka uygulamasında asistan kimliği ve hafızası neden tek bir modelden ayrılıp yerel diskte saklanmalıdır?"
         );
         topicField.setMinWidth(0);
         HBox.setHgrow(topicField, Priority.ALWAYS);
@@ -358,10 +363,27 @@ public class PersonaRoomPane {
         exportBtn.getStyleClass().add("m3-btn-tonal");
         exportBtn.setMinWidth(Region.USE_PREF_SIZE);
 
+        Button sendToChatBtn = new Button("Sohbete Aktar");
+        sendToChatBtn.setGraphic(AegisIcons.styledIcon(AegisIcons.MESSAGE, 0.70, "m3-icon-primary"));
+        sendToChatBtn.getStyleClass().add("m3-btn-tonal");
+        sendToChatBtn.setMinWidth(Region.USE_PREF_SIZE);
+        sendToChatBtn.setTooltip(new Tooltip("Konsey tartışmasını yeni bir sohbet oturumu olarak ana stüdyoya aktar"));
+        sendToChatBtn.setOnAction(e -> {
+            List<com.aegissoft.aegisai.model.ChatMessage> transcript = roomService.getRoomTranscript();
+            if (transcript.isEmpty()) {
+                MaterialDialog.showInfo(stage, "Konsey Odası", "Aktarılacak konuşma yok", "Önce en az bir konsey turu başlatın.");
+                return;
+            }
+            if (onImportTranscriptToChat != null) {
+                onImportTranscriptToChat.accept(topicField.getText().trim(), transcript);
+                MaterialDialog.showInfo(stage, "Sohbete Aktarıldı", "Konsey tutanağı ana çalışma alanına eklendi", "Yeni sohbet oturumundan tartışmayı sürdürebilirsiniz.");
+            }
+        });
+
         HBox topicRow = new HBox(8, new Label("Gündem:"), topicField);
         topicRow.setAlignment(Pos.CENTER_LEFT);
 
-        FlowPane actionsBar = new FlowPane(8, 6, startTopicBtn, nextTurnBtn, stopTurnBtn, autoDebateBtn, synthesisBtn, exportBtn);
+        FlowPane actionsBar = new FlowPane(8, 6, startTopicBtn, nextTurnBtn, stopTurnBtn, autoDebateBtn, synthesisBtn, sendToChatBtn, exportBtn);
         actionsBar.setAlignment(Pos.CENTER_LEFT);
 
         VBox topSection = new VBox(8, seatsGrid, topicRow, actionsBar);
@@ -679,7 +701,7 @@ public class PersonaRoomPane {
                         }
                         sb.append("\n");
                         if (!msg.getReasoning().isBlank()) {
-                            sb.append("> **Bilişsel Düşünce:** ").append(msg.getReasoning().replace("\n", "\n> ")).append("\n\n");
+                            sb.append("> **Düşünme Süreci:** ").append(msg.getReasoning().replace("\n", "\n> ")).append("\n\n");
                         }
                         sb.append(msg.getContent()).append("\n\n---\n\n");
                     }
@@ -728,6 +750,36 @@ public class PersonaRoomPane {
         ComboBox<Persona> personaCombo = new ComboBox<>(FXCollections.observableArrayList(personas));
         personaCombo.setMaxWidth(Double.MAX_VALUE);
         personaCombo.setMinWidth(0);
+        personaCombo.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(Persona item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    Label n = new Label(item.getName());
+                    n.setStyle("-fx-font-weight: 700; -fx-font-size: 12px; -fx-text-fill: -m3-text-primary;");
+                    Label r = new Label(item.getRoleTitle() != null ? item.getRoleTitle() : "");
+                    r.getStyleClass().add("muted-label");
+                    r.setStyle("-fx-font-size: 10.5px;");
+                    setGraphic(new VBox(1, n, r));
+                    setText(null);
+                }
+            }
+        });
+        personaCombo.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Persona item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item.getName());
+                    setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+                }
+            }
+        });
         if (!personas.isEmpty()) {
             personaCombo.getSelectionModel().select(Math.min(defaultPersonaIdx, personas.size() - 1));
         }

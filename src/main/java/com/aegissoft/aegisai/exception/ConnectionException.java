@@ -7,7 +7,7 @@ public class ConnectionException extends ProviderException {
             0,
             "CONNECTION_FAILED",
             message,
-            "Sunucuya ulaşılamadı. LM Studio / Ollama sunucusunun açık olduğundan emin olun veya çevrimdışı demo için 'Offline Mock Brain' seçin.",
+            "Sunucuya ulaşılamadı. Yerel sunucunun (LM Studio / Ollama) veya uzak uç noktanın açık olduğunu ve ağ bağlantınızı doğrulayın.",
             cause
         );
     }

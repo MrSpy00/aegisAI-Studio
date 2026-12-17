@@ -55,7 +55,7 @@ public class ContextCompressionService {
             return false;
         }
         List<ChatMessage> msgs = conversation.getMessages();
-        if (msgs == null || msgs.size() < settings.getAutoCompressMessageThreshold()) {
+        if (msgs == null || msgs.isEmpty()) {
             return false;
         }
         int tokens = estimateConversationTokens(msgs);
@@ -196,7 +196,12 @@ public class ContextCompressionService {
             "- **Devam Eden Görevler ve Sıradaki Adımlar:**\n\n" +
             "Sohbet Geçmişi:\n" + transcript;
 
+        String modelToUse = provider.getProfile() != null && !provider.getProfile().getDefaultModel().isBlank()
+            ? provider.getProfile().getDefaultModel()
+            : "default";
+
         ChatRequest request = ChatRequest.builder()
+            .model(modelToUse)
             .systemContext("Sen yüksek hassasiyetli bir Context Compaction ve Semantik Sıkıştırma uzmanısın. Gereksiz dolgu cümleleri kurmadan yalnızca doğrudan maddeler halinde özetle.")
             .addMessage(ChatMessage.userMessage(prompt, List.of()))
             .temperature(0.2)
@@ -204,10 +209,10 @@ public class ContextCompressionService {
             .stream(true)
             .build();
 
-        StringBuilder result = new StringBuilder();
+        StringBuffer result = new StringBuffer();
         CountDownLatch latch = new CountDownLatch(1);
 
-        provider.chat(request, new StreamListener() {
+        com.aegissoft.aegisai.provider.StreamSession session = provider.chat(request, new StreamListener() {
             @Override
             public void onToken(String token) {
                 result.append(token);
@@ -215,6 +220,9 @@ public class ContextCompressionService {
 
             @Override
             public void onComplete(String fullText, long elapsedMs) {
+                if (result.isEmpty() && fullText != null && !fullText.isBlank()) {
+                    result.append(fullText);
+                }
                 latch.countDown();
             }
 
@@ -225,11 +233,17 @@ public class ContextCompressionService {
         });
 
         try {
-            boolean done = latch.await(14, TimeUnit.SECONDS);
+            boolean done = latch.await(16, TimeUnit.SECONDS);
+            if (!done && session != null) {
+                session.cancel();
+            }
             if (done && !result.toString().isBlank()) {
                 return result.toString();
             }
         } catch (InterruptedException ignored) {
+            if (session != null) {
+                session.cancel();
+            }
             Thread.currentThread().interrupt();
         }
         return null;

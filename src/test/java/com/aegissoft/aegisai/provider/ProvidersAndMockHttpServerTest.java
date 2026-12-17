@@ -347,17 +347,23 @@ class ProvidersAndMockHttpServerTest {
     }
 
     @Test
-    @DisplayName("liveProviderConnectivityAndSslTest verifies ssl bypass and model probe on configured providers")
+    @DisplayName("liveProviderConnectivityAndSslTest verifies permissive SSL toggle and model probe without hardcoded bypass")
     void liveProviderConnectivityAndSslTest(@TempDir Path tempDir) {
         AppPaths appPaths = new AppPaths(tempDir);
         KeyVaultService vault = new KeyVaultService(appPaths);
 
-        ProviderProfile evrenProfile = ProviderPreset.EVREN_LLM.toProfile();
-        LLMProvider evrenProvider = ProviderFactory.create(evrenProfile, vault);
-        ProviderProbeResult evrenProbe = evrenProvider.probeModelsAndHealth();
-        assertNotNull(evrenProbe);
-        assertFalse(evrenProbe.statusSummary().contains("SunCertPathBuilderException"), "SSL PKIX cert error must be bypassed");
-        assertFalse(evrenProbe.statusSummary().contains("certificate_unknown"), "SSL cert error must be bypassed");
+        boolean previousStrict = AbstractHttpProvider.isStrictTlsVerification();
+        try {
+            AbstractHttpProvider.setStrictTlsVerification(false);
+            ProviderProfile evrenProfile = ProviderPreset.EVREN_LLM.toProfile();
+            LLMProvider evrenProvider = ProviderFactory.create(evrenProfile, vault);
+            ProviderProbeResult evrenProbe = evrenProvider.probeModelsAndHealth();
+            assertNotNull(evrenProbe);
+            assertFalse(evrenProbe.statusSummary().contains("SunCertPathBuilderException"), "Permissive SSL mode must bypass PKIX error");
+            assertFalse(evrenProbe.statusSummary().contains("certificate_unknown"), "Permissive SSL mode must bypass SSL cert error");
+        } finally {
+            AbstractHttpProvider.setStrictTlsVerification(previousStrict);
+        }
 
         ProviderProfile openRouterProfile = ProviderPreset.OPENROUTER.toProfile();
         LLMProvider openRouterProvider = ProviderFactory.create(openRouterProfile, vault);

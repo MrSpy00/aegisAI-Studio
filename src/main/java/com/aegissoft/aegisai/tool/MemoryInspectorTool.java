@@ -133,7 +133,7 @@ public final class MemoryInspectorTool implements Tool {
     }
 
     private List<String> discoverPersonaIds() {
-        List<String> list = new ArrayList<>(List.of("persona-aegis-prime", "persona-aegis-ai", "persona-oop-mentor"));
+        List<String> list = new ArrayList<>(List.of("persona-aegis", "persona-oop-mentor", "persona-sentinel-auditor", "persona-hermes-polymath"));
         Path memDir = appPaths.getMemoriesDir();
         if (Files.exists(memDir) && Files.isDirectory(memDir)) {
             try (Stream<Path> s = Files.list(memDir)) {

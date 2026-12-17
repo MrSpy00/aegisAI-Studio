@@ -26,7 +26,7 @@ public class ExportService {
         ".cs", ".fs", ".vb", ".kt", ".kts", ".swift", ".m", ".mm", ".scala", ".groovy", ".gradle",
         ".rb", ".erb", ".php", ".dart", ".lua", ".r", ".jl", ".hs", ".ex", ".exs", ".erl", ".clj", ".cljs",
         ".pl", ".pm", ".zig", ".nim", ".v", ".asm", ".s", ".sql", ".graphql", ".gql",
-        ".xml", ".json", ".json5", ".jsonc", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".conf", ".env", ".properties",
+        ".xml", ".json", ".json5", ".jsonc", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".conf", ".properties",
         ".md", ".markdown", ".mdx", ".txt", ".rst", ".adoc", ".tex", ".csv", ".tsv", ".log",
         ".css", ".scss", ".sass", ".less", ".html", ".htm", ".vue", ".svelte", ".astro",
         ".sh", ".bash", ".zsh", ".fish", ".ps1", ".psm1", ".bat", ".cmd",
@@ -35,7 +35,7 @@ public class ExportService {
 
     private static final Set<String> KNOWN_EXACT_NAMES = Set.of(
         "dockerfile", "containerfile", "makefile", "cmakelists.txt", "license", "readme",
-        ".gitignore", ".gitattributes", ".editorconfig", ".env", ".env.example", "gemini.md"
+        ".gitignore", ".gitattributes", ".editorconfig", ".env.example", "gemini.md"
     );
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
@@ -53,6 +53,9 @@ public class ExportService {
 
         String fileName = file.getFileName().toString();
         String lower = fileName.toLowerCase(Locale.ROOT);
+        if (SecretFileGuard.isSensitivePath(file) || SecretFileGuard.isSensitiveFileName(fileName)) {
+            throw new StorageException("Güvenlik politikası: .env, anahtar, sertifika ve gizli yapılandırma dosyaları sohbete eklenemez: " + fileName);
+        }
         boolean allowed = ALLOWED_EXTENSIONS.stream().anyMatch(lower::endsWith)
             || KNOWN_EXACT_NAMES.contains(lower)
             || isTextFile(file);
@@ -173,7 +176,7 @@ public class ExportService {
             };
             md.append(header).append("\n\n");
             if (!msg.getReasoningContent().isBlank()) {
-                md.append("> **Bilişsel Düşünme İzi:** ").append(msg.getReasoningContent().replace("\n", "\n> ")).append("\n\n");
+                md.append("> **Düşünme Süreci:** ").append(msg.getReasoningContent().replace("\n", "\n> ")).append("\n\n");
             }
             md.append(msg.getContent()).append("\n\n---\n\n");
         }

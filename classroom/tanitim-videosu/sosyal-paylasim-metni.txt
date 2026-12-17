@@ -1,0 +1,2 @@
+aegisAI Studio: Model değişse de asistan hafızası ve kimliği yerel diskte yaşamaya devam eder.
+42 sağlayıcı arasında Canlı Beyin Nakli, 3 kişilik Konsey Odası ve AES-256-GCM kasa ile Java 21 + JavaFX 21 masaüstü çalışma istasyonu.

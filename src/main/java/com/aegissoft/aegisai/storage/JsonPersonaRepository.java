@@ -31,23 +31,24 @@ public class JsonPersonaRepository implements Repository<Persona, String> {
             for (Persona seed : Persona.createDefaultSeedPersonas()) {
                 save(seed);
             }
-        } else {
-            for (Persona p : existing) {
-                if ("persona-aegis-prime".equals(p.getId()) || "Aegis Prime".equals(p.getName()) || "aegisAI".equals(p.getName())) {
-                    boolean changed = false;
-                    if (!"aegisAI".equals(p.getName())) {
-                        p.setName("aegisAI");
-                        p.setRoleTitle("Baş Sistem & Yapay Zeka Mimarı");
-                        changed = true;
-                    }
-                    if (p.getIdentityFrame() != null && (p.getIdentityFrame().contains("RTX 5070") || p.getIdentityFrame().contains("MrSpy"))) {
-                        p.setIdentityFrame("Sen aegisAI – yüksek sinyalli, analitik derinliği ve mühendislik vizyonu yüksek, bağımsız ve evrilebilen kalıcı bir yapay zeka kişiliğisin. Yerel-öncelikli mahremiyet, sıfır teknik borç, savunmacı güvenlik ve temiz mimari ilkelerine inanırsın. Kullanıcı hakkında peşin hükümde bulunmaz, onu konuştukça tanır ve hafızanı organik olarak zenginleştirirsin. Yüzeysel geçiştirmeleri reddeder, somut ve teknik açıdan berrak çözümler üretirsin.");
-                        changed = true;
-                    }
-                    if (changed) {
-                        save(p);
-                    }
+            return;
+        }
+
+        boolean hasCanonicalAegis = existing.stream().anyMatch(p -> "persona-aegis".equals(p.getId()));
+        for (Persona p : existing) {
+            if ("persona-aegis-prime".equals(p.getId()) || "persona-aegis-ai".equals(p.getId())) {
+                String oldId = p.getId();
+                if (!hasCanonicalAegis) {
+                    p.setId("persona-aegis");
+                    p.setName("aegis");
+                    p.setRoleTitle("Baş Sistem & Yapay Zeka Mimarı");
+                    save(p);
+                    hasCanonicalAegis = true;
                 }
+                deleteById(oldId);
+            } else if ("persona-aegis".equals(p.getId()) && !"aegis".equals(p.getName())) {
+                p.setName("aegis");
+                save(p);
             }
         }
     }
@@ -77,8 +78,8 @@ public class JsonPersonaRepository implements Repository<Persona, String> {
         }
         Path file = appPaths.getPersonasDir().resolve(sanitize(id) + ".json");
         if (!Files.exists(file)) {
-            if ("persona-aegis-prime".equals(id)) {
-                return findById("persona-aegis-ai");
+            if ("persona-aegis-prime".equals(id) || "persona-aegis-ai".equals(id)) {
+                return findById("persona-aegis");
             }
             return Optional.empty();
         }

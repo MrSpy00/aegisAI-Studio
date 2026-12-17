@@ -227,8 +227,8 @@ public class MainView extends BorderPane {
         MotionEngine.attachTactilePhysics(sidebarToggleBtn);
         sidebarToggleBtn.setOnAction(e -> toggleSidebar());
 
-        brainCombo.setPrefWidth(180);
-        brainCombo.setMinWidth(140);
+        brainCombo.setPrefWidth(205);
+        brainCombo.setMinWidth(155);
         brainCombo.setTooltip(new Tooltip("Aktif Beyin (Yapay Zeka Sağlayıcısı)"));
         brainCombo.setOnAction(e -> {
             if (!updatingSelectors && brainCombo.getValue() != null) {
@@ -237,8 +237,8 @@ public class MainView extends BorderPane {
         });
 
         modelCombo.setEditable(true);
-        modelCombo.setPrefWidth(200);
-        modelCombo.setMinWidth(150);
+        modelCombo.setPrefWidth(220);
+        modelCombo.setMinWidth(160);
         modelCombo.setTooltip(new Tooltip("Aktif Model (Seçin veya yazarak filtreleyin)"));
         modelCombo.setOnAction(e -> {
             if (!updatingSelectors && modelCombo.getValue() != null) {
@@ -298,9 +298,48 @@ public class MainView extends BorderPane {
         MotionEngine.attachTactilePhysics(probeBtn);
         probeBtn.setOnAction(e -> onProbeModelsAndHealth.run());
 
-        personaCombo.setPrefWidth(165);
-        personaCombo.setMinWidth(130);
+        personaCombo.setPrefWidth(180);
+        personaCombo.setMinWidth(135);
         personaCombo.setTooltip(new Tooltip("Aktif Persona Kişiliği"));
+        personaCombo.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(Persona item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    Label n = new Label(item.getName());
+                    n.setStyle("-fx-font-weight: 700; -fx-font-size: 12px; -fx-text-fill: -m3-text-primary;");
+                    Label r = new Label(item.getRoleTitle() != null ? item.getRoleTitle() : "");
+                    r.getStyleClass().add("muted-label");
+                    r.setStyle("-fx-font-size: 10.5px;");
+                    VBox box = new VBox(1, n, r);
+                    setGraphic(box);
+                    setText(null);
+                }
+            }
+        });
+        personaCombo.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Persona item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    Circle dot = new Circle(3.5);
+                    dot.getStyleClass().add("m3-status-dot");
+                    Label name = new Label(item.getName());
+                    name.setStyle("-fx-font-weight: 700; -fx-text-fill: -m3-text-primary;");
+                    name.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+                    HBox box = new HBox(6, dot, name);
+                    box.setAlignment(Pos.CENTER_LEFT);
+                    setGraphic(box);
+                    setText(null);
+                }
+            }
+        });
         personaCombo.setOnAction(e -> {
             if (!updatingSelectors && personaCombo.getValue() != null) {
                 onPersonaSelected.accept(personaCombo.getValue());

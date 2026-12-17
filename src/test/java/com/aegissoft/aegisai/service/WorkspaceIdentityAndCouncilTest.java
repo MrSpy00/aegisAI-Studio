@@ -46,7 +46,7 @@ class WorkspaceIdentityAndCouncilTest {
         assertTrue(service.loadSoulMd().contains("doğrulanmış bulguları raporla"));
 
         AppSettings settings = new AppSettings();
-        settings.setUserNickname("MrSpy");
+        settings.setUserNickname("Deniz");
         settings.setUserRoleOrBio("Offensive Security Engineer");
 
         PersonaPromptBuilder builder = new PersonaPromptBuilder();
@@ -56,7 +56,7 @@ class WorkspaceIdentityAndCouncilTest {
         String localPrompt = builder.buildSystemContext(persona, List.of(), "Mimari analiz", true);
         assertTrue(localPrompt.contains("[AGENT_SOUL_MD]"));
         assertTrue(localPrompt.contains("[USER_PROFILE_MD]"));
-        assertTrue(localPrompt.contains("MrSpy"));
+        assertTrue(localPrompt.contains("Deniz"));
 
         builder.setMaskPersonalFactsForCloud(true);
         String maskedCloudPrompt = builder.buildSystemContext(persona, List.of(), "Mimari analiz", false);

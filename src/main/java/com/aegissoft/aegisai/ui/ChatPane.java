@@ -29,6 +29,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class ChatPane extends BorderPane {
     private final ObservableList<MessageViewModel> messageItems = FXCollections.observableArrayList();
@@ -54,6 +55,8 @@ public class ChatPane extends BorderPane {
     private final PauseTransition deferredScrollSettle = new PauseTransition(Duration.millis(48));
     private String userDisplayName = "Sen";
     private String userAvatarPath = "";
+    private Supplier<Boolean> markdownEnabledSupplier = () -> true;
+    private Supplier<Boolean> telemetryEnabledSupplier = () -> true;
 
     public ChatPane(
         Consumer<String> onSendText,
@@ -106,7 +109,12 @@ public class ChatPane extends BorderPane {
         bannerBox.getChildren().addAll(ctxDot, brainTransplantBanner, bannerSpacer, exportMdBtn, exportJsonBtn, cmdPaletteBtn);
         setTop(bannerBox);
 
-        messageListView.setCellFactory(lv -> new MessageCell(() -> userDisplayName, () -> userAvatarPath));
+        messageListView.setCellFactory(lv -> new MessageCell(
+            () -> userDisplayName,
+            () -> userAvatarPath,
+            () -> markdownEnabledSupplier.get(),
+            () -> telemetryEnabledSupplier.get()
+        ));
         messageListView.skinProperty().addListener((obs, oldSkin, newSkin) -> attachScrollObserver());
         messageListView.addEventFilter(ScrollEvent.SCROLL, event -> {
             if (event.getDeltaY() > 0.0) {
@@ -137,21 +145,32 @@ public class ChatPane extends BorderPane {
             "Mesaj yazın, dosya sürükleyin veya '/' ile araçları çağırın. Model değişse de seçili kişiliğin hafızası korunur."
         );
         emptySubtitle.setWrapText(true);
-        emptySubtitle.setMaxWidth(470);
+        emptySubtitle.setMaxWidth(490);
+        emptySubtitle.setMinHeight(Region.USE_PREF_SIZE);
         emptySubtitle.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
         emptySubtitle.getStyleClass().add("m3-hero-subtitle");
 
         javafx.scene.layout.GridPane starterGrid = new javafx.scene.layout.GridPane();
-        starterGrid.setHgap(8);
-        starterGrid.setVgap(8);
+        starterGrid.setHgap(10);
+        starterGrid.setVgap(10);
         starterGrid.setAlignment(Pos.CENTER);
-        starterGrid.setMaxWidth(560);
-        VBox.setMargin(starterGrid, new Insets(8, 0, 0, 0));
+        starterGrid.setPrefWidth(568);
+        starterGrid.setMaxWidth(568);
+        starterGrid.setMinHeight(Region.USE_PREF_SIZE);
+        starterGrid.setMaxHeight(Region.USE_PREF_SIZE);
+        javafx.scene.layout.RowConstraints r0 = new javafx.scene.layout.RowConstraints();
+        r0.setVgrow(Priority.NEVER);
+        r0.setFillHeight(true);
+        javafx.scene.layout.RowConstraints r1 = new javafx.scene.layout.RowConstraints();
+        r1.setVgrow(Priority.NEVER);
+        r1.setFillHeight(true);
+        starterGrid.getRowConstraints().addAll(r0, r1);
+        VBox.setMargin(starterGrid, new Insets(10, 0, 0, 0));
 
         Button chipAudit = createStarterChip(
             AegisIcons.SHIELD,
             "Kod & Güvenlik Denetimi",
-            "Mimari riskleri, zafiyetleri ve iyileştirmeleri incele",
+            "Mimari riskleri, zafiyetleri ve çözümleri incele",
             () -> {
                 inputArea.setText("Bu kodu veya tasarımı güvenlik, mimari ve performans açısından ayrıntılı incele: ");
                 inputArea.requestFocus();
@@ -265,11 +284,20 @@ public class ChatPane extends BorderPane {
         counterLabel.getStyleClass().add("m3-composer-counter");
 
         inputArea.textProperty().addListener((obs, oldVal, newVal) -> {
-            int chars = newVal != null ? newVal.length() : 0;
+            String safeVal = newVal != null ? newVal : "";
+            int chars = safeVal.length();
             int estTokens = (chars + 3) / 4;
             counterLabel.setText(String.format("%d krk · ~%d tok", chars, estTokens));
-            if (newVal != null && newVal.startsWith("/")) {
-                slashPopup.filter(newVal);
+
+            int lineCount = safeVal.isEmpty() ? 1 : safeVal.split("\n", -1).length;
+            int approxWrapped = Math.max(lineCount, (chars / 72) + 1);
+            int rows = Math.max(2, Math.min(6, approxWrapped));
+            if (inputArea.getPrefRowCount() != rows) {
+                inputArea.setPrefRowCount(rows);
+            }
+
+            if (safeVal.startsWith("/") && !safeVal.contains(" ") && !safeVal.contains("\n")) {
+                slashPopup.filter(safeVal);
             } else {
                 slashPopup.hide();
             }
@@ -372,20 +400,42 @@ public class ChatPane extends BorderPane {
     }
 
     private Button createStarterChip(String iconPath, String title, String subtitle, Runnable action) {
+        StackPane iconBadge = new StackPane(AegisIcons.styledIcon(iconPath, 0.64, "m3-icon-primary"));
+        iconBadge.getStyleClass().add("m3-starter-icon-badge");
+
         Label titleLbl = new Label(title);
-        titleLbl.setStyle("-fx-font-weight: 700; -fx-font-size: 11.5px;");
+        titleLbl.getStyleClass().add("m3-starter-title");
+        titleLbl.setMinHeight(Region.USE_PREF_SIZE);
+
         Label subLbl = new Label(subtitle);
         subLbl.getStyleClass().add("m3-starter-sub");
         subLbl.setWrapText(true);
+        subLbl.setMinWidth(0);
+        subLbl.setPrefWidth(208);
+        subLbl.setMaxWidth(214);
+        subLbl.setMinHeight(Region.USE_PREF_SIZE);
 
-        VBox textCol = new VBox(2, titleLbl, subLbl);
-        HBox row = new HBox(8, AegisIcons.styledIcon(iconPath, 0.64, "m3-icon-primary"), textCol);
-        row.setAlignment(Pos.CENTER_LEFT);
+        VBox textCol = new VBox(3, titleLbl, subLbl);
+        textCol.setFillWidth(true);
+        textCol.setMinWidth(0);
+        textCol.setMinHeight(Region.USE_PREF_SIZE);
+        HBox.setHgrow(textCol, Priority.ALWAYS);
+
+        HBox row = new HBox(10, iconBadge, textCol);
+        row.setAlignment(Pos.TOP_LEFT);
+        row.setMinHeight(Region.USE_PREF_SIZE);
+        row.setMaxHeight(Region.USE_PREF_SIZE);
 
         Button chip = new Button();
         chip.getStyleClass().add("m3-starter-chip");
         chip.setGraphic(row);
+        chip.setPrefWidth(279);
         chip.setMaxWidth(Double.MAX_VALUE);
+        chip.setMinHeight(Region.USE_PREF_SIZE);
+        chip.setPrefHeight(Region.USE_COMPUTED_SIZE);
+        chip.setMaxHeight(Double.MAX_VALUE);
+        javafx.scene.layout.GridPane.setValignment(chip, javafx.geometry.VPos.TOP);
+        javafx.scene.layout.GridPane.setFillHeight(chip, true);
         MotionEngine.attachTactilePhysics(chip);
         chip.setOnAction(e -> action.run());
         return chip;
@@ -510,6 +560,12 @@ public class ChatPane extends BorderPane {
     public void setUserIdentity(String displayName, String avatarPath) {
         this.userDisplayName = (displayName != null && !displayName.isBlank()) ? displayName.trim() : "Sen";
         this.userAvatarPath = avatarPath != null ? avatarPath.trim() : "";
+        messageListView.refresh();
+    }
+
+    public void setMarkdownAndTelemetrySuppliers(Supplier<Boolean> markdownSupplier, Supplier<Boolean> telemetrySupplier) {
+        this.markdownEnabledSupplier = markdownSupplier != null ? markdownSupplier : () -> true;
+        this.telemetryEnabledSupplier = telemetrySupplier != null ? telemetrySupplier : () -> true;
         messageListView.refresh();
     }
 

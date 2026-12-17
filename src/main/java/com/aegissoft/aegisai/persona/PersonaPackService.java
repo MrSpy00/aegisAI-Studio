@@ -115,7 +115,7 @@ public class PersonaPackService {
     private String computePayloadHash(Persona persona, List<MemoryEntry> memories) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            String canonical = persona.getId() + "|" + persona.getName() + "|" + memories.size();
+            String canonical = gson.toJson(persona) + "\n---\n" + gson.toJson(memories != null ? memories : List.of());
             byte[] hash = digest.digest(canonical.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
         } catch (Exception e) {

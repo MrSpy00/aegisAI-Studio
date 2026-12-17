@@ -43,7 +43,7 @@ public final class ToolExecutionService {
     );
 
     private static final Pattern MATH_INTENT = Pattern.compile(
-        "(?i)(?:^|\\s)(\\d+(?:[.,]\\d+)?)\\s*(?:kere|çarpı|x|\\*)\\s*(\\d+(?:[.,]\\d+)?)(?:\\s*(?:kaç(?:tır)?|eder|\\?))?"
+        "(?i)^\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:kere|çarpı|\\*)\\s*(\\d+(?:[.,]\\d+)?)(?:\\s*(?:kaç(?:tır)?(?:\\s+eder)?|eder|\\?|=))?\\s*$"
     );
 
     private static final Pattern SYSINFO_INTENT = Pattern.compile(
@@ -212,10 +212,6 @@ public final class ToolExecutionService {
 
         if (SYSINFO_INTENT.matcher(clean).find() || lower.contains("sistem bilgisi") || lower.contains("donanım özellikleri")) {
             return Optional.of(new ParsedToolCall("system_info", "all"));
-        }
-
-        if (lower.contains("aegissoft.com.tr")) {
-            return Optional.of(new ParsedToolCall("web_search", "aegissoft.com.tr"));
         }
 
         Matcher searchPrefix = WEBSEARCH_INTENT_PREFIX.matcher(clean);

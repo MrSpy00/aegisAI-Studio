@@ -33,7 +33,8 @@ public class OllamaProvider extends AbstractHttpProvider {
 
     @Override
     protected URI buildChatEndpointUri() {
-        String base = profile.getBaseUrl();
+        String raw = profile.getBaseUrl().trim();
+        String base = raw.endsWith("/") ? raw.substring(0, raw.length() - 1) : raw;
         if (base.endsWith("/api/chat")) {
             return URI.create(base);
         }
@@ -123,15 +124,19 @@ public class OllamaProvider extends AbstractHttpProvider {
     public List<String> listModels() throws ProviderException {
         long startNs = System.nanoTime();
         try {
-            String base = profile.getBaseUrl();
+            String raw = profile.getBaseUrl().trim();
+            String base = raw.endsWith("/") ? raw.substring(0, raw.length() - 1) : raw;
             URI uri = URI.create(base.endsWith("/api/tags") ? base : base + "/api/tags");
-            HttpRequest req = HttpRequest.newBuilder()
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
                 .uri(uri)
                 .timeout(Duration.ofSeconds(8))
-                .GET()
-                .build();
+                .header("Accept", "application/json")
+                .GET();
+            for (Map.Entry<String, String> h : buildHeaders(keyVaultService.resolveKey(profile)).entrySet()) {
+                reqBuilder.header(h.getKey(), h.getValue());
+            }
             HttpResponse<String> response = activeHttpClient().send(
-                req,
+                reqBuilder.build(),
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
             );
             long latencyMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);

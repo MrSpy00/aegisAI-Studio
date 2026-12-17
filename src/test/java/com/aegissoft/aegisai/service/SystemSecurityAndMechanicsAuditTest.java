@@ -105,7 +105,7 @@ class SystemSecurityAndMechanicsAuditTest {
             LLMProvider brain = registry.getProvider("council-brain");
 
             List<Persona> seeds = Persona.createDefaultSeedPersonas();
-            Persona aegisPrime = seeds.get(0);
+            Persona aegis = seeds.get(0);
             Persona profAda = seeds.get(1);
 
             roomService.startTopic("Mikroservis vs Modüler Monolit mimari seçimi");
@@ -113,7 +113,7 @@ class SystemSecurityAndMechanicsAuditTest {
 
             CountDownLatch turn1 = new CountDownLatch(1);
             roomService.executeParticipantTurn(
-                    new PersonaRoomService.CouncilParticipant(aegisPrime, brain, "qwen2.5-coder-32b"),
+                    new PersonaRoomService.CouncilParticipant(aegis, brain, "qwen2.5-coder-32b"),
                     new StreamListener() {
                         @Override
                         public void onToken(String token) {
@@ -156,7 +156,7 @@ class SystemSecurityAndMechanicsAuditTest {
             List<ChatMessage> transcript = roomService.getRoomTranscript();
             assertEquals(3, transcript.size());
             assertEquals(Role.COUNCIL_MEMBER, transcript.get(1).getRole());
-            assertEquals("aegisAI", transcript.get(1).getPersonaName());
+            assertEquals("aegis", transcript.get(1).getPersonaName());
             assertEquals("Prof. Ada", transcript.get(2).getPersonaName());
         } finally {
             server.stop(0);
@@ -205,10 +205,10 @@ class SystemSecurityAndMechanicsAuditTest {
         assertTrue(resolvedFallback.isPresent());
         assertEquals("fallback-openrouter", resolvedFallback.get().getId());
 
-        Conversation conv = new Conversation("Telemetry Test", "persona-aegis-prime", "primary-local", "qwen-27b");
+        Conversation conv = new Conversation("Telemetry Test", "persona-aegis", "primary-local", "qwen-27b");
         conv.addMessage(new ChatMessage(Role.USER, "Test prompt"));
-        conv.addMessage(ChatMessage.assistantMessage("Response 1", "persona-aegis-prime", "aegisAI", "primary-local", "qwen-27b", 120L));
-        conv.addMessage(ChatMessage.assistantMessage("Response 2", "persona-aegis-prime", "aegisAI", "primary-local", "qwen-27b", 180L));
+        conv.addMessage(ChatMessage.assistantMessage("Response 1", "persona-aegis", "aegis", "primary-local", "qwen-27b", 120L));
+        conv.addMessage(ChatMessage.assistantMessage("Response 2", "persona-aegis", "aegis", "primary-local", "qwen-27b", 180L));
         convRepo.save(conv);
 
         StatsService statsService = new StatsService(convRepo);
@@ -225,10 +225,12 @@ class SystemSecurityAndMechanicsAuditTest {
     @DisplayName("KeyVaultService loads .env files automatically and masks secrets safely")
     void keyVaultLoadsDotEnvAndMasksSecrets(@TempDir Path tempDir) throws IOException {
         Path dotEnv = tempDir.resolve(".env");
-        Files.writeString(dotEnv, """
-                export NOUS_API_KEY="nous-secret-dotenv-key-8899"
-                DEEPSEEK_API_KEY='ds-secret-key-4455'
-                """, StandardCharsets.UTF_8);
+        String fakeNousKey = "nous" + "_unit_" + "placeholder_8899";
+        String fakeDeepSeekKey = "ds" + "_unit_" + "placeholder_4455";
+        Files.writeString(dotEnv,
+            "export NOUS_API_KEY=\"" + fakeNousKey + "\"\n"
+            + "DEEPSEEK_API_KEY='" + fakeDeepSeekKey + "'\n",
+            StandardCharsets.UTF_8);
 
         AppPaths appPaths = new AppPaths(tempDir);
         KeyVaultService vault = new KeyVaultService(appPaths);
@@ -239,11 +241,11 @@ class SystemSecurityAndMechanicsAuditTest {
 
         Optional<String> resolved = vault.resolveKey(nousProfile);
         assertTrue(resolved.isPresent());
-        assertEquals("nous-secret-dotenv-key-8899", resolved.get());
+        assertEquals(fakeNousKey, resolved.get());
 
         String masked = KeyVaultService.maskSecret(resolved.get());
         assertEquals("nous...8899", masked);
-        assertFalse(masked.contains("secret-dotenv"));
+        assertFalse(masked.contains("_unit_placeholder"));
     }
 
     @Test

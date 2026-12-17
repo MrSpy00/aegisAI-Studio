@@ -197,12 +197,20 @@ public class ReflectionService {
     }
 
     private static String formatTranscript(Conversation conversation) {
+        final int maxChars = 14000;
         StringBuilder sb = new StringBuilder();
-        for (ChatMessage msg : conversation.getMessages()) {
+        List<ChatMessage> msgs = conversation.getMessages();
+        for (int i = msgs.size() - 1; i >= 0; i--) {
+            ChatMessage msg = msgs.get(i);
             if (msg.getRole() == Role.SYSTEM) {
                 continue;
             }
-            sb.append(msg.getRole().name()).append(": ").append(msg.getContent()).append("\n");
+            String line = msg.getRole().name() + ": " + msg.getContent() + "\n";
+            if (sb.length() + line.length() > maxChars) {
+                sb.insert(0, "...(önceki turlar bağlam sınırı nedeniyle kırpıldı)...\n");
+                break;
+            }
+            sb.insert(0, line);
         }
         return sb.toString();
     }

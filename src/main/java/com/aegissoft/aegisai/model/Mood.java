@@ -44,7 +44,7 @@ public class Mood {
 
     private void refreshSummaryFromMetrics() {
         if (trust >= 0.85 && curiosity >= 0.85) {
-            this.statusSummary = "Yüksek Sinerji ve Derin Analiz Modu";
+            this.statusSummary = "Yüksek Uyum ve Odaklı Analiz";
         } else if (valence < 0.45) {
             this.statusSummary = "Temkinli ve Eleştirel İnceleme Modu";
         } else if (energy >= 0.80) {

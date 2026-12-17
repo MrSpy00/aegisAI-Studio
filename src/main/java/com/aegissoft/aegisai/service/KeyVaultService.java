@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.security.spec.KeySpec;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,12 +39,16 @@ public class KeyVaultService {
     private static final int KEY_BITS = 256;
     private static final Type MAP_TYPE = new TypeToken<Map<String, String>>() {}.getType();
 
+    private static final String DEFAULT_VAULT_PASSPHRASE = "aegis-local-default-vault-key";
+
     private final AppPaths appPaths;
     private final Gson gson = new Gson();
     private final Map<String, String> sessionKeys = new ConcurrentHashMap<>();
     private final Map<String, String> unlockedVaultKeys = new ConcurrentHashMap<>();
     private final Map<String, String> dotEnvCache = new ConcurrentHashMap<>();
-    private char[] masterPassphrase = "aegis-local-default-vault-key".toCharArray();
+    private char[] masterPassphrase = DEFAULT_VAULT_PASSPHRASE.toCharArray();
+    private volatile boolean preferVaultOverEnv = true;
+    private volatile boolean vaultLocked = false;
 
     public KeyVaultService(AppPaths appPaths) {
         this.appPaths = Objects.requireNonNull(appPaths, "AppPaths null olamaz.");
@@ -88,12 +93,51 @@ public class KeyVaultService {
         }
     }
 
-    public void setMasterPassphrase(String passphrase) throws StorageException {
+    public synchronized void setMasterPassphrase(String passphrase) throws StorageException {
         if (passphrase == null || passphrase.isBlank()) {
             throw new IllegalArgumentException("Ana parola boş olamaz.");
         }
+        char[] previous = this.masterPassphrase;
         this.masterPassphrase = passphrase.toCharArray();
+        if (previous != null) {
+            Arrays.fill(previous, '\0');
+        }
         loadFromEncryptedVault();
+    }
+
+    public synchronized void changeMasterPassphrase(String newPassphrase) throws StorageException {
+        if (newPassphrase == null || newPassphrase.isBlank()) {
+            throw new IllegalArgumentException("Yeni ana parola boş olamaz.");
+        }
+        if (unlockedVaultKeys.isEmpty() && Files.exists(appPaths.getVaultFile())) {
+            loadFromEncryptedVault();
+        }
+        char[] previous = this.masterPassphrase;
+        this.masterPassphrase = newPassphrase.toCharArray();
+        if (previous != null) {
+            Arrays.fill(previous, '\0');
+        }
+        flushEncryptedVault();
+    }
+
+    public boolean isUsingDefaultPassphrase() {
+        return Arrays.equals(masterPassphrase, DEFAULT_VAULT_PASSPHRASE.toCharArray());
+    }
+
+    public boolean isVaultLocked() {
+        return vaultLocked;
+    }
+
+    public int getVaultKeyCount() {
+        return unlockedVaultKeys.size();
+    }
+
+    public void setPreferVaultOverEnv(boolean preferVaultOverEnv) {
+        this.preferVaultOverEnv = preferVaultOverEnv;
+    }
+
+    public boolean isPreferVaultOverEnv() {
+        return preferVaultOverEnv;
     }
 
     public void putSessionKey(String profileId, String apiKey) {
@@ -142,10 +186,14 @@ public class KeyVaultService {
 
         Optional<String> primary = switch (source) {
             case NONE -> Optional.empty();
-            case ENV_VAR -> resolveFromEnvOrDotEnv(profile.getEnvVarName());
+            case ENV_VAR -> preferVaultOverEnv
+                ? resolveFromVault(profile.getId()).or(() -> resolveFromEnvOrDotEnv(profile.getEnvVarName()))
+                : resolveFromEnvOrDotEnv(profile.getEnvVarName());
             case SESSION_MEMORY -> Optional.ofNullable(sessionKeys.get(profile.getId()))
                 .filter(s -> !s.isBlank());
-            case ENCRYPTED_VAULT -> resolveFromVault(profile.getId());
+            case ENCRYPTED_VAULT -> preferVaultOverEnv
+                ? resolveFromVault(profile.getId())
+                : resolveFromEnvOrDotEnv(profile.getEnvVarName()).or(() -> resolveFromVault(profile.getId()));
         };
         if (primary.isPresent()) {
             return primary;
@@ -235,7 +283,9 @@ public class KeyVaultService {
             if (loaded != null) {
                 unlockedVaultKeys.putAll(loaded);
             }
+            vaultLocked = false;
         } catch (Exception e) {
+            vaultLocked = true;
             throw new StorageException("Şifreli kasa açılamadı (Parola hatalı veya dosya bozuk).", e);
         }
     }

@@ -404,17 +404,18 @@
 
 .m3-code-card, .m3-code-container, .code-block-container {
     -fx-background-color: -m3-surface-lowest;
-    -fx-background-radius: 9px;
-    -fx-border-color: -m3-outline-subtle;
-    -fx-border-radius: 9px;
+    -fx-background-radius: 10px;
+    -fx-border-color: -m3-outline;
+    -fx-border-radius: 10px;
     -fx-border-width: 1px;
-    -fx-padding: 8 10 8 10;
+    -fx-padding: 8 12 8 12;
 }
 
 .m3-code-block, .code-block-text {
     -fx-font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
     -fx-font-size: 12px;
-    -fx-text-fill: -m3-primary;
+    -fx-text-fill: -m3-text-primary;
+    -fx-fill: -m3-text-primary;
 }
 
 .m3-badge-pill, .badge-pill {
@@ -457,6 +458,11 @@
     -fx-text-fill: -m3-primary;
 }
 
+.m3-text-primary {
+    -fx-text-fill: -m3-text-primary;
+    -fx-fill: -m3-text-primary;
+}
+
 .m3-text-secondary, .m3-label-secondary, .subtitle-label {
     -fx-text-fill: -m3-text-secondary;
     -fx-font-size: 11.5px;
@@ -465,6 +471,12 @@
 .m3-text-muted, .m3-label-muted, .muted-label {
     -fx-text-fill: -m3-text-muted;
     -fx-font-size: 11px;
+}
+
+.m3-label-success {
+    -fx-text-fill: -m3-success;
+    -fx-font-size: 11px;
+    -fx-font-weight: 700;
 }
 
 .m3-mono {
@@ -703,7 +715,7 @@
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 12, 0, 0, 3);
 }
 
-.text-field, .password-field {
+.text-field, .password-field, .m3-text-field {
     -fx-background-color: -m3-surface-high;
     -fx-text-fill: -m3-text-primary;
     -fx-prompt-text-fill: -m3-text-muted;
@@ -714,7 +726,7 @@
     -fx-font-size: 12px;
 }
 
-.text-field:focused, .password-field:focused {
+.text-field:focused, .password-field:focused, .m3-text-field:focused {
     -fx-border-color: -m3-primary;
     -fx-border-width: 1.25;
 }
@@ -746,7 +758,8 @@
     -fx-cursor: hand;
 }
 
-.combo-box-base:hover {
+.combo-box-base:hover,
+.combo-box-base:focused {
     -fx-border-color: -m3-primary;
 }
 
@@ -1117,21 +1130,6 @@
 
 .scroll-pane > .viewport {
     -fx-background-color: transparent;
-}
-
-.code-block-container {
-    -fx-background-color: -m3-surface-lowest;
-    -fx-background-radius: 12px;
-    -fx-border-radius: 12px;
-    -fx-border-color: -m3-outline;
-    -fx-border-width: 1px;
-    -fx-padding: 8 12 8 12;
-}
-
-.code-block-text {
-    -fx-font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
-    -fx-font-size: 12px;
-    -fx-text-fill: -m3-text-primary;
 }
 
 .m3-reasoning-card {
@@ -1679,13 +1677,14 @@
     -fx-text-fill: -m3-text-primary;
     -fx-border-color: -m3-outline-subtle;
     -fx-border-width: 1px;
-    -fx-background-radius: 10px;
-    -fx-border-radius: 10px;
-    -fx-padding: 9 12 9 12;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 11 13 11 13;
     -fx-font-size: 12px;
     -fx-font-weight: 600;
     -fx-cursor: hand;
-    -fx-alignment: center-left;
+    -fx-alignment: TOP_LEFT;
+    -fx-content-display: GRAPHIC_ONLY;
 }
 
 .m3-starter-chip:hover {
@@ -1693,10 +1692,66 @@
     -fx-border-color: -m3-primary;
 }
 
+.m3-starter-icon-badge {
+    -fx-background-color: -m3-surface-highest;
+    -fx-border-color: -m3-outline-subtle;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-min-width: 30px;
+    -fx-pref-width: 30px;
+    -fx-max-width: 30px;
+    -fx-min-height: 30px;
+    -fx-pref-height: 30px;
+    -fx-max-height: 30px;
+    -fx-alignment: center;
+}
+
+.m3-starter-chip:hover .m3-starter-icon-badge {
+    -fx-background-color: -m3-primary-container;
+    -fx-border-color: -m3-primary;
+}
+
+.m3-starter-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -m3-text-primary;
+}
+
 .m3-starter-sub {
-    -fx-font-size: 10.5px;
+    -fx-font-size: 11px;
     -fx-font-weight: 400;
     -fx-text-fill: -m3-text-muted;
+}
+
+.m3-cmd-badge {
+    -fx-font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+    -fx-font-weight: 700;
+    -fx-font-size: 12px;
+    -fx-text-fill: -m3-primary;
+    -fx-background-color: -m3-surface-low;
+    -fx-background-radius: 6px;
+    -fx-padding: 3 8 3 8;
+}
+
+.m3-section-title-lg {
+    -fx-font-size: 15.5px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -m3-text-primary;
+}
+
+.m3-settings-textarea {
+    -fx-background-color: -m3-surface-high;
+    -fx-border-color: -m3-outline-subtle;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-padding: 4;
+}
+
+.m3-settings-textarea:focused {
+    -fx-border-color: -m3-primary;
+    -fx-border-width: 1.25px;
 }
 
 .m3-sidebar-dock {
@@ -1711,7 +1766,7 @@
     -fx-border-color: -m3-outline-subtle;
     -fx-border-radius: 8px;
     -fx-border-width: 1px;
-    -fx-padding: 7 9 7 9;
+    -fx-padding: 8 10 10 10;
 }
 
 .m3-opinion-card:hover {

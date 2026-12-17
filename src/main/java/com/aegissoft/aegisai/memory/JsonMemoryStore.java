@@ -15,13 +15,16 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class JsonMemoryStore implements MemoryStore {
     private static final Type MEMORY_LIST_TYPE = new TypeToken<List<MemoryEntry>>() {}.getType();
 
     private final AppPaths appPaths;
     private final Gson gson;
+    private final Map<String, List<MemoryEntry>> memoryCache = new ConcurrentHashMap<>();
 
     public JsonMemoryStore(AppPaths appPaths) {
         this.appPaths = Objects.requireNonNull(appPaths, "AppPaths null olamaz.");
@@ -30,25 +33,29 @@ public class JsonMemoryStore implements MemoryStore {
     }
 
     private synchronized void seedInitialMemoriesIfNeeded() {
-        for (String id : List.of("persona-aegis-prime", "persona-aegis-ai", "persona-oop-mentor")) {
+        migrateLegacyMemoryFile("persona-aegis-prime", "persona-aegis");
+        migrateLegacyMemoryFile("persona-aegis-ai", "persona-aegis");
+        for (String id : List.of("persona-aegis", "persona-oop-mentor", "persona-sentinel-auditor", "persona-hermes-polymath")) {
             Path memFile = memoryFileFor(id);
             if (!Files.exists(memFile)) {
                 writeList(id, List.of());
-            } else {
-                List<MemoryEntry> entries = all(id);
-                boolean cleaned = false;
-                List<MemoryEntry> kept = new ArrayList<>();
-                for (MemoryEntry entry : entries) {
-                    if (entry.getContent() != null && (entry.getContent().contains("RTX 5070") || entry.getContent().contains("MrSpy"))) {
-                        cleaned = true;
-                    } else {
-                        kept.add(entry);
-                    }
-                }
-                if (cleaned) {
-                    writeList(id, kept);
-                }
             }
+        }
+    }
+
+    private void migrateLegacyMemoryFile(String legacyId, String canonicalId) {
+        Path legacyFile = memoryFileFor(legacyId);
+        if (!Files.exists(legacyFile)) {
+            return;
+        }
+        List<MemoryEntry> legacyEntries = readFromDisk(legacyId);
+        for (MemoryEntry entry : legacyEntries) {
+            add(canonicalId, entry);
+        }
+        try {
+            Files.deleteIfExists(legacyFile);
+            memoryCache.remove(legacyId);
+        } catch (IOException ignored) {
         }
     }
 
@@ -74,6 +81,16 @@ public class JsonMemoryStore implements MemoryStore {
         if (personaId == null || personaId.isBlank()) {
             return List.of();
         }
+        List<MemoryEntry> cached = memoryCache.get(personaId);
+        if (cached != null) {
+            return List.copyOf(cached);
+        }
+        List<MemoryEntry> loaded = readFromDisk(personaId);
+        memoryCache.put(personaId, loaded);
+        return List.copyOf(loaded);
+    }
+
+    private List<MemoryEntry> readFromDisk(String personaId) {
         Path file = memoryFileFor(personaId);
         if (!Files.exists(file)) {
             return List.of();
@@ -143,15 +160,21 @@ public class JsonMemoryStore implements MemoryStore {
     }
 
     private void writeList(String personaId, List<MemoryEntry> entries) {
+        List<MemoryEntry> sorted = new ArrayList<>(entries);
+        sorted.sort(Comparator.comparing(MemoryEntry::isPinned).reversed()
+            .thenComparing(Comparator.comparingDouble(MemoryEntry::getImportance).reversed())
+            .thenComparing(Comparator.comparingLong(MemoryEntry::getUpdatedAtEpochMs).reversed()));
+        memoryCache.put(personaId, sorted);
+
         Path file = memoryFileFor(personaId);
         Path temp = file.resolveSibling(file.getFileName().toString() + ".tmp");
         try {
-            String json = gson.toJson(entries);
+            String json = gson.toJson(sorted);
             Files.writeString(temp, json, StandardCharsets.UTF_8);
             Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
             try {
-                Files.writeString(file, gson.toJson(entries), StandardCharsets.UTF_8);
+                Files.writeString(file, gson.toJson(sorted), StandardCharsets.UTF_8);
             } catch (IOException ex) {
                 throw new IllegalStateException("Hafıza dosyası yazılamadı: " + file, ex);
             }

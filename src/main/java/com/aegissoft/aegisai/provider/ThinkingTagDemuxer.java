@@ -111,7 +111,8 @@ public class ThinkingTagDemuxer implements StreamListener {
         if (text == null || !text.contains("<think>")) {
             return text != null ? text : "";
         }
-        return text.replaceAll("(?s)<think>.*?</think>", "").stripLeading();
+        String strippedClosed = text.replaceAll("(?s)<think>.*?</think>", "");
+        return strippedClosed.replaceAll("(?s)<think>.*$", "").stripLeading();
     }
 
     @Override

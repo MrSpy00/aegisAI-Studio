@@ -36,6 +36,7 @@ public abstract class AbstractHttpProvider implements LLMProvider {
     private static volatile boolean strictTlsVerification = true;
     private static volatile boolean autoRetryOnRateLimitEnabled = true;
     private static volatile int maxRateLimitRetries = 2;
+    private static volatile boolean redactSecretsInLogs = true;
 
     private static volatile HttpClient sharedStrictClient;
     private static volatile HttpClient sharedPermissiveClient;
@@ -58,15 +59,17 @@ public abstract class AbstractHttpProvider implements LLMProvider {
         return strictTlsVerification;
     }
 
+    public static void setRedactSecretsInLogs(boolean redact) {
+        redactSecretsInLogs = redact;
+    }
+
     public static void setRetryPolicy(boolean enabled, int maxRetries) {
         autoRetryOnRateLimitEnabled = enabled;
         maxRateLimitRetries = Math.max(0, Math.min(4, maxRetries));
     }
 
     protected HttpClient activeHttpClient() {
-        boolean allowCustomCert = !strictTlsVerification
-            || profile.isLocalEndpoint()
-            || (profile.getBaseUrl() != null && profile.getBaseUrl().toLowerCase(java.util.Locale.ROOT).contains("evren-llmapi.ssyz.org.tr"));
+        boolean allowCustomCert = !strictTlsVerification || profile.isLocalEndpoint();
         return resolveHttpClient(!allowCustomCert);
     }
 
@@ -289,6 +292,9 @@ public abstract class AbstractHttpProvider implements LLMProvider {
         String snippet = (errorBody != null && !errorBody.isBlank())
             ? (errorBody.length() > 260 ? errorBody.substring(0, 260) + "..." : errorBody)
             : "HTTP " + status;
+        if (redactSecretsInLogs) {
+            snippet = snippet.replaceAll("(?i)(Bearer\\s+|sk-|nvapi-|AIza|gsk_|evren_llm_|hf_|xai-|csk-)[A-Za-z0-9._-]{8,}", "$1***REDACTED***");
+        }
         if (status == 401 || status == 403) {
             return new AuthException(profile.getId(), status, profile.getDisplayName() + " kimlik doğrulama hatası (" + status + "): " + snippet);
         }

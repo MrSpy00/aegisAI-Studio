@@ -37,6 +37,8 @@ public class MessageCell extends ListCell<MessageViewModel> {
 
     private final Supplier<String> userDisplayNameSupplier;
     private final Supplier<String> userAvatarPathSupplier;
+    private final Supplier<Boolean> markdownEnabledSupplier;
+    private final Supplier<Boolean> telemetryEnabledSupplier;
     private MessageViewModel boundVm;
 
     private final VBox bodyContainer = new VBox();
@@ -58,6 +60,11 @@ public class MessageCell extends ListCell<MessageViewModel> {
     private Label reasoningSubtitleLabel;
     private boolean pendingBodyRender;
     private boolean pendingReasoningRender;
+    private String lastRenderedContent;
+    private Boolean lastRenderedMarkdownMode;
+    private String lastRenderedReasoning;
+    private Boolean lastRenderedReasoningExpanded;
+    private Boolean lastRenderedStreaming;
 
     private final ChangeListener<String> contentListener = (obs, oldVal, newVal) -> {
         if (boundVm == null) return;
@@ -99,12 +106,23 @@ public class MessageCell extends ListCell<MessageViewModel> {
     };
 
     public MessageCell() {
-        this(() -> "Sen", () -> "");
+        this(() -> "Sen", () -> "", () -> true, () -> true);
     }
 
     public MessageCell(Supplier<String> userDisplayNameSupplier, Supplier<String> userAvatarPathSupplier) {
+        this(userDisplayNameSupplier, userAvatarPathSupplier, () -> true, () -> true);
+    }
+
+    public MessageCell(
+        Supplier<String> userDisplayNameSupplier,
+        Supplier<String> userAvatarPathSupplier,
+        Supplier<Boolean> markdownEnabledSupplier,
+        Supplier<Boolean> telemetryEnabledSupplier
+    ) {
         this.userDisplayNameSupplier = userDisplayNameSupplier != null ? userDisplayNameSupplier : () -> "Sen";
         this.userAvatarPathSupplier = userAvatarPathSupplier != null ? userAvatarPathSupplier : () -> "";
+        this.markdownEnabledSupplier = markdownEnabledSupplier != null ? markdownEnabledSupplier : () -> true;
+        this.telemetryEnabledSupplier = telemetryEnabledSupplier != null ? telemetryEnabledSupplier : () -> true;
         row.setPadding(new Insets(4, 8, 4, 8));
         row.setAlignment(Pos.CENTER);
         lane.setMaxWidth(820);
@@ -180,6 +198,11 @@ public class MessageCell extends ListCell<MessageViewModel> {
         copyResetTimer.stop();
         pendingBodyRender = false;
         pendingReasoningRender = false;
+        lastRenderedContent = null;
+        lastRenderedMarkdownMode = null;
+        lastRenderedReasoning = null;
+        lastRenderedReasoningExpanded = null;
+        lastRenderedStreaming = null;
 
         if (boundVm != null) {
             boundVm.contentProperty().removeListener(contentListener);
@@ -287,8 +310,10 @@ public class MessageCell extends ListCell<MessageViewModel> {
         liveBadge.setManaged(streaming);
         liveBadge.setVisible(streaming);
 
-        if (!streaming && boundVm.getElapsedMs() > 0) {
-            elapsedLabel.setText(String.format("%.2f sn", boundVm.getElapsedMs() / 1000.0));
+        boolean showTelemetry = telemetryEnabledSupplier.get();
+        if (!streaming && showTelemetry && boundVm.getElapsedMs() > 0) {
+            int estTokens = Math.max(1, (boundVm.getContent().length() + 3) / 4);
+            elapsedLabel.setText(String.format("%.2f sn · ~%d tok", boundVm.getElapsedMs() / 1000.0, estTokens));
             elapsedLabel.setManaged(true);
             elapsedLabel.setVisible(true);
         } else {
@@ -306,17 +331,45 @@ public class MessageCell extends ListCell<MessageViewModel> {
 
     private void renderBodyNow() {
         if (boundVm == null) return;
-        VBox renderedBody = MarkdownRenderer.render(boundVm.getContent());
-        bodyContainer.getChildren().setAll(renderedBody.getChildren());
+        String content = boundVm.getContent();
+        boolean useMarkdown = markdownEnabledSupplier.get();
+        if (content.equals(lastRenderedContent) && Boolean.valueOf(useMarkdown).equals(lastRenderedMarkdownMode)) {
+            return;
+        }
+        lastRenderedContent = content;
+        lastRenderedMarkdownMode = useMarkdown;
+        if (useMarkdown) {
+            VBox renderedBody = MarkdownRenderer.render(content);
+            bodyContainer.getChildren().setAll(renderedBody.getChildren());
+        } else {
+            Label plain = new Label(content.isBlank() ? "Yanıt üretiliyor..." : content);
+            plain.setWrapText(true);
+            plain.setMinHeight(Region.USE_PREF_SIZE);
+            plain.getStyleClass().add("md-text");
+            plain.setStyle("-fx-text-fill: -m3-text-primary;");
+            bodyContainer.getChildren().setAll(plain);
+        }
     }
 
     private void renderReasoningNow() {
         if (boundVm == null || boundVm.getReasoning().isBlank()) {
+            lastRenderedReasoning = null;
             reasoningContainer.getChildren().clear();
             reasoningContainer.setManaged(false);
             reasoningContainer.setVisible(false);
             return;
         }
+        String reasoning = boundVm.getReasoning();
+        boolean expanded = boundVm.isReasoningExpanded();
+        boolean streaming = boundVm.isStreaming();
+        if (reasoning.equals(lastRenderedReasoning)
+            && Boolean.valueOf(expanded).equals(lastRenderedReasoningExpanded)
+            && Boolean.valueOf(streaming).equals(lastRenderedStreaming)) {
+            return;
+        }
+        lastRenderedReasoning = reasoning;
+        lastRenderedReasoningExpanded = expanded;
+        lastRenderedStreaming = streaming;
         reasoningContainer.setManaged(true);
         reasoningContainer.setVisible(true);
         reasoningContainer.getChildren().setAll(buildReasoningAccordion(boundVm));
@@ -429,6 +482,7 @@ public class MessageCell extends ListCell<MessageViewModel> {
         if (expanded) {
             Label reasoningText = new Label(vm.getReasoning().trim());
             reasoningText.setWrapText(true);
+            reasoningText.setMinHeight(Region.USE_PREF_SIZE);
             reasoningText.getStyleClass().add("m3-reasoning-body");
             card.getChildren().add(reasoningText);
         }

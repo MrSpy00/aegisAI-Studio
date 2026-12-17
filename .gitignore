@@ -1,5 +1,17 @@
+# === Build & Package Outputs ===
 target/
 dist/
+out/
+bin/
+*.class
+*.jar
+!aegisai-studio-1.0.0-portable.jar
+*.exe
+!aegisAI-Studio.exe
+!mvnw
+!mvnw.cmd
+
+# === Maven Release & Wrapper Artifacts ===
 pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup
@@ -9,6 +21,8 @@ dependency-reduced-pom.xml
 buildNumber.properties
 .mvn/timing.properties
 .mvn/wrapper/maven-wrapper.jar
+
+# === IDE & Editor State ===
 .idea/
 *.iml
 *.ipr
@@ -17,16 +31,67 @@ buildNumber.properties
 .settings/
 .classpath
 .project
+*.swp
+*.swo
+*~
+
+# === OS Metadata ===
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# === Local App Data & Vaults ===
 .aegisai/
 .aegisai-test/
-*.env
-.env
-.env.*
-!.env.example
+*.aegis
 *.key
 *.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.ppk
+*.kdbx
+*.ovpn
 *.enc
 vault.enc
+
+# === Secrets & Environment Files (never commit real keys) ===
+.env
+.env.*
+*.env
+.envrc
+!.env.example
+.direnv/
+.npmrc
+.pypirc
+.netrc
+.git-credentials
+.htpasswd
+.aws/
+.ssh/
+.kube/
+.gnupg/
+.docker/
+
+# === Logs, Temp & Archive Junk ===
+*.log
+logs/
+*.tmp
+*.temp
+temp/
+tmp/
+*.bak
+*.orig
+*.rej
+*.rar
+*.zip
+*.7z
+*.tar
+*.gz
+
+# === Classroom Local-Only Duplicates ===
+# The canonical project, build and portable JAR live in the repository root.
+# Stale nested copies and archives must never be committed.
+classroom/aegisAI-Studio-Java-GUI/
+classroom/*.rar

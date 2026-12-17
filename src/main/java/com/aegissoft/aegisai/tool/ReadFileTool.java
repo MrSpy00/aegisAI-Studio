@@ -1,5 +1,7 @@
 package com.aegissoft.aegisai.tool;
 
+import com.aegissoft.aegisai.service.SecretFileGuard;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -43,35 +45,30 @@ public final class ReadFileTool implements Tool {
                 if (!target.startsWith(base)) {
                     return ToolResult.error("read_file", "Güvenlik kuralı ihlali: Çalışma alanı dışına erişilemez.", System.currentTimeMillis() - start);
                 }
-                String fileName = target.getFileName() != null ? target.getFileName().toString().toLowerCase(java.util.Locale.ROOT) : "";
-                if (isSensitiveSecretFile(fileName)) {
+                if (SecretFileGuard.isSensitivePath(base.relativize(target))) {
+                    return ToolResult.error("read_file", "Güvenlik politikası: .git, bulut kimlik bilgileri ve gizli yapılandırma dizinleri okunamaz.", System.currentTimeMillis() - start);
+                }
+                String fileName = target.getFileName() != null ? target.getFileName().toString() : "";
+                if (SecretFileGuard.isSensitiveFileName(fileName)) {
                     return ToolResult.error("read_file", "Güvenlik politikası: Anahtar, sertifika ve .env gizli dosyaları okunamaz.", System.currentTimeMillis() - start);
                 }
                 if (!Files.exists(target) || !Files.isRegularFile(target)) {
                     return ToolResult.error("read_file", "Dosya mevcut değil: " + argument, System.currentTimeMillis() - start);
                 }
-                long size = Files.size(target);
+                Path realBase = base.toRealPath();
+                Path realTarget = target.toRealPath();
+                if (!realTarget.startsWith(realBase)) {
+                    return ToolResult.error("read_file", "Güvenlik kuralı ihlali: Sembolik bağlantı çalışma alanı dışına işaret ediyor.", System.currentTimeMillis() - start);
+                }
+                long size = Files.size(realTarget);
                 if (size > 100 * 1024) {
                     return ToolResult.error("read_file", "Dosya boyutu çok büyük (>100KB).", System.currentTimeMillis() - start);
                 }
-                String content = Files.readString(target, StandardCharsets.UTF_8);
+                String content = Files.readString(realTarget, StandardCharsets.UTF_8);
                 return ToolResult.ok("read_file", "=== " + argument.trim() + " ===\n" + content, System.currentTimeMillis() - start);
             } catch (IOException e) {
                 return ToolResult.error("read_file", "Okuma hatası: " + e.getMessage(), System.currentTimeMillis() - start);
             }
         });
-    }
-
-    static boolean isSensitiveSecretFile(String lowerFileName) {
-        if (lowerFileName.isEmpty() || lowerFileName.equals(".env.example")) {
-            return false;
-        }
-        return lowerFileName.equals(".env")
-            || lowerFileName.startsWith(".env.")
-            || lowerFileName.endsWith(".env")
-            || lowerFileName.equals("vault.enc")
-            || lowerFileName.endsWith(".enc")
-            || lowerFileName.endsWith(".key")
-            || lowerFileName.endsWith(".pem");
     }
 }

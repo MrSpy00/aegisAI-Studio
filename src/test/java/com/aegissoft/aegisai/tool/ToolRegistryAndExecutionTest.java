@@ -121,13 +121,53 @@ class ToolRegistryAndExecutionTest {
     }
 
     @Test
-    @DisplayName("AgentTeamsTool generates structured multidisciplinary consensus report")
-    void agentTeamsToolExecutesSuccessfully() throws ExecutionException, InterruptedException {
-        AgentTeamsTool teamsTool = new AgentTeamsTool();
-        ToolResult res = teamsTool.execute("Güvenlik Mimarisi ve Çıkarım Motoru | Red Team, Mimari").get();
-        assertTrue(res.success());
-        assertTrue(res.output().contains("aegisAI Agent Teams Konsensüs Raporu"));
-        assertTrue(res.output().contains("Red Team"));
+    @DisplayName("AgentTeamsTool and SubagentTool execute real LLM calls and never return fake canned output")
+    void agentTeamsToolExecutesSuccessfully(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        AgentTeamsTool unconfiguredTeams = new AgentTeamsTool();
+        ToolResult errRes = unconfiguredTeams.execute("Güvenlik Mimarisi").get();
+        assertFalse(errRes.success(), "Sağlayıcı olmadan sahte başarı yanıtı dönmemelidir");
+
+        SubagentTool unconfiguredSub = new SubagentTool();
+        ToolResult subErr = unconfiguredSub.execute("Sentinel | Kod denetimi").get();
+        assertFalse(subErr.success(), "Sağlayıcı olmadan alt ajan sahte yanıt dönmemelidir");
+
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/v1/chat/completions", exchange -> {
+            byte[] resp = ("data: {\"choices\":[{\"delta\":{\"content\":\"Gercek uzman analizi tamamlandi.\"}}]}\n\n"
+                + "data: [DONE]\n\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "text/event-stream; charset=utf-8");
+            exchange.sendResponseHeaders(200, resp.length);
+            try (java.io.OutputStream os = exchange.getResponseBody()) {
+                os.write(resp);
+            }
+        });
+        server.start();
+        try {
+            com.aegissoft.aegisai.storage.AppPaths paths = new com.aegissoft.aegisai.storage.AppPaths(tempDir);
+            com.aegissoft.aegisai.service.KeyVaultService vault = new com.aegissoft.aegisai.service.KeyVaultService(paths);
+            com.aegissoft.aegisai.model.ProviderProfile profile = com.aegissoft.aegisai.model.ProviderProfile.fromPreset(
+                "local-test", com.aegissoft.aegisai.model.ProviderPreset.LM_STUDIO);
+            profile.setBaseUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
+            com.aegissoft.aegisai.provider.LLMProvider provider = com.aegissoft.aegisai.provider.ProviderFactory.create(profile, vault);
+
+            com.aegissoft.aegisai.storage.JsonPersonaRepository personaRepo = new com.aegissoft.aegisai.storage.JsonPersonaRepository(paths);
+            com.aegissoft.aegisai.memory.JsonMemoryStore memStore = new com.aegissoft.aegisai.memory.JsonMemoryStore(paths);
+            com.aegissoft.aegisai.memory.HybridMemoryRetriever retriever = new com.aegissoft.aegisai.memory.HybridMemoryRetriever(memStore);
+            com.aegissoft.aegisai.persona.PersonaPromptBuilder builder = new com.aegissoft.aegisai.persona.PersonaPromptBuilder();
+
+            SubagentTool liveSub = new SubagentTool(() -> Optional.of(provider), personaRepo, retriever, builder);
+            ToolResult subOk = liveSub.execute("Sentinel | Güvenlik denetimi").get();
+            assertTrue(subOk.success());
+            assertTrue(subOk.output().contains("Gercek uzman analizi tamamlandi."));
+
+            AgentTeamsTool liveTeams = new AgentTeamsTool(() -> Optional.of(provider), personaRepo, retriever, builder);
+            ToolResult teamsOk = liveTeams.execute("Güvenlik ve Mimari | Sentinel, aegis").get();
+            assertTrue(teamsOk.success());
+            assertTrue(teamsOk.output().contains("Gerçek Çoklu Persona Analizi"));
+            assertTrue(teamsOk.output().contains("Gercek uzman analizi tamamlandi."));
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test
@@ -148,14 +188,14 @@ class ToolRegistryAndExecutionTest {
         com.aegissoft.aegisai.storage.AppPaths paths = new com.aegissoft.aegisai.storage.AppPaths(tempDir);
         com.aegissoft.aegisai.memory.JsonMemoryStore store = new com.aegissoft.aegisai.memory.JsonMemoryStore(paths);
         com.aegissoft.aegisai.model.MemoryEntry entry = new com.aegissoft.aegisai.model.MemoryEntry(
-            "persona-aegis-prime",
+            "persona-aegis",
             com.aegissoft.aegisai.model.MemoryType.TECHNICAL_CONTEXT,
             "Güvenlik mimarisi AES-256-GCM ile korunur.",
             0.9,
             java.util.List.of("guvenlik", "kripto")
         );
         entry.setPinned(true);
-        store.add("persona-aegis-prime", entry);
+        store.add("persona-aegis", entry);
 
         MemoryInspectorTool inspector = new MemoryInspectorTool(paths, store);
         ToolResult r1 = inspector.execute("guvenlik").get();
