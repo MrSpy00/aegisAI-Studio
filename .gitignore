@@ -114,3 +114,9 @@ replay_pid*
 # Stale nested copies and archives must never be committed.
 classroom/aegisAI-Studio-Java-GUI/
 classroom/*.rar
+
+# Added by repository hygiene pass
+__pycache__/
+*.pyc
+node_modules/
+coverage/
